@@ -798,6 +798,7 @@ Khi thêm, các bảng này vẫn phải đủ 8 cột bắt buộc và tuân th
 
 | Version | Ngày | Thay đổi |
 |---|---|---|
+| v2.36 | 29/12/2026 | Thuốc cho thai phụ, gói Sản phụ khoa S5 (`docs/DECISIONS.md` #364). Migration `20270107100000_pregnancy_drug_rule`: bảng `pregnancy_drug_rule`, `encounter_pregnancy_status`. Chi tiết ở `docs/ERD-3.md`. |
 | v2.31 | 28/12/2026 | Hồ sơ dài hạn của gói Sản phụ khoa S0 (`docs/DECISIONS.md` #359). Migration `20261230100000_care_episode`: bảng `care_episode`; `encounter` thêm `care_episode_id`, `record_form_code`. Chi tiết ở `docs/ERD-3.md`. |
 | v2.32 | 28/12/2026 | Tiền sử sản phụ khoa và phiếu khám phụ khoa, gói Sản phụ khoa S1 (`docs/DECISIONS.md` #360). Migration `20261231100000_obgyn_history_exam`: bảng `patient_obgyn_history`, `patient_pregnancy`, `encounter_gynecological_exam`. Chi tiết ở `docs/ERD-3.md`. |
 | v2.35 | 29/12/2026 | Siêu âm sản phụ khoa, gói Sản phụ khoa S4 (`docs/DECISIONS.md` #363). Migration `20270106100000_ultrasound_measurements`: thêm cột ở `paraclinical_result`, `result_template`. Chi tiết ở `docs/ERD-3.md`. |

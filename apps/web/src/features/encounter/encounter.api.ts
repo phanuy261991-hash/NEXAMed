@@ -18,6 +18,7 @@ import type {
   PrescriptionPrintInfo,
   SaveDiagnosesResponse,
   SavePrescriptionItemsRequest,
+  SavePregnancyStatusRequest,
   SavePrescriptionRequiredInfoRequest,
   NarcoticCommitmentResponse,
   SaveNarcoticCommitmentRequest,
@@ -97,6 +98,11 @@ export async function savePrescriptionRequiredInfo(id: string, body: SavePrescri
   return unwrap(
     await getApiClient().PUT('/api/v1/encounters/{id}/prescription/required-info', { params: { path: { id } }, body }),
   ) as PrescriptionResponse;
+}
+
+/** Bác sĩ trả lời người bệnh đang mang thai hay cho con bú ở lượt khám (#364). */
+export async function savePregnancyStatus(id: string, body: SavePregnancyStatusRequest): Promise<PrescriptionResponse> {
+  return unwrap(await getApiClient().PUT('/api/v1/encounters/{id}/pregnancy-status', { params: { path: { id } }, body })) as PrescriptionResponse;
 }
 
 export async function getNarcoticCommitment(id: string): Promise<NarcoticCommitmentResponse> {

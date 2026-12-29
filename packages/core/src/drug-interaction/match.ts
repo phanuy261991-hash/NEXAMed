@@ -81,6 +81,11 @@ function lineMatchesSide(lineForms: readonly NameForms[], line: InteractionDrugL
   return lineForms.some((lf) => sideForms.some((sf) => formsMatch(lf, sf)));
 }
 
+/** Một thuốc có khớp một bên của quy tắc không (theo tên hoạt chất hoặc nhóm dị ứng chéo). */
+export function matchesRuleSide(line: InteractionDrugLine, side: InteractionRuleSide): boolean {
+  return lineMatchesSide(toForms(line.names), line, side, toForms(side.names));
+}
+
 /**
  * Tìm mọi cặp thuốc KHÁC NHAU trong `lines` khớp một quy tắc (một thuốc khớp bên A, thuốc kia khớp bên B). Mỗi cặp thuốc mỗi quy tắc chỉ một lần.
  * Một thuốc phối hợp tự chứa cả hai bên không tạo tương tác với chính nó. Kết quả theo thứ tự quy tắc rồi thứ tự dòng.

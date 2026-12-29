@@ -1,39 +1,21 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Pill } from '@phosphor-icons/react';
-import type { CreateDrugInteractionRequest, DrugInteractionItem, DrugInteractionSeverityValue, DrugInteractionSide } from '@nexamed/shared';
+import type { CreateDrugInteractionRequest, DrugInteractionItem, DrugInteractionSeverityValue } from '@nexamed/shared';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
 import { Button } from '../../shared/ui/Button';
-import type { ComboboxOption } from '../../shared/ui/Combobox';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
 import { SaveFlashBanner } from '../../shared/ui/SaveFlashBanner';
 import { SearchableCombobox } from '../../shared/ui/SearchableCombobox';
 import { Textarea } from '../../shared/ui/Textarea';
 import { TwoOptionToggle } from '../../shared/ui/TwoOptionToggle';
-import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
-
-/** Giá trị ô chọn: `i:<tên hoạt chất>` | `g:<mã nhóm dị ứng chéo>` | `keep` (bên có nhiều mục — vd nhập từ Excel — giữ nguyên nếu không đổi). */
-const KEEP = 'keep';
+import { targetToValue, useIngredientTargets, withCurrentTarget } from './ingredient-target';
 
 const SEVERITY_OPTIONS = [
   { value: 'CONTRAINDICATED', label: 'Chống chỉ định' },
   { value: 'CAUTION', label: 'Thận trọng' },
 ] as const satisfies readonly [{ value: DrugInteractionSeverityValue; label: string }, { value: DrugInteractionSeverityValue; label: string }];
-
-/** Bên của cặp đã lưu → giá trị ô chọn; bên chỉ có đúng một hoạt chất hoặc một nhóm thì chọn lại được, còn lại giữ nguyên (`keep`). */
-function sideToValue(side: DrugInteractionSide | undefined): string {
-  if (!side) return '';
-  if (side.names.length === 1 && side.groupCodes.length === 0) return `i:${side.names[0]}`;
-  if (side.groupCodes.length === 1 && side.names.length === 0) return `g:${side.groupCodes[0]}`;
-  return KEEP;
-}
-
-/** Hoạt chất/nhóm đã ẩn khỏi danh mục sau khi cặp được lưu vẫn phải hiện đúng trong ô chọn (không mất dữ liệu khi mở Sửa). */
-function withCurrentOption(options: ComboboxOption[], value: string, side: DrugInteractionSide | undefined): ComboboxOption[] {
-  if (value === '' || !side || options.some((o) => o.value === value)) return options;
-  return [{ value, label: side.label }, ...options];
-}
 
 export function DrugInteractionFormModal({
   mode,
@@ -53,44 +35,23 @@ export function DrugInteractionFormModal({
   onCancel: () => void;
   onSubmit: (dto: CreateDrugInteractionRequest) => Promise<void>;
 }) {
-  const ingredientsQuery = useReferenceCatalogQuery('ACTIVE_INGREDIENT');
-  const groupsQuery = useReferenceCatalogQuery('CROSS_ALLERGY_GROUP');
-  const [aValue, setAValue] = useState(sideToValue(item?.a));
-  const [bValue, setBValue] = useState(sideToValue(item?.b));
+  const { options, toTarget, loadFailed } = useIngredientTargets();
+  const [aValue, setAValue] = useState(targetToValue(item?.a));
+  const [bValue, setBValue] = useState(targetToValue(item?.b));
   const [severity, setSeverity] = useState<DrugInteractionSeverityValue>(item?.severity ?? 'CAUTION');
   const [management, setManagement] = useState(item?.management ?? '');
   const { flashVisible, triggerFlash } = useSaveFlash();
   const { saveError, run } = useSaveAttempt();
 
-  const baseOptions = useMemo<ComboboxOption[]>(
-    () => [
-      ...(ingredientsQuery.data?.items ?? []).map((i) => ({ value: `i:${i.name}`, label: i.name })),
-      ...(groupsQuery.data?.items ?? []).map((g) => ({ value: `g:${g.code}`, label: `${g.name} (nhóm)` })),
-    ],
-    [ingredientsQuery.data, groupsQuery.data],
-  );
-  const groupNameByCode = useMemo(() => new Map((groupsQuery.data?.items ?? []).map((g) => [g.code, g.name])), [groupsQuery.data]);
-  const aOptions = withCurrentOption(baseOptions, aValue, item?.a);
-  const bOptions = withCurrentOption(baseOptions, bValue, item?.b);
-
-  function buildSide(value: string, original: DrugInteractionSide | undefined): CreateDrugInteractionRequest['a'] {
-    if (value === KEEP && original) return { label: original.label, names: original.names, groupCodes: original.groupCodes };
-    if (value.startsWith('g:')) {
-      const code = value.slice(2);
-      return { label: groupNameByCode.get(code) ?? original?.label ?? code, names: [], groupCodes: [code] };
-    }
-    const name = value.slice(2);
-    return { label: name, names: [name], groupCodes: [] };
-  }
-
-  const loadFailed = ingredientsQuery.isError || groupsQuery.isError;
+  const aOptions = withCurrentTarget(options, aValue, item?.a);
+  const bOptions = withCurrentTarget(options, bValue, item?.b);
   const isInvalid = aValue === '' || bValue === '' || aValue === bValue || stale || loadFailed;
 
   function buildRequest(): CreateDrugInteractionRequest {
     // `mechanism`/`consequence` không có ô nhập ở mockup: bỏ trống (`undefined`) = giữ nguyên giá trị đã lưu của cặp.
     return {
-      a: buildSide(aValue, item?.a),
-      b: buildSide(bValue, item?.b),
+      a: toTarget(aValue, item?.a),
+      b: toTarget(bValue, item?.b),
       severity,
       mechanism: undefined,
       consequence: undefined,

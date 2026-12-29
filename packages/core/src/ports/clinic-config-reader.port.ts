@@ -184,6 +184,8 @@ export interface ClinicConfigReaderPort {
   getPrescriptionDoseControl(tenantId: string): Promise<{ enabled: boolean; blockEnabled: boolean }>;
   /** "Kiểm tương tác thuốc khi kê đơn" (#338): `enabled` mặc định BẬT; `blockEnabled` (chặn ký khi còn cặp Chống chỉ định chưa bỏ qua) mặc định TẮT; `currentMedsEnabled` (kiểm cả thuốc bệnh nhân đang dùng) mặc định BẬT. */
   getPrescriptionInteractionControl(tenantId: string): Promise<{ enabled: boolean; blockEnabled: boolean; currentMedsEnabled: boolean }>;
+  /** "Kiểm thuốc cho thai phụ và người cho con bú" (#364): `enabled`, `currentMedsEnabled` mặc định BẬT; `blockEnabled` mặc định TẮT. */
+  getPrescriptionPregnancyControl(tenantId: string): Promise<{ enabled: boolean; blockEnabled: boolean; currentMedsEnabled: boolean }>;
 
   /**
    * "Kê thuốc tự do, không qua danh mục" (mở rộng Kho Thuốc GĐ5, đảo ngược 1 điểm của #190) — tắt

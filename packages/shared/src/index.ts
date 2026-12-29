@@ -31,6 +31,7 @@ export * from './doctor-availability';
 export * from './reference-catalog';
 export * from './drug-catalog-import';
 export * from './drug-interaction';
+export * from './pregnancy-drug';
 export * from './vaccine';
 export * from './vaccine-pack';
 export * from './vaccine-pack-sale';

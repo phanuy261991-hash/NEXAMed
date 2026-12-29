@@ -10,6 +10,7 @@ import { useAuthStore } from '../auth/auth.store';
 import { useFilterByPermission } from '../auth/usePermission';
 import { PermissionDeniedPage } from '../../shared/ui/PermissionDeniedPage';
 import { DrugInteractionPane } from '../drug-interaction/DrugInteractionPane';
+import { PregnancyDrugPane } from '../pregnancy-drug/PregnancyDrugPane';
 import { ModulePackGate } from '../module-pack/ModulePackGate';
 import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import { VaccinePane } from '../vaccine/VaccinePane';
@@ -36,6 +37,7 @@ const PILLS: ConfigScreenPill[] = [
   { key: 'icd10-abbreviation', label: 'Từ viết tắt chẩn đoán', permission: ['reference_catalog', 'read'] },
   { key: 'allergen', label: 'Dị nguyên', permission: ['allergen_catalog', 'read'] },
   { key: 'drug-interaction', label: 'Tương tác thuốc', permission: ['drug_interaction', 'read'] },
+  { key: 'pregnancy-drug', label: 'Thuốc cho thai phụ', permission: ['drug_interaction', 'read'] },
   // Gói "Tiêm chủng" (#341): pill chỉ hiện khi công ty bật gói (lọc ở `CatalogClinicalPage`).
   { key: 'vaccine', label: 'Vắc-xin & lịch tiêm', permission: ['vaccine_catalog', 'read'] },
   // Gói tiêm mẫu (#341 lát 3a) — cùng quyền danh mục vắc-xin, cùng điều kiện gói bật.
@@ -53,7 +55,9 @@ export function CatalogClinicalPage() {
   const vaccinePackEnabled = useModulePackEnabled('vaccination').enabled;
   const hasObstetric = useAuthStore((s) => branchesHaveSpecialty(s.user?.branches ?? [], 'obstetric'));
   const pills = useFilterByPermission(PILLS).filter((p) => (!VACCINATION_PILLS.has(p.key) || vaccinePackEnabled) && (p.key !== 'antenatal-schedule' || hasObstetric));
-  const [selectedPillKey, setActivePillKey] = useState<string | null>((useLocation().state as { pillKey?: string } | null)?.pillKey ?? null);
+  const location = useLocation();
+  // `?pill=` cho liên kết mở ở thẻ mới (không mang theo được `state`).
+  const [selectedPillKey, setActivePillKey] = useState<string | null>((location.state as { pillKey?: string } | null)?.pillKey ?? new URLSearchParams(location.search).get('pill'));
   const activePill = pills.find((p) => p.key === selectedPillKey) ?? pills[0];
   const activePillKey = activePill?.key ?? '';
 
@@ -72,6 +76,7 @@ export function CatalogClinicalPage() {
       {activePillKey === 'icd10-abbreviation' && <ReferenceCatalogPane category="ICD10_ABBREVIATION" categoryLabel="Từ viết tắt chẩn đoán" />}
       {activePillKey === 'allergen' && <AllergenPane />}
       {activePillKey === 'drug-interaction' && <DrugInteractionPane />}
+      {activePillKey === 'pregnancy-drug' && <PregnancyDrugPane />}
       {activePillKey === 'vaccine' && (
         <ModulePackGate packId="vaccination">
           <VaccinePane />

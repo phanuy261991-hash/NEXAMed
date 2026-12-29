@@ -147,6 +147,7 @@ describe('markNoShowForAllTenants — S5-07, APP-05', () => {
       getNarcoticPrescriptionEnabled: () => Promise.reject(new Error('không dùng trong test này')),
       getPrescriptionDoseControl: () => Promise.reject(new Error('không dùng trong test này')),
       getPrescriptionInteractionControl: () => Promise.reject(new Error('không dùng trong test này')),
+      getPrescriptionPregnancyControl: () => Promise.reject(new Error('không dùng trong test này')),
       getRequirePreviousShiftClosed: () => Promise.reject(new Error('không dùng trong test này')),
     };
   }

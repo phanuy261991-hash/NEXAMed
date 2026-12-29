@@ -56,6 +56,9 @@ import {
   DEFAULT_PRESCRIPTION_INTERACTION_CONTROL_ENABLED,
   DEFAULT_PRESCRIPTION_INTERACTION_BLOCK_ENABLED,
   DEFAULT_PRESCRIPTION_INTERACTION_CURRENT_MEDS_ENABLED,
+  DEFAULT_PRESCRIPTION_PREGNANCY_CONTROL_ENABLED,
+  DEFAULT_PRESCRIPTION_PREGNANCY_BLOCK_ENABLED,
+  DEFAULT_PRESCRIPTION_PREGNANCY_CURRENT_MEDS_ENABLED,
   DEFAULT_SIDEBAR_AUTO_COLLAPSE_ENABLED,
   DEFAULT_SOLO_CLINIC_WORKFLOW_ENABLED,
   DEFAULT_SLOT_DURATION_MINUTES,
@@ -174,6 +177,9 @@ const PRESCRIPTION_DOSE_BLOCK_ENABLED_KEY = 'prescription_dose_block_enabled';
 const PRESCRIPTION_INTERACTION_CONTROL_ENABLED_KEY = 'prescription_interaction_control_enabled';
 const PRESCRIPTION_INTERACTION_BLOCK_ENABLED_KEY = 'prescription_interaction_block_enabled';
 const PRESCRIPTION_INTERACTION_CURRENT_MEDS_ENABLED_KEY = 'prescription_interaction_current_meds_enabled';
+const PRESCRIPTION_PREGNANCY_CONTROL_ENABLED_KEY = 'prescription_pregnancy_control_enabled';
+const PRESCRIPTION_PREGNANCY_BLOCK_ENABLED_KEY = 'prescription_pregnancy_block_enabled';
+const PRESCRIPTION_PREGNANCY_CURRENT_MEDS_ENABLED_KEY = 'prescription_pregnancy_current_meds_enabled';
 // "Kê thuốc tự do, không qua danh mục" (mở rộng Kho Thuốc GĐ5) — tắt theo mặc định cho tenant chưa
 // từng cấu hình, giữ nguyên ràng buộc `drugId` bắt buộc.
 const ALLOW_FREE_TEXT_PRESCRIPTION_ENABLED_KEY = 'allow_free_text_prescription_enabled';
@@ -646,6 +652,36 @@ export class ClinicSettingsRepository {
 
   upsertPrescriptionInteractionCurrentMedsEnabled(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
     return this.upsert(tx, tenantId, actorId, PRESCRIPTION_INTERACTION_CURRENT_MEDS_ENABLED_KEY, value);
+  }
+
+  async getPrescriptionPregnancyControlEnabled(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {
+    const setting = await tx.tenantSetting.findFirst({ where: { tenantId, key: PRESCRIPTION_PREGNANCY_CONTROL_ENABLED_KEY } });
+    const parsed = prescriptionSplitBlockEnabledSchema.safeParse(setting?.valueJson);
+    return parsed.success ? parsed.data : DEFAULT_PRESCRIPTION_PREGNANCY_CONTROL_ENABLED;
+  }
+
+  upsertPrescriptionPregnancyControlEnabled(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
+    return this.upsert(tx, tenantId, actorId, PRESCRIPTION_PREGNANCY_CONTROL_ENABLED_KEY, value);
+  }
+
+  async getPrescriptionPregnancyBlockEnabled(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {
+    const setting = await tx.tenantSetting.findFirst({ where: { tenantId, key: PRESCRIPTION_PREGNANCY_BLOCK_ENABLED_KEY } });
+    const parsed = prescriptionSplitBlockEnabledSchema.safeParse(setting?.valueJson);
+    return parsed.success ? parsed.data : DEFAULT_PRESCRIPTION_PREGNANCY_BLOCK_ENABLED;
+  }
+
+  upsertPrescriptionPregnancyBlockEnabled(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
+    return this.upsert(tx, tenantId, actorId, PRESCRIPTION_PREGNANCY_BLOCK_ENABLED_KEY, value);
+  }
+
+  async getPrescriptionPregnancyCurrentMedsEnabled(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {
+    const setting = await tx.tenantSetting.findFirst({ where: { tenantId, key: PRESCRIPTION_PREGNANCY_CURRENT_MEDS_ENABLED_KEY } });
+    const parsed = prescriptionSplitBlockEnabledSchema.safeParse(setting?.valueJson);
+    return parsed.success ? parsed.data : DEFAULT_PRESCRIPTION_PREGNANCY_CURRENT_MEDS_ENABLED;
+  }
+
+  upsertPrescriptionPregnancyCurrentMedsEnabled(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: boolean) {
+    return this.upsert(tx, tenantId, actorId, PRESCRIPTION_PREGNANCY_CURRENT_MEDS_ENABLED_KEY, value);
   }
 
   async getAllowFreeTextPrescriptionEnabled(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {

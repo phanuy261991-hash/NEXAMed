@@ -16,6 +16,8 @@ import {
 } from './prescription-compliance-ui';
 import { DoseCheckBanner, DoseLineCheck } from './DoseCheckNotes';
 import { applySuggestionPatch, blockedDoseDrugNames } from './dose-check-ui';
+import { PregnancyStatusBlock, PregnancyUncheckedNote } from '../pregnancy-drug/PregnancyStatusBlock';
+import { pregnancySignBlock, pregnancyWarningDetail, pregnancyWarningDrug, pregnancyWarningTitle } from '../pregnancy-drug/pregnancy-drug-view';
 import { useInvalidateConsultation } from './encounter.queries';
 import { DoseLineEditor, DoseLinePreview, lineDoseRequest, lineHasDose, singleDoseText } from './DoseLineEditor';
 import { DoseUsageFields } from './DoseUsageFields';
@@ -131,12 +133,14 @@ type PrescriptionWarningItem = NonNullable<PrescriptionResponse>['warnings'][num
 
 /** Tiêu đề cảnh báo: tương tác chia theo mức (mockup #338), các loại khác theo bảng nhãn. */
 function warningTitle(w: PrescriptionWarningItem): string {
+  if (w.kind === 'pregnancy') return pregnancyWarningTitle(w);
   if (w.kind === 'interaction') return w.severity === 'CONTRAINDICATED' ? 'Tương tác chống chỉ định' : 'Tương tác thận trọng';
   return WARNING_KIND_LABEL[w.kind] ?? w.kind;
 }
 
-/** Dòng nguồn/khuyến cáo dưới cảnh báo tương tác: Bộ Y tế hay phòng khám tự thêm, kèm khuyến cáo nếu có. */
-function interactionSourceLine(w: PrescriptionWarningItem): string | null {
+/** Dòng nguồn/khuyến cáo dưới cảnh báo tương tác (Bộ Y tế hay phòng khám tự thêm, kèm khuyến cáo nếu có) và cảnh báo cho thai phụ. */
+function warningSourceLine(w: PrescriptionWarningItem): string | null {
+  if (w.kind === 'pregnancy') return pregnancyWarningDetail(w);
   if (w.kind !== 'interaction' || !w.interaction) return null;
   const source = w.interaction.tier === 'BYT' ? 'Nguồn: Quyết định 5948/QĐ-BYT.' : 'Nguồn: phòng khám tự thêm.';
   return w.interaction.management ? `${source} Khuyến cáo: ${w.interaction.management}` : source;
@@ -147,13 +151,24 @@ function interactionSourceLine(w: PrescriptionWarningItem): string | null {
  * thuốc kia không nằm trong đơn đang kê.
  */
 function warningDrugText(w: PrescriptionWarningItem): string {
+  if (w.kind === 'pregnancy') return pregnancyWarningDrug(w);
   const parties = w.interaction?.parties;
   return parties && parties.length > 0 ? parties.map((p) => `${p.name} (${p.note})`).join(', ') : w.drugNames.join(', ');
 }
 
+/** Phần sau tiêu đề cảnh báo: hoạt chất hoặc dị nguyên, rồi tới thuốc. Cảnh báo cho thai phụ chỉ ghi tên thuốc. */
+function WarningSubject({ warning }: { warning: PrescriptionWarningItem }) {
+  if (warning.kind === 'pregnancy') return <span className="font-normal">{warningDrugText(warning)}</span>;
+  return (
+    <>
+      <span className="font-normal">{warning.label}</span> — {warningDrugText(warning)}
+    </>
+  );
+}
+
 /** Màu theo mức: đỏ cho dị nguyên/trùng hoạt chất/chống chỉ định, vàng cho tồn kho và thận trọng. */
 function warningTone(w: PrescriptionWarningItem): 'rose' | 'amber' {
-  return w.kind === 'stock_insufficient' || (w.kind === 'interaction' && w.severity === 'CAUTION') ? 'amber' : 'rose';
+  return w.kind === 'stock_insufficient' || ((w.kind === 'interaction' || w.kind === 'pregnancy') && w.severity === 'CAUTION') ? 'amber' : 'rose';
 }
 
 /**
@@ -245,8 +260,8 @@ export function PrescriptionPanel({
   const [commitmentLoading, setCommitmentLoading] = useState(false);
   const narcoticNames = (prescription?.items ?? []).filter((i) => i.kind === 'N').map((i) => i.printName).join(', ');
   const canViewCommitment = useHasPermission('prescription', 'create');
-  // Mã bệnh nhân in trên bản cam kết.
-  const patientQuery = usePatientQuery(patientId, narcoticNames !== '' || commitmentTarget !== null);
+  // Mã bệnh nhân in trên bản cam kết và ở hộp "Đang mang thai".
+  const patientQuery = usePatientQuery(patientId, narcoticNames !== '' || commitmentTarget !== null || prescription?.pregnancyCheck != null);
   const templateCopies = useResolvedPrintTemplate('PRESCRIPTION')?.config.copies.count ?? 1;
   // In MỘT tờ (id đơn pháp lý) hoặc tất cả (null) — dùng cho đơn đã tách nhiều đơn pháp lý.
   const [printDocumentId, setPrintDocumentId] = useState<string | null>(null);
@@ -629,6 +644,8 @@ export function PrescriptionPanel({
   const doseCheck = prescription?.doseCheck ?? null;
   const interactionBlockEnabled = prescription?.interactionCheck?.blockEnabled ?? false;
   const unverifiedInteractionNames = prescription?.interactionCheck?.unverifiedDrugNames ?? [];
+  const pregnancyCheck = isSigned ? null : (prescription?.pregnancyCheck ?? null);
+  const pregnancyBlockEnabled = pregnancyCheck?.blockEnabled ?? false;
   const doseBlockedNames = blockedDoseDrugNames(doseCheck, draftLines);
   const compliance = prescription?.compliance ?? null;
   const complianceIssues = compliance?.issues ?? [];
@@ -646,7 +663,7 @@ export function PrescriptionPanel({
       ? `Còn ${doseBlockedNames.length} thuốc bị chặn (${doseBlockedNames.join(', ')}), chưa ký được.`
       : hasLineWithoutDose
         ? 'Còn thuốc chưa nhập liều dùng.'
-        : '';
+        : pregnancySignBlock(pregnancyCheck, warnings);
 
   async function retryDoseCheck() {
     setDoseRetrying(true);
@@ -688,13 +705,22 @@ export function PrescriptionPanel({
         </p>
       )}
 
+      {pregnancyCheck && (
+        <PregnancyStatusBlock
+          encounterId={encounterId}
+          patient={{ id: patientId, fullName: patientFullName, patientCode: patientQuery.data?.patientCode ?? null }}
+          check={pregnancyCheck}
+          canAnswer={canEdit && canViewCommitment}
+        />
+      )}
+
       {warnings.length > 0 && (
         <div className="flex flex-col gap-1.5">
           {warnings.map((w) => {
-            const canAck = !isSigned && (w.kind === 'duplicate_active_ingredient' || w.kind === 'interaction');
-            const sourceLine = interactionSourceLine(w);
-            // "Chặn ký" bật: bỏ qua cặp chống chỉ định phải kèm lý do (server cũng kiểm).
-            const reasonRequired = w.kind === 'interaction' && w.severity === 'CONTRAINDICATED' && interactionBlockEnabled;
+            const canAck = !isSigned && (w.kind === 'duplicate_active_ingredient' || w.kind === 'interaction' || w.kind === 'pregnancy');
+            const sourceLine = warningSourceLine(w);
+            // "Chặn ký" bật: bỏ qua cảnh báo chống chỉ định phải kèm lý do (server cũng kiểm).
+            const reasonRequired = w.severity === 'CONTRAINDICATED' && ((w.kind === 'interaction' && interactionBlockEnabled) || (w.kind === 'pregnancy' && pregnancyBlockEnabled));
             if (w.acknowledged) {
               // Đã bỏ qua trên đơn này — hiện mờ kèm dấu vết (ai, lúc nào, lý do) và nút "Bật lại" khi đơn còn nháp.
               return (
@@ -702,7 +728,7 @@ export function PrescriptionPanel({
                   <CheckCircle size={16} weight="fill" className="mt-0.5 shrink-0 text-slate-400" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">
-                      Đã bỏ qua · {warningTitle(w)}: <span className="font-normal">{w.label}</span> — {warningDrugText(w)}
+                      Đã bỏ qua · {warningTitle(w)}: <WarningSubject warning={w} />
                     </p>
                     <p className="text-xs text-slate-500">
                       {w.acknowledged.byName} · {new Date(w.acknowledged.at).toLocaleString('vi-VN')}
@@ -728,7 +754,7 @@ export function PrescriptionPanel({
                   <Warning size={16} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <p>
-                      {warningTitle(w)}: <span className="font-normal">{w.label}</span> — {warningDrugText(w)}
+                      {warningTitle(w)}: <WarningSubject warning={w} />
                     </p>
                     {w.explanation && <p className={`mt-0.5 text-xs font-normal ${warningTone(w) === 'amber' ? 'text-amber-800' : 'text-rose-800'}`}>{w.explanation}</p>}
                     {sourceLine && <p className={`mt-0.5 text-xs font-normal ${warningTone(w) === 'amber' ? 'text-amber-800' : 'text-rose-800'}`}>{sourceLine}</p>}
@@ -794,6 +820,8 @@ export function PrescriptionPanel({
           </span>
         </p>
       )}
+
+      {pregnancyCheck && <PregnancyUncheckedNote check={pregnancyCheck} />}
 
       {isSigned ? (
         <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">

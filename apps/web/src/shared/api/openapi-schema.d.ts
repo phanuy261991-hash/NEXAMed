@@ -3962,6 +3962,9 @@ export interface paths {
                                 prescriptionInteractionControlEnabled: boolean;
                                 prescriptionInteractionBlockEnabled: boolean;
                                 prescriptionInteractionCurrentMedsEnabled: boolean;
+                                prescriptionPregnancyControlEnabled: boolean;
+                                prescriptionPregnancyBlockEnabled: boolean;
+                                prescriptionPregnancyCurrentMedsEnabled: boolean;
                                 allowFreeTextPrescriptionEnabled: boolean;
                                 paraclinicalBeforePaymentEnabled: boolean;
                                 specimenScanRequired: boolean;
@@ -6955,7 +6958,7 @@ export interface paths {
                                     doctorAdvice: string | null;
                                     warnings: {
                                         /** @enum {string} */
-                                        kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction";
+                                        kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction" | "pregnancy";
                                         label: string;
                                         drugNames: string[];
                                         key: string;
@@ -6978,6 +6981,14 @@ export interface paths {
                                                 name: string;
                                                 note: string;
                                             }[];
+                                        };
+                                        pregnancy?: {
+                                            /** @enum {string} */
+                                            stage: "TRIMESTER_1" | "TRIMESTER_2" | "TRIMESTER_3" | "PREGNANT_UNKNOWN" | "BREASTFEEDING";
+                                            reason: string | null;
+                                            alternative: string | null;
+                                            source: string;
+                                            note: string | null;
                                         };
                                     }[];
                                     doseCheck: {
@@ -7026,6 +7037,29 @@ export interface paths {
                                     } | null;
                                     interactionCheck: {
                                         blockEnabled: boolean;
+                                        unverifiedDrugNames: string[];
+                                    } | null;
+                                    pregnancyCheck: {
+                                        blockEnabled: boolean;
+                                        subject: {
+                                            /** @enum {string} */
+                                            status: "NONE" | "PREGNANT" | "BREASTFEEDING";
+                                            /** @enum {string} */
+                                            source: "EPISODE" | "ANSWER";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            answeredByName: string | null;
+                                            answeredAt: string | null;
+                                        } | null;
+                                        question: {
+                                            previous: {
+                                                /** @enum {string} */
+                                                status: "PREGNANT" | "BREASTFEEDING";
+                                                encounterDate: string;
+                                            } | null;
+                                        } | null;
+                                        defaultRulesPending: boolean;
+                                        noRuleDrugNames: string[];
                                         unverifiedDrugNames: string[];
                                     } | null;
                                     compliance: {
@@ -8542,7 +8576,7 @@ export interface paths {
                                 doctorAdvice: string | null;
                                 warnings: {
                                     /** @enum {string} */
-                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction";
+                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction" | "pregnancy";
                                     label: string;
                                     drugNames: string[];
                                     key: string;
@@ -8565,6 +8599,14 @@ export interface paths {
                                             name: string;
                                             note: string;
                                         }[];
+                                    };
+                                    pregnancy?: {
+                                        /** @enum {string} */
+                                        stage: "TRIMESTER_1" | "TRIMESTER_2" | "TRIMESTER_3" | "PREGNANT_UNKNOWN" | "BREASTFEEDING";
+                                        reason: string | null;
+                                        alternative: string | null;
+                                        source: string;
+                                        note: string | null;
                                     };
                                 }[];
                                 doseCheck: {
@@ -8613,6 +8655,29 @@ export interface paths {
                                 } | null;
                                 interactionCheck: {
                                     blockEnabled: boolean;
+                                    unverifiedDrugNames: string[];
+                                } | null;
+                                pregnancyCheck: {
+                                    blockEnabled: boolean;
+                                    subject: {
+                                        /** @enum {string} */
+                                        status: "NONE" | "PREGNANT" | "BREASTFEEDING";
+                                        /** @enum {string} */
+                                        source: "EPISODE" | "ANSWER";
+                                        gestationalDays: number | null;
+                                        dueDate: string | null;
+                                        answeredByName: string | null;
+                                        answeredAt: string | null;
+                                    } | null;
+                                    question: {
+                                        previous: {
+                                            /** @enum {string} */
+                                            status: "PREGNANT" | "BREASTFEEDING";
+                                            encounterDate: string;
+                                        } | null;
+                                    } | null;
+                                    defaultRulesPending: boolean;
+                                    noRuleDrugNames: string[];
                                     unverifiedDrugNames: string[];
                                 } | null;
                                 compliance: {
@@ -8860,7 +8925,7 @@ export interface paths {
                                 doctorAdvice: string | null;
                                 warnings: {
                                     /** @enum {string} */
-                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction";
+                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction" | "pregnancy";
                                     label: string;
                                     drugNames: string[];
                                     key: string;
@@ -8883,6 +8948,14 @@ export interface paths {
                                             name: string;
                                             note: string;
                                         }[];
+                                    };
+                                    pregnancy?: {
+                                        /** @enum {string} */
+                                        stage: "TRIMESTER_1" | "TRIMESTER_2" | "TRIMESTER_3" | "PREGNANT_UNKNOWN" | "BREASTFEEDING";
+                                        reason: string | null;
+                                        alternative: string | null;
+                                        source: string;
+                                        note: string | null;
                                     };
                                 }[];
                                 doseCheck: {
@@ -8931,6 +9004,29 @@ export interface paths {
                                 } | null;
                                 interactionCheck: {
                                     blockEnabled: boolean;
+                                    unverifiedDrugNames: string[];
+                                } | null;
+                                pregnancyCheck: {
+                                    blockEnabled: boolean;
+                                    subject: {
+                                        /** @enum {string} */
+                                        status: "NONE" | "PREGNANT" | "BREASTFEEDING";
+                                        /** @enum {string} */
+                                        source: "EPISODE" | "ANSWER";
+                                        gestationalDays: number | null;
+                                        dueDate: string | null;
+                                        answeredByName: string | null;
+                                        answeredAt: string | null;
+                                    } | null;
+                                    question: {
+                                        previous: {
+                                            /** @enum {string} */
+                                            status: "PREGNANT" | "BREASTFEEDING";
+                                            encounterDate: string;
+                                        } | null;
+                                    } | null;
+                                    defaultRulesPending: boolean;
+                                    noRuleDrugNames: string[];
                                     unverifiedDrugNames: string[];
                                 } | null;
                                 compliance: {
@@ -9407,7 +9503,7 @@ export interface paths {
                                 doctorAdvice: string | null;
                                 warnings: {
                                     /** @enum {string} */
-                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction";
+                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction" | "pregnancy";
                                     label: string;
                                     drugNames: string[];
                                     key: string;
@@ -9430,6 +9526,14 @@ export interface paths {
                                             name: string;
                                             note: string;
                                         }[];
+                                    };
+                                    pregnancy?: {
+                                        /** @enum {string} */
+                                        stage: "TRIMESTER_1" | "TRIMESTER_2" | "TRIMESTER_3" | "PREGNANT_UNKNOWN" | "BREASTFEEDING";
+                                        reason: string | null;
+                                        alternative: string | null;
+                                        source: string;
+                                        note: string | null;
                                     };
                                 }[];
                                 doseCheck: {
@@ -9478,6 +9582,29 @@ export interface paths {
                                 } | null;
                                 interactionCheck: {
                                     blockEnabled: boolean;
+                                    unverifiedDrugNames: string[];
+                                } | null;
+                                pregnancyCheck: {
+                                    blockEnabled: boolean;
+                                    subject: {
+                                        /** @enum {string} */
+                                        status: "NONE" | "PREGNANT" | "BREASTFEEDING";
+                                        /** @enum {string} */
+                                        source: "EPISODE" | "ANSWER";
+                                        gestationalDays: number | null;
+                                        dueDate: string | null;
+                                        answeredByName: string | null;
+                                        answeredAt: string | null;
+                                    } | null;
+                                    question: {
+                                        previous: {
+                                            /** @enum {string} */
+                                            status: "PREGNANT" | "BREASTFEEDING";
+                                            encounterDate: string;
+                                        } | null;
+                                    } | null;
+                                    defaultRulesPending: boolean;
+                                    noRuleDrugNames: string[];
                                     unverifiedDrugNames: string[];
                                 } | null;
                                 compliance: {
@@ -9811,7 +9938,7 @@ export interface paths {
                                 doctorAdvice: string | null;
                                 warnings: {
                                     /** @enum {string} */
-                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction";
+                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction" | "pregnancy";
                                     label: string;
                                     drugNames: string[];
                                     key: string;
@@ -9834,6 +9961,14 @@ export interface paths {
                                             name: string;
                                             note: string;
                                         }[];
+                                    };
+                                    pregnancy?: {
+                                        /** @enum {string} */
+                                        stage: "TRIMESTER_1" | "TRIMESTER_2" | "TRIMESTER_3" | "PREGNANT_UNKNOWN" | "BREASTFEEDING";
+                                        reason: string | null;
+                                        alternative: string | null;
+                                        source: string;
+                                        note: string | null;
                                     };
                                 }[];
                                 doseCheck: {
@@ -9882,6 +10017,29 @@ export interface paths {
                                 } | null;
                                 interactionCheck: {
                                     blockEnabled: boolean;
+                                    unverifiedDrugNames: string[];
+                                } | null;
+                                pregnancyCheck: {
+                                    blockEnabled: boolean;
+                                    subject: {
+                                        /** @enum {string} */
+                                        status: "NONE" | "PREGNANT" | "BREASTFEEDING";
+                                        /** @enum {string} */
+                                        source: "EPISODE" | "ANSWER";
+                                        gestationalDays: number | null;
+                                        dueDate: string | null;
+                                        answeredByName: string | null;
+                                        answeredAt: string | null;
+                                    } | null;
+                                    question: {
+                                        previous: {
+                                            /** @enum {string} */
+                                            status: "PREGNANT" | "BREASTFEEDING";
+                                            encounterDate: string;
+                                        } | null;
+                                    } | null;
+                                    defaultRulesPending: boolean;
+                                    noRuleDrugNames: string[];
                                     unverifiedDrugNames: string[];
                                 } | null;
                                 compliance: {
@@ -10102,7 +10260,7 @@ export interface paths {
                                 doctorAdvice: string | null;
                                 warnings: {
                                     /** @enum {string} */
-                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction";
+                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction" | "pregnancy";
                                     label: string;
                                     drugNames: string[];
                                     key: string;
@@ -10125,6 +10283,14 @@ export interface paths {
                                             name: string;
                                             note: string;
                                         }[];
+                                    };
+                                    pregnancy?: {
+                                        /** @enum {string} */
+                                        stage: "TRIMESTER_1" | "TRIMESTER_2" | "TRIMESTER_3" | "PREGNANT_UNKNOWN" | "BREASTFEEDING";
+                                        reason: string | null;
+                                        alternative: string | null;
+                                        source: string;
+                                        note: string | null;
                                     };
                                 }[];
                                 doseCheck: {
@@ -10173,6 +10339,29 @@ export interface paths {
                                 } | null;
                                 interactionCheck: {
                                     blockEnabled: boolean;
+                                    unverifiedDrugNames: string[];
+                                } | null;
+                                pregnancyCheck: {
+                                    blockEnabled: boolean;
+                                    subject: {
+                                        /** @enum {string} */
+                                        status: "NONE" | "PREGNANT" | "BREASTFEEDING";
+                                        /** @enum {string} */
+                                        source: "EPISODE" | "ANSWER";
+                                        gestationalDays: number | null;
+                                        dueDate: string | null;
+                                        answeredByName: string | null;
+                                        answeredAt: string | null;
+                                    } | null;
+                                    question: {
+                                        previous: {
+                                            /** @enum {string} */
+                                            status: "PREGNANT" | "BREASTFEEDING";
+                                            encounterDate: string;
+                                        } | null;
+                                    } | null;
+                                    defaultRulesPending: boolean;
+                                    noRuleDrugNames: string[];
                                     unverifiedDrugNames: string[];
                                 } | null;
                                 compliance: {
@@ -10400,7 +10589,7 @@ export interface paths {
                                 doctorAdvice: string | null;
                                 warnings: {
                                     /** @enum {string} */
-                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction";
+                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction" | "pregnancy";
                                     label: string;
                                     drugNames: string[];
                                     key: string;
@@ -10423,6 +10612,14 @@ export interface paths {
                                             name: string;
                                             note: string;
                                         }[];
+                                    };
+                                    pregnancy?: {
+                                        /** @enum {string} */
+                                        stage: "TRIMESTER_1" | "TRIMESTER_2" | "TRIMESTER_3" | "PREGNANT_UNKNOWN" | "BREASTFEEDING";
+                                        reason: string | null;
+                                        alternative: string | null;
+                                        source: string;
+                                        note: string | null;
                                     };
                                 }[];
                                 doseCheck: {
@@ -10471,6 +10668,29 @@ export interface paths {
                                 } | null;
                                 interactionCheck: {
                                     blockEnabled: boolean;
+                                    unverifiedDrugNames: string[];
+                                } | null;
+                                pregnancyCheck: {
+                                    blockEnabled: boolean;
+                                    subject: {
+                                        /** @enum {string} */
+                                        status: "NONE" | "PREGNANT" | "BREASTFEEDING";
+                                        /** @enum {string} */
+                                        source: "EPISODE" | "ANSWER";
+                                        gestationalDays: number | null;
+                                        dueDate: string | null;
+                                        answeredByName: string | null;
+                                        answeredAt: string | null;
+                                    } | null;
+                                    question: {
+                                        previous: {
+                                            /** @enum {string} */
+                                            status: "PREGNANT" | "BREASTFEEDING";
+                                            encounterDate: string;
+                                        } | null;
+                                    } | null;
+                                    defaultRulesPending: boolean;
+                                    noRuleDrugNames: string[];
                                     unverifiedDrugNames: string[];
                                 } | null;
                                 compliance: {
@@ -25538,6 +25758,1576 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pregnancy-drug-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh mục Thuốc cho thai phụ và người cho con bú */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    tier: "DEFAULT" | "CLINIC";
+                                    sourceVersion: string | null;
+                                    label: string;
+                                    names: string[];
+                                    groupCodes: string[];
+                                    /** @enum {string|null} */
+                                    trimester1: "CONTRAINDICATED" | "CAUTION" | null;
+                                    /** @enum {string|null} */
+                                    trimester2: "CONTRAINDICATED" | "CAUTION" | null;
+                                    /** @enum {string|null} */
+                                    trimester3: "CONTRAINDICATED" | "CAUTION" | null;
+                                    /** @enum {string|null} */
+                                    breastfeeding: "CONTRAINDICATED" | "CAUTION" | null;
+                                    reason: string | null;
+                                    alternative: string | null;
+                                    source: string;
+                                    approval: {
+                                        at: string;
+                                        reviewerName: string;
+                                        note: string | null;
+                                    } | null;
+                                    version: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Thêm quy tắc của phòng khám */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        label: string;
+                        /** @default [] */
+                        names?: string[];
+                        /** @default [] */
+                        groupCodes?: string[];
+                        /** @enum {string|null} */
+                        trimester1: "CONTRAINDICATED" | "CAUTION" | null;
+                        /** @enum {string|null} */
+                        trimester2: "CONTRAINDICATED" | "CAUTION" | null;
+                        /** @enum {string|null} */
+                        trimester3: "CONTRAINDICATED" | "CAUTION" | null;
+                        /** @enum {string|null} */
+                        breastfeeding: "CONTRAINDICATED" | "CAUTION" | null;
+                        reason?: string | null;
+                        alternative?: string | null;
+                        source: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                tier: "DEFAULT" | "CLINIC";
+                                sourceVersion: string | null;
+                                label: string;
+                                names: string[];
+                                groupCodes: string[];
+                                /** @enum {string|null} */
+                                trimester1: "CONTRAINDICATED" | "CAUTION" | null;
+                                /** @enum {string|null} */
+                                trimester2: "CONTRAINDICATED" | "CAUTION" | null;
+                                /** @enum {string|null} */
+                                trimester3: "CONTRAINDICATED" | "CAUTION" | null;
+                                /** @enum {string|null} */
+                                breastfeeding: "CONTRAINDICATED" | "CAUTION" | null;
+                                reason: string | null;
+                                alternative: string | null;
+                                source: string;
+                                approval: {
+                                    at: string;
+                                    reviewerName: string;
+                                    note: string | null;
+                                } | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu gửi lên không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Trùng quy tắc hoặc nhóm không còn trong danh mục */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pregnancy-drug-rules/reviewers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bác sĩ chọn được làm người duyệt chuyên môn */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fullName: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pregnancy-drug-rules/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duyệt và kích hoạt quy tắc mặc định */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        ids: string[];
+                        /** Format: uuid */
+                        reviewerId: string;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                approvedCount: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu gửi lên không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Người duyệt không hợp lệ hoặc bộ quy tắc vừa thay đổi */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pregnancy-drug-rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xoá quy tắc của phòng khám */
+        delete: {
+            parameters: {
+                query: {
+                    version: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                ok: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu gửi lên không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Người khác vừa sửa */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Vi phạm quy tắc nghiệp vụ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Sửa quy tắc của phòng khám */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        label: string;
+                        /** @default [] */
+                        names?: string[];
+                        /** @default [] */
+                        groupCodes?: string[];
+                        /** @enum {string|null} */
+                        trimester1: "CONTRAINDICATED" | "CAUTION" | null;
+                        /** @enum {string|null} */
+                        trimester2: "CONTRAINDICATED" | "CAUTION" | null;
+                        /** @enum {string|null} */
+                        trimester3: "CONTRAINDICATED" | "CAUTION" | null;
+                        /** @enum {string|null} */
+                        breastfeeding: "CONTRAINDICATED" | "CAUTION" | null;
+                        reason?: string | null;
+                        alternative?: string | null;
+                        source: string;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** @enum {string} */
+                                tier: "DEFAULT" | "CLINIC";
+                                sourceVersion: string | null;
+                                label: string;
+                                names: string[];
+                                groupCodes: string[];
+                                /** @enum {string|null} */
+                                trimester1: "CONTRAINDICATED" | "CAUTION" | null;
+                                /** @enum {string|null} */
+                                trimester2: "CONTRAINDICATED" | "CAUTION" | null;
+                                /** @enum {string|null} */
+                                trimester3: "CONTRAINDICATED" | "CAUTION" | null;
+                                /** @enum {string|null} */
+                                breastfeeding: "CONTRAINDICATED" | "CAUTION" | null;
+                                reason: string | null;
+                                alternative: string | null;
+                                source: string;
+                                approval: {
+                                    at: string;
+                                    reviewerName: string;
+                                    note: string | null;
+                                } | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu gửi lên không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Người khác vừa sửa */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Vi phạm quy tắc nghiệp vụ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/pregnancy-drug-rules/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải tệp Excel mẫu */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp .xlsx */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pregnancy-drug-rules/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xuất Excel danh mục Thuốc cho thai phụ */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp .xlsx */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pregnancy-drug-rules/import/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nhập Excel, bước đọc tệp: các sheet và cột */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        sheet?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                selectable: boolean;
+                                sheets: {
+                                    name: string;
+                                    rowCount: number;
+                                    usable: boolean;
+                                    note?: string;
+                                }[];
+                                sheet: string | null;
+                                columns: {
+                                    header: string;
+                                    target: string | null;
+                                    required: boolean;
+                                    note?: string;
+                                }[];
+                                missing: string[];
+                                required: string[];
+                                hints?: {
+                                    [key: string]: string;
+                                };
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu tệp hoặc tệp không đúng mẫu */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pregnancy-drug-rules/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nhập Excel, bước xem trước: dòng hợp lệ, trùng, lỗi */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        sheet?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                validRows: {
+                                    rowNumber: number;
+                                    label: string;
+                                    /** @enum {string|null} */
+                                    trimester1: "CONTRAINDICATED" | "CAUTION" | null;
+                                    /** @enum {string|null} */
+                                    trimester2: "CONTRAINDICATED" | "CAUTION" | null;
+                                    /** @enum {string|null} */
+                                    trimester3: "CONTRAINDICATED" | "CAUTION" | null;
+                                    /** @enum {string|null} */
+                                    breastfeeding: "CONTRAINDICATED" | "CAUTION" | null;
+                                    /** @enum {string} */
+                                    matchedTier?: "DEFAULT" | "CLINIC";
+                                }[];
+                                duplicateRows: {
+                                    rowNumber: number;
+                                    label: string;
+                                    /** @enum {string|null} */
+                                    trimester1: "CONTRAINDICATED" | "CAUTION" | null;
+                                    /** @enum {string|null} */
+                                    trimester2: "CONTRAINDICATED" | "CAUTION" | null;
+                                    /** @enum {string|null} */
+                                    trimester3: "CONTRAINDICATED" | "CAUTION" | null;
+                                    /** @enum {string|null} */
+                                    breastfeeding: "CONTRAINDICATED" | "CAUTION" | null;
+                                    /** @enum {string} */
+                                    matchedTier?: "DEFAULT" | "CLINIC";
+                                }[];
+                                errorRows: {
+                                    sheet: string;
+                                    rowNumber: number;
+                                    name: string;
+                                    reason: string;
+                                    column?: string;
+                                    value?: string;
+                                }[];
+                                newCatalogItems: {
+                                    category: string;
+                                    name: string;
+                                }[];
+                                mapping: {
+                                    items: {
+                                        key: string;
+                                        category: string;
+                                        categoryLabel: string;
+                                        name: string;
+                                        rowCount: number;
+                                        choice: {
+                                            /** @enum {string} */
+                                            action: "MAP";
+                                            code: string;
+                                        } | {
+                                            /** @enum {string} */
+                                            action: "CREATE";
+                                        } | {
+                                            /** @enum {string} */
+                                            action: "SKIP";
+                                        } | null;
+                                        remembered: boolean;
+                                    }[];
+                                    options: {
+                                        [key: string]: {
+                                            code: string;
+                                            name: string;
+                                        }[];
+                                    };
+                                    canCreate: boolean;
+                                    canSkip?: boolean;
+                                    rowLabel?: string;
+                                    pendingCount: number;
+                                };
+                                exampleRowCount: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu tệp hoặc tệp không đúng mẫu */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pregnancy-drug-rules/import/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nhập Excel, bước ghi các dòng hợp lệ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        sheet?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                createdCount: number;
+                                duplicateCount: number;
+                                errorCount: number;
+                                newCatalogItemCount: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu tệp hoặc tệp không đúng mẫu */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/{id}/pregnancy-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Ghi người bệnh đang mang thai, cho con bú hay không ở lượt khám */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        status: "NONE";
+                    } | {
+                        /** @enum {string} */
+                        status: "BREASTFEEDING";
+                    } | {
+                        /** @enum {string} */
+                        status: "PREGNANT";
+                        /** Format: date */
+                        lmp?: string;
+                        gestationalDays?: number;
+                        keepPrevious?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                encounterId: string;
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** Format: uuid */
+                                    drugId: string | null;
+                                    drugName: string;
+                                    printName: string;
+                                    patientName: string;
+                                    isToxic: boolean;
+                                    freeTextDrugName: string | null;
+                                    activeIngredient: string | null;
+                                    doseMorning: number;
+                                    doseNoon: number;
+                                    doseAfternoon: number;
+                                    doseEvening: number;
+                                    durationDays: number | null;
+                                    /** @enum {string} */
+                                    doseMode: "SCHEDULED" | "AS_NEEDED";
+                                    singleDose: number | null;
+                                    doseUnitName: string | null;
+                                    dosePerBaseUnit: number | null;
+                                    quantity: number;
+                                    isSplittable: boolean;
+                                    unitCode: string | null;
+                                    routeCode: string | null;
+                                    routeName: string | null;
+                                    /** @enum {string|null} */
+                                    usageTiming: "BEFORE_MEAL" | "WITH_MEAL" | "AFTER_MEAL" | "BEFORE_SLEEP" | "ANY_TIME" | null;
+                                    instruction: string | null;
+                                    /** @enum {string|null} */
+                                    kind: "C" | "N" | "H" | "Y" | null;
+                                    /** Format: uuid */
+                                    documentId: string | null;
+                                }[];
+                                doctorAdvice: string | null;
+                                warnings: {
+                                    /** @enum {string} */
+                                    kind: "duplicate_active_ingredient" | "allergy" | "stock_insufficient" | "not_splittable" | "interaction" | "pregnancy";
+                                    label: string;
+                                    drugNames: string[];
+                                    key: string;
+                                    acknowledged: {
+                                        at: string;
+                                        byName: string;
+                                        reason: string | null;
+                                    } | null;
+                                    explanation?: string | null;
+                                    /** @enum {string} */
+                                    severity?: "CONTRAINDICATED" | "CAUTION";
+                                    interaction?: {
+                                        /** @enum {string} */
+                                        tier: "BYT" | "CLINIC";
+                                        conditional: boolean;
+                                        mechanism: string | null;
+                                        consequence: string | null;
+                                        management: string | null;
+                                        parties?: {
+                                            name: string;
+                                            note: string;
+                                        }[];
+                                    };
+                                    pregnancy?: {
+                                        /** @enum {string} */
+                                        stage: "TRIMESTER_1" | "TRIMESTER_2" | "TRIMESTER_3" | "PREGNANT_UNKNOWN" | "BREASTFEEDING";
+                                        reason: string | null;
+                                        alternative: string | null;
+                                        source: string;
+                                        note: string | null;
+                                    };
+                                }[];
+                                doseCheck: {
+                                    blockEnabled: boolean;
+                                    unavailable: boolean;
+                                    findings: {
+                                        key: string;
+                                        /** @enum {string} */
+                                        code: "CONTRAINDICATED_AGE" | "OVER_MAX_PER_DOSE" | "OVER_MAX_PER_DAY" | "ABOVE_RULE_DOSE" | "BELOW_RULE_DOSE" | "DOSES_PER_DAY_OUT_OF_RULE";
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** @enum {string} */
+                                        severity: "warning" | "blockable";
+                                        message: string;
+                                        acknowledged: {
+                                            at: string;
+                                            byName: string;
+                                            reason: string | null;
+                                        } | null;
+                                    }[];
+                                    inRule: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        message: string;
+                                    }[];
+                                    suggestions: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        text: string;
+                                        low: number;
+                                        high: number;
+                                        applyValue: number;
+                                        unit: string;
+                                    }[];
+                                    weightNotice: {
+                                        /** @enum {string} */
+                                        code: "WEIGHT_MISSING" | "WEIGHT_STALE";
+                                        message: string;
+                                    } | null;
+                                } | null;
+                                interactionCheck: {
+                                    blockEnabled: boolean;
+                                    unverifiedDrugNames: string[];
+                                } | null;
+                                pregnancyCheck: {
+                                    blockEnabled: boolean;
+                                    subject: {
+                                        /** @enum {string} */
+                                        status: "NONE" | "PREGNANT" | "BREASTFEEDING";
+                                        /** @enum {string} */
+                                        source: "EPISODE" | "ANSWER";
+                                        gestationalDays: number | null;
+                                        dueDate: string | null;
+                                        answeredByName: string | null;
+                                        answeredAt: string | null;
+                                    } | null;
+                                    question: {
+                                        previous: {
+                                            /** @enum {string} */
+                                            status: "PREGNANT" | "BREASTFEEDING";
+                                            encounterDate: string;
+                                        } | null;
+                                    } | null;
+                                    defaultRulesPending: boolean;
+                                    noRuleDrugNames: string[];
+                                    unverifiedDrugNames: string[];
+                                } | null;
+                                compliance: {
+                                    issues: {
+                                        /** @enum {string} */
+                                        code: "RESIDENCE_MISSING" | "CHILD_WEIGHT_MISSING" | "CHILD_ESCORT_MISSING" | "TREATMENT_TERM_MISSING" | "LONG_TERM_NOT_CANCER" | "NARCOTIC_DISABLED" | "NARCOTIC_PRESCRIBER_NOT_LISTED" | "NARCOTIC_COMMITMENT_MISSING" | "STABLE_NOT_CONFIRMED" | "DURATION_MISSING" | "DURATION_EXCEEDED" | "ROUTE_MISSING" | "USAGE_TIMING_MISSING" | "LICENSE_MISSING";
+                                        blocking: boolean;
+                                        message: string;
+                                        itemId: string | null;
+                                        drugName: string | null;
+                                        maxDays: number | null;
+                                        /** @enum {string|null} */
+                                        kind: "N" | "H" | null;
+                                    }[];
+                                    stableDiseaseName: string | null;
+                                    termKinds: ("N" | "H")[];
+                                } | null;
+                                escortName: string | null;
+                                escortRelation: string | null;
+                                stableConfirmed: boolean;
+                                /** @enum {string|null} */
+                                treatmentTermN: "ACUTE" | "LONG_TERM" | null;
+                                /** @enum {string|null} */
+                                treatmentTermH: "ACUTE" | "LONG_TERM" | null;
+                                narcoticCourses: {
+                                    no: number;
+                                    from: string;
+                                    to: string;
+                                    days: number;
+                                    pickupFrom: string;
+                                    pickupTo: string;
+                                    lines: {
+                                        itemId: string;
+                                        quantity: number;
+                                    }[];
+                                }[];
+                                narcoticCommitment: {
+                                    /** @enum {string} */
+                                    signerType: "PATIENT" | "REPRESENTATIVE";
+                                    signerName: string;
+                                    signedDate: string;
+                                    signedCopyReceived: boolean;
+                                } | null;
+                                prescriptionNo: string | null;
+                                standardMode: boolean;
+                                documents: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "C" | "N" | "H" | "Y";
+                                    nationalCode: string;
+                                    isNational: boolean;
+                                    itemIds: string[];
+                                }[];
+                                signedAt: string | null;
+                                /** Format: uuid */
+                                signedBy: string | null;
+                                printedAt: string | null;
+                                /** Format: uuid */
+                                supersedesId: string | null;
+                                amendmentReason: string | null;
+                                version: number;
+                            } | null;
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu gửi lên không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền prescription.create */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Người khác vừa sửa */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Vi phạm quy tắc nghiệp vụ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/drug-interactions": {
         parameters: {
             query?: never;
@@ -30856,6 +32646,9 @@ export interface paths {
                                 prescriptionInteractionControlEnabled: boolean;
                                 prescriptionInteractionBlockEnabled: boolean;
                                 prescriptionInteractionCurrentMedsEnabled: boolean;
+                                prescriptionPregnancyControlEnabled: boolean;
+                                prescriptionPregnancyBlockEnabled: boolean;
+                                prescriptionPregnancyCurrentMedsEnabled: boolean;
                                 allowFreeTextPrescriptionEnabled: boolean;
                                 paraclinicalBeforePaymentEnabled: boolean;
                                 specimenScanRequired: boolean;
@@ -30997,6 +32790,9 @@ export interface paths {
                         prescriptionInteractionControlEnabled?: boolean;
                         prescriptionInteractionBlockEnabled?: boolean;
                         prescriptionInteractionCurrentMedsEnabled?: boolean;
+                        prescriptionPregnancyControlEnabled?: boolean;
+                        prescriptionPregnancyBlockEnabled?: boolean;
+                        prescriptionPregnancyCurrentMedsEnabled?: boolean;
                         allowFreeTextPrescriptionEnabled?: boolean;
                         paraclinicalBeforePaymentEnabled?: boolean;
                         specimenScanRequired?: boolean;
@@ -31097,6 +32893,9 @@ export interface paths {
                                 prescriptionInteractionControlEnabled: boolean;
                                 prescriptionInteractionBlockEnabled: boolean;
                                 prescriptionInteractionCurrentMedsEnabled: boolean;
+                                prescriptionPregnancyControlEnabled: boolean;
+                                prescriptionPregnancyBlockEnabled: boolean;
+                                prescriptionPregnancyCurrentMedsEnabled: boolean;
                                 allowFreeTextPrescriptionEnabled: boolean;
                                 paraclinicalBeforePaymentEnabled: boolean;
                                 specimenScanRequired: boolean;

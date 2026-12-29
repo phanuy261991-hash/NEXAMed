@@ -23,6 +23,7 @@ import {
   saveEncounterInteropInfoRequestSchema,
   savePrescriptionItemsRequestSchema,
   saveNarcoticCommitmentRequestSchema,
+  savePregnancyStatusRequestSchema,
   savePrescriptionRequiredInfoRequestSchema,
   signPrescriptionRequestSchema,
   startConsultationRequestSchema,
@@ -316,6 +317,15 @@ export class EncounterController {
     const dto = acknowledgePrescriptionWarningRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
     return this.encounterService.acknowledgePrescriptionWarning(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id, dto, extractRequestMeta(req));
+  }
+
+  /** Người bệnh đang mang thai, cho con bú hay không (#364). Quyền kê đơn: chỉ bác sĩ trả lời. */
+  @Put(':id/pregnancy-status')
+  @RequirePermission('prescription', 'create', { entityIdParam: 'id' })
+  async savePregnancyStatus(@Param('id') id: string, @Body() body: unknown, @Req() req: Request) {
+    const dto = savePregnancyStatusRequestSchema.parse(body);
+    const { userId, tenantId } = req.user!;
+    return this.encounterService.savePregnancyStatus(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id, dto, extractRequestMeta(req));
   }
 
   /** Bổ sung thông tin còn thiếu để ký đơn (TT 26/2025). Địa chỉ/cân nặng đòi thêm `patient.update`/`vital_sign.create` — service kiểm. */

@@ -69,6 +69,26 @@ export const drugInteractionImportPreviewResponseSchema = z.object({
 });
 export type DrugInteractionImportPreviewResponse = z.infer<typeof drugInteractionImportPreviewResponseSchema>;
 
+// ---------------------------------------------------------------- Thuốc cho thai phụ (#364)
+const importLevelSchema = z.enum(['CONTRAINDICATED', 'CAUTION']).nullable();
+export const pregnancyDrugImportRowSchema = z.object({
+  rowNumber: z.number().int(),
+  label: z.string(),
+  trimester1: importLevelSchema,
+  trimester2: importLevelSchema,
+  trimester3: importLevelSchema,
+  breastfeeding: importLevelSchema,
+  /** Dòng "Đã có sẵn": quy tắc đang có là mặc định hay của phòng khám. */
+  matchedTier: z.enum(['DEFAULT', 'CLINIC']).optional(),
+});
+export type PregnancyDrugImportRow = z.infer<typeof pregnancyDrugImportRowSchema>;
+export const pregnancyDrugImportPreviewResponseSchema = z.object({
+  validRows: z.array(pregnancyDrugImportRowSchema),
+  duplicateRows: z.array(pregnancyDrugImportRowSchema),
+  ...catalogImportPreviewShape,
+});
+export type PregnancyDrugImportPreviewResponse = z.infer<typeof pregnancyDrugImportPreviewResponseSchema>;
+
 // ---------------------------------------------------------------- Hoạt chất
 export const activeIngredientImportRowSchema = z.object({
   rowNumber: z.number().int(),

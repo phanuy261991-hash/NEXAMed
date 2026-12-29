@@ -103,6 +103,7 @@ import {
   findDrugInteractions,
   PrescriptionInteractionBlockedError,
   PrescriptionInteractionReasonRequiredError,
+  PrescriptionPregnancyReasonRequiredError,
   type InteractionDrugLine,
 } from '@nexamed/core';
 import { FAMILY_RELATION_LABELS, TREATMENT_DIRECTION_LABELS, type PrescriptionKind, areItemDosesOnDrugGrid, calculateAgeMonths, calculateAgeYears, formatDrugUsage, formatAntenatalExamText, formatGynecologicalExamText, formatPatientDose, formatPrescriptionDose, hasFractionalPrescriptionDose, isPrescriptionDoseComplete, resolvePrescriptionItemDose, specialtyCapabilities } from '@nexamed/shared';
@@ -144,6 +145,7 @@ import type {
   SaveDiagnosesRequest,
   SaveDiagnosesResponse,
   SavePrescriptionItemsRequest,
+  SavePregnancyStatusRequest,
   SavePrescriptionRequiredInfoRequest,
   AcknowledgePrescriptionWarningRequest,
   SignPrescriptionRequest,
@@ -161,6 +163,7 @@ import type { RequestMeta } from '../../common/request-meta';
 import { DrugInteractionRepository } from '../drug-interaction/drug-interaction.repository';
 import { CurrentMedicationService, type CurrentMedicationLine } from './current-medication.service';
 import { DiagnosisSuggestionService } from './diagnosis-suggestion.service';
+import { NO_PREGNANCY_CHECK, PregnancyDrugCheckService, type PregnancyCheckResult, type PregnancyControlConfig } from './pregnancy-drug-check.service';
 import { EncounterRepository } from './encounter.repository';
 import { DiagnosisRepository, type DiagnosisWithIcd10Name } from './diagnosis.repository';
 import { ClinicalNoteRepository } from './clinical-note.repository';
@@ -295,6 +298,8 @@ interface DoseControlContext {
   byDrug: Record<string, DoseControlDrugData>;
   /** "Kiểm tương tác thuốc" (#338) đi cùng ngữ cảnh này vì cùng chỗ đọc (TRƯỚC transaction chính, qua port cấu hình). */
   interaction: InteractionControlConfig;
+  /** "Kiểm thuốc cho thai phụ và người cho con bú" (#364), cùng chỗ đọc. */
+  pregnancy: PregnancyControlConfig;
   /** Không đọc được công tắc/quy tắc: trả "chưa kiểm được liều" và KHÔNG chặn ký (kiểm soát liều là lớp bổ trợ, không được làm hỏng việc kê đơn). */
   unavailable?: boolean;
 }
@@ -342,6 +347,7 @@ export class EncounterService {
     @Inject(ENCOUNTER_BILLING_READER_PORT) private readonly encounterBillingReader: EncounterBillingReaderPort,
     @Inject(CLINICAL_ORDER_CANCELLATION_PORT) private readonly clinicalOrderCancellation: ClinicalOrderCancellationPort,
     @Inject(VACCINATION_ORDER_ENCOUNTER_PORT) private readonly vaccinationOrders: VaccinationOrderEncounterPort,
+    private readonly pregnancyCheckService: PregnancyDrugCheckService,
     private readonly diagnosisSuggestionService: DiagnosisSuggestionService,
     private readonly printTemplateService: PrintTemplateService,
     private readonly interopService: PrescriptionInteropService,
@@ -1849,17 +1855,22 @@ export class EncounterService {
         const target = this.computeWarnings(active.items, allergenNames).find((w) => w.key === dto.key);
         const doseTarget = dto.key.startsWith('dose:') ? (await this.buildDoseCheck(tx, tenantId, existing.patientId, active.items, [], doseCtx))?.findings.find((f) => f.key === dto.key) : undefined;
         const interactionTarget = dto.key.startsWith('interaction:') ? (await this.buildInteractionCheck(tx, tenantId, existing.patientId, existing.id, active.items, [], doseCtx.interaction)).warnings.find((w) => w.key === dto.key) : undefined;
+        const pregnancyTarget = dto.key.startsWith('pregnancy:') ? (await this.buildPregnancyCheck(tx, tenantId, actorId, existing, active.items, [], doseCtx.pregnancy)).warnings.find((w) => w.key === dto.key) : undefined;
         const acknowledgeable =
           interactionTarget !== undefined ||
+          pregnancyTarget !== undefined ||
           target?.kind === 'duplicate_active_ingredient' ||
           (target?.kind === 'not_splittable' && !prescriptionSplitBlockEnabled) ||
           (doseTarget !== undefined && (doseTarget.severity === 'warning' || !doseCtx.blockEnabled));
-        if ((!target && !doseTarget && !interactionTarget) || !acknowledgeable) {
+        if ((!target && !doseTarget && !interactionTarget && !pregnancyTarget) || !acknowledgeable) {
           throw new PrescriptionWarningNotAcknowledgeableError();
         }
         // Tương tác thuốc (#338, mockup đã duyệt): lý do KHÔNG bắt buộc, trừ khi phòng khám bật "Chặn ký" và cặp là Chống chỉ định — lúc đó phải có lý do mới mở được chữ ký.
         if (interactionTarget?.severity === 'CONTRAINDICATED' && doseCtx.interaction.enabled && doseCtx.interaction.blockEnabled && !dto.reason?.trim()) {
           throw new PrescriptionInteractionReasonRequiredError();
+        }
+        if (pregnancyTarget?.severity === 'CONTRAINDICATED' && doseCtx.pregnancy.blockEnabled && !dto.reason?.trim()) {
+          throw new PrescriptionPregnancyReasonRequiredError();
         }
       }
 
@@ -1887,6 +1898,27 @@ export class EncounterService {
         throw new NotFoundException();
       }
       return this.toPrescriptionResponseWithDose(tx, tenantId, existing.patientId, updated, allergenNames, onHandByDrugId, kindCtx, doseCtx);
+    });
+  }
+
+  /** Ghi người bệnh đang mang thai, cho con bú hay không ở lượt khám (#364), khi đơn còn nháp. Trả đơn đã kiểm lại theo câu trả lời mới. */
+  async savePregnancyStatus(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, id: string, dto: SavePregnancyStatusRequest, meta: RequestMeta): Promise<PrescriptionResponse> {
+    const onHandByDrugId = await this.loadDraftOnHand(tenantId, branchId, id);
+    const kindCtx = await this.loadKindContext(tenantId, actorId);
+    const doseCtx = await this.loadDoseContext(tenantId, { encounterId: id });
+
+    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      const existing = await this.encounterRepository.findById(tx, tenantId, branchId, id);
+      if (!existing || (dataScope === 'personal' && existing.doctorId !== actorId)) throw new NotFoundException();
+      if (existing.status !== 'IN_CONSULTATION' && existing.status !== 'COMPLETED') throw new EncounterNotInConsultationError();
+      const active = await this.prescriptionRepository.findActiveForEncounter(tx, tenantId, id);
+      if (!active) throw new NotFoundException();
+      if (active.signedAt !== null) throw new PrescriptionAlreadySignedError();
+
+      const saved = await this.pregnancyCheckService.saveStatus(tx, tenantId, actorId, existing, dto);
+      await writeAuditLog(tx, tenantId, { actorId, action: 'encounter.pregnancy_status_answered', entityType: 'encounter', entityId: id, afterJson: saved, ip: meta.ip, userAgent: meta.userAgent });
+      const allergenNames = (await this.patientAllergenRepository.listForPatient(tx, tenantId, existing.patientId)).map((a) => a.allergenName);
+      return this.toPrescriptionResponseWithDose(tx, tenantId, existing.patientId, active, allergenNames, onHandByDrugId, kindCtx, doseCtx);
     });
   }
 
@@ -2085,6 +2117,8 @@ export class EncounterService {
       // Tương tác thuốc (#338): đọc quy tắc đang bật trong transaction này; chặn ký chỉ khi công tắc bật và còn cặp Chống chỉ định chưa bỏ qua.
       const interaction = await this.buildInteractionCheck(tx, tenantId, existing.patientId, existing.id, active.items, parseAcknowledgedWarnings(active.acknowledgedWarnings), doseCtx.interaction);
       this.assertNoBlockingInteraction(interaction.warnings, doseCtx.interaction);
+      const pregnancy = await this.buildPregnancyCheck(tx, tenantId, actorId, existing, active.items, parseAcknowledgedWarnings(active.acknowledgedWarnings), doseCtx.pregnancy);
+      this.pregnancyCheckService.assertNotBlocked(pregnancy);
 
       if (prescriptionStockBlockEnabled && onHandByDrugId !== null) {
         const shortages = findInsufficientStock(
@@ -2100,7 +2134,7 @@ export class EncounterService {
 
       const allergenRows = await this.patientAllergenRepository.listForPatient(tx, tenantId, existing.patientId);
       const allergenNames = allergenRows.map((a) => a.allergenName);
-      const warnings = [...this.computeWarnings(active.items, allergenNames, onHandByDrugId), ...interaction.warnings];
+      const warnings = [...this.computeWarnings(active.items, allergenNames, onHandByDrugId), ...interaction.warnings, ...pregnancy.warnings];
       // Cảnh báo liều còn hiệu lực lúc ký (kể cả đã bỏ qua) vào nhật ký, cùng khuôn cảnh báo trùng hoạt chất.
       const doseAudit = (doseCheck?.findings ?? []).map((f) => ({ kind: 'dose', key: f.key, message: f.message, acknowledged: f.acknowledged !== null }));
 
@@ -2317,6 +2351,7 @@ export class EncounterService {
       this.assertNoBlockingDoseViolation(await this.buildDoseCheck(tx, tenantId, existing.patientId, updated.items, [], doseCtx), updated.items);
       // Bản đính chính giữ các cảnh báo tương tác đã bỏ qua trên đơn gốc (cùng cặp thuốc, cùng khoá).
       this.assertNoBlockingInteraction((await this.buildInteractionCheck(tx, tenantId, existing.patientId, existing.id, updated.items, parseAcknowledgedWarnings(active.acknowledgedWarnings), doseCtx.interaction)).warnings, doseCtx.interaction);
+      this.pregnancyCheckService.assertNotBlocked(await this.buildPregnancyCheck(tx, tenantId, actorId, existing, updated.items, parseAcknowledgedWarnings(active.acknowledgedWarnings), doseCtx.pregnancy));
       return this.toPrescriptionResponse(updated, allergenRows.map((a) => a.allergenName), onHandByDrugId, kindCtx);
     });
   }
@@ -2489,8 +2524,8 @@ export class EncounterService {
    * Công tắc tắt / đơn đã ký / không có thuốc nào có quy tắc → ngữ cảnh rỗng (không tốn thêm truy vấn ở transaction chính).
    */
   private async loadDoseContext(tenantId: string, source: { drugIds: string[] } | { encounterId: string }): Promise<DoseControlContext> {
-    const interaction = await this.loadInteractionConfig(tenantId);
-    return { ...(await this.loadDoseRules(tenantId, source)), interaction };
+    const [interaction, pregnancy] = [await this.loadInteractionConfig(tenantId), await this.loadPregnancyConfig(tenantId)];
+    return { ...(await this.loadDoseRules(tenantId, source)), interaction, pregnancy };
   }
 
   /** Công tắc kiểm tương tác (#338). Không đọc được → coi như TẮT (lớp bổ trợ, không được làm hỏng việc kê đơn). */
@@ -2503,10 +2538,20 @@ export class EncounterService {
     }
   }
 
-  private async loadDoseRules(tenantId: string, source: { drugIds: string[] } | { encounterId: string }): Promise<Omit<DoseControlContext, 'interaction'>> {
+  /** Công tắc kiểm thuốc cho thai phụ (#364). Không đọc được thì coi như TẮT, cùng nguyên tắc với kiểm tương tác. */
+  private async loadPregnancyConfig(tenantId: string): Promise<PregnancyControlConfig> {
+    try {
+      return await this.clinicConfigReader.getPrescriptionPregnancyControl(tenantId);
+    } catch (err) {
+      this.logger.warn(`Không đọc được công tắc kiểm thuốc cho thai phụ (tenant ${tenantId}): ${err instanceof Error ? err.name : 'lỗi không rõ'}`);
+      return { enabled: false, blockEnabled: false, currentMedsEnabled: false };
+    }
+  }
+
+  private async loadDoseRules(tenantId: string, source: { drugIds: string[] } | { encounterId: string }): Promise<Omit<DoseControlContext, 'interaction' | 'pregnancy'>> {
     try {
       const { enabled, blockEnabled } = await this.clinicConfigReader.getPrescriptionDoseControl(tenantId);
-      const empty: Omit<DoseControlContext, 'interaction'> = { enabled, blockEnabled, byDrug: {} };
+      const empty: Omit<DoseControlContext, 'interaction' | 'pregnancy'> = { enabled, blockEnabled, byDrug: {} };
       if (!enabled) return empty;
       let drugIds: string[];
       if ('drugIds' in source) {
@@ -2629,6 +2674,18 @@ export class EncounterService {
     return { warnings, check: { blockEnabled: config.blockEnabled, unverifiedDrugNames: unverified } };
   }
 
+  private buildPregnancyCheck(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    actorId: string,
+    encounter: { id: string; patientId: string },
+    items: PrescriptionWithItems['items'],
+    acknowledged: AcknowledgedWarning[],
+    config: PregnancyControlConfig,
+  ): Promise<PregnancyCheckResult> {
+    return this.pregnancyCheckService.check(tx, { tenantId, actorId, encounterId: encounter.id, patientId: encounter.patientId, lines: items.map(toInteractionLine), acknowledged, config });
+  }
+
   /** Chống chỉ định tương tác chưa được bỏ qua (kèm lý do) — chỉ chặn khi phòng khám bật "Chặn ký khi có chống chỉ định tương tác". */
   private assertNoBlockingInteraction(warnings: PrescriptionWarning[], config: InteractionControlConfig): void {
     if (!config.enabled || !config.blockEnabled) return;
@@ -2660,8 +2717,9 @@ export class EncounterService {
     const acknowledged = parseAcknowledgedWarnings(row.acknowledgedWarnings);
     const doseCheck = row.signedAt === null ? await this.buildDoseCheck(tx, tenantId, patientId, row.items, acknowledged, doseCtx) : null;
     const interaction = row.signedAt === null ? await this.buildInteractionCheck(tx, tenantId, patientId, row.encounterId, row.items, acknowledged, doseCtx.interaction) : NO_INTERACTION_CHECK;
+    const pregnancy = row.signedAt === null ? await this.buildPregnancyCheck(tx, tenantId, kindCtx.actorId, { id: row.encounterId, patientId }, row.items, acknowledged, doseCtx.pregnancy) : NO_PREGNANCY_CHECK;
     const compliance = row.signedAt === null ? await this.buildCompliance(tx, tenantId, row, kindCtx) : null;
-    return this.toPrescriptionResponse(row, allergenNames, onHandByDrugId, kindCtx, doseCheck, interaction, compliance);
+    return this.toPrescriptionResponse(row, allergenNames, onHandByDrugId, kindCtx, doseCheck, interaction, compliance, pregnancy);
   }
 
   /** Kiểm đơn theo Thông tư 26/2025/TT-BYT — chạy TRONG transaction chính, chỉ đọc. Loại đơn tính theo ánh xạ kể cả khi phòng khám tắt chế độ mã chuẩn. */
@@ -2781,6 +2839,7 @@ export class EncounterService {
     doseCheck: PrescriptionDoseCheck | null = null,
     interaction: InteractionCheckResult = NO_INTERACTION_CHECK,
     compliance: PrescriptionCompliance | null = null,
+    pregnancy: PregnancyCheckResult = NO_PREGNANCY_CHECK,
   ): PrescriptionDto {
     const documentKindById = new Map(row.documents.map((d) => [d.id, d.kind]));
     const kindOf = (item: PrescriptionWithItems['items'][number]) => {
@@ -2803,9 +2862,10 @@ export class EncounterService {
       items: row.items.map((item) => this.toPrescriptionItem(item, kindOf(item))),
       standardMode: kindCtx.standardMode,
       documents,
-      warnings: [...this.computeWarnings(row.items, allergenNames, onHandByDrugId, parseAcknowledgedWarnings(row.acknowledgedWarnings)), ...interaction.warnings],
+      warnings: [...this.computeWarnings(row.items, allergenNames, onHandByDrugId, parseAcknowledgedWarnings(row.acknowledgedWarnings)), ...interaction.warnings, ...pregnancy.warnings],
       doseCheck,
       interactionCheck: interaction.check,
+      pregnancyCheck: pregnancy.check,
       compliance,
       escortName: row.escortName,
       escortRelation: row.escortRelation,

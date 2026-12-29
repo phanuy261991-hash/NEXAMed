@@ -190,6 +190,18 @@ import {
   updateAdviceTemplateRequestSchema,
   adviceTemplateSchema,
   createDrugInteractionRequestSchema,
+  approvePregnancyDrugRulesRequestSchema,
+  approvePregnancyDrugRulesResponseSchema,
+  createPregnancyDrugRuleRequestSchema,
+  listPregnancyDrugRulesResponseSchema,
+  pregnancyDrugReviewersResponseSchema,
+  pregnancyDrugImportPreviewResponseSchema,
+  catalogImportCommitResponseSchema,
+  importInspectResponseSchema,
+  pregnancyDrugRuleItemSchema,
+  pregnancyDrugVersionQuerySchema,
+  savePregnancyStatusRequestSchema,
+  updatePregnancyDrugRuleRequestSchema,
   createVaccineRequestSchema,
   createVaccinePackTemplateRequestSchema,
   listVaccinePackTemplatesResponseSchema,
@@ -3590,6 +3602,192 @@ registry.registerPath({
     403: sellForbidden,
     404: errorResponse('Không tìm thấy (không tồn tại, chi nhánh khác hoặc công ty khác)'),
     409: errorResponse('Version không khớp (CONCURRENT_MODIFICATION) hoặc phiếu thu thêm đã thu (VACCINE_PACK_STATE)'),
+  },
+});
+
+// ---------------------------------------------------------------------------------------------
+// Thuốc cho thai phụ và người cho con bú (docs/DECISIONS.md #364) — dữ liệu chung cả công ty
+// ---------------------------------------------------------------------------------------------
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/pregnancy-drug-rules',
+  tags: ['pregnancy-drug'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Danh mục Thuốc cho thai phụ và người cho con bú',
+  responses: {
+    200: jsonResponse('Thành công', envelope(listPregnancyDrugRulesResponseSchema)),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/pregnancy-drug-rules/reviewers',
+  tags: ['pregnancy-drug'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Bác sĩ chọn được làm người duyệt chuyên môn',
+  responses: {
+    200: jsonResponse('Thành công', envelope(pregnancyDrugReviewersResponseSchema)),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/pregnancy-drug-rules/approve',
+  tags: ['pregnancy-drug'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Duyệt và kích hoạt quy tắc mặc định',
+  request: { body: { content: { 'application/json': { schema: approvePregnancyDrugRulesRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(approvePregnancyDrugRulesResponseSchema)),
+    400: errorResponse('Dữ liệu gửi lên không hợp lệ'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+    422: errorResponse('Người duyệt không hợp lệ hoặc bộ quy tắc vừa thay đổi'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/pregnancy-drug-rules',
+  tags: ['pregnancy-drug'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Thêm quy tắc của phòng khám',
+  request: { body: { content: { 'application/json': { schema: createPregnancyDrugRuleRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(pregnancyDrugRuleItemSchema)),
+    400: errorResponse('Dữ liệu gửi lên không hợp lệ'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+    422: errorResponse('Trùng quy tắc hoặc nhóm không còn trong danh mục'),
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/v1/pregnancy-drug-rules/{id}',
+  tags: ['pregnancy-drug'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Sửa quy tắc của phòng khám',
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: updatePregnancyDrugRuleRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(pregnancyDrugRuleItemSchema)),
+    400: errorResponse('Dữ liệu gửi lên không hợp lệ'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+    404: errorResponse('Không tìm thấy'),
+    409: errorResponse('Người khác vừa sửa'),
+    422: errorResponse('Vi phạm quy tắc nghiệp vụ'),
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/api/v1/pregnancy-drug-rules/{id}',
+  tags: ['pregnancy-drug'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Xoá quy tắc của phòng khám',
+  request: { params: z.object({ id: z.string().uuid() }), query: pregnancyDrugVersionQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(z.object({ ok: z.boolean() }))),
+    400: errorResponse('Dữ liệu gửi lên không hợp lệ'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+    404: errorResponse('Không tìm thấy'),
+    409: errorResponse('Người khác vừa sửa'),
+    422: errorResponse('Vi phạm quy tắc nghiệp vụ'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/pregnancy-drug-rules/import-template',
+  tags: ['pregnancy-drug'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Tải tệp Excel mẫu',
+  responses: {
+    200: { description: 'Tệp .xlsx', content: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: { type: 'string', format: 'binary' } } } },
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/pregnancy-drug-rules/export',
+  tags: ['pregnancy-drug'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Xuất Excel danh mục Thuốc cho thai phụ',
+  responses: {
+    200: { description: 'Tệp .xlsx', content: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: { type: 'string', format: 'binary' } } } },
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/pregnancy-drug-rules/import/inspect',
+  tags: ['pregnancy-drug'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Nhập Excel, bước đọc tệp: các sheet và cột',
+  request: { body: { content: { 'multipart/form-data': { schema: z.object({ file: z.string().openapi({ format: 'binary' }), sheet: z.string().optional() }) } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(importInspectResponseSchema)),
+    400: errorResponse('Thiếu tệp hoặc tệp không đúng mẫu'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/pregnancy-drug-rules/import/preview',
+  tags: ['pregnancy-drug'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Nhập Excel, bước xem trước: dòng hợp lệ, trùng, lỗi',
+  request: { body: { content: { 'multipart/form-data': { schema: z.object({ file: z.string().openapi({ format: 'binary' }), sheet: z.string().optional() }) } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(pregnancyDrugImportPreviewResponseSchema)),
+    400: errorResponse('Thiếu tệp hoặc tệp không đúng mẫu'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/pregnancy-drug-rules/import/commit',
+  tags: ['pregnancy-drug'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Nhập Excel, bước ghi các dòng hợp lệ',
+  request: { body: { content: { 'multipart/form-data': { schema: z.object({ file: z.string().openapi({ format: 'binary' }), sheet: z.string().optional() }) } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(catalogImportCommitResponseSchema)),
+    400: errorResponse('Thiếu tệp hoặc tệp không đúng mẫu'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/encounters/{id}/pregnancy-status',
+  tags: ['encounter'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Ghi người bệnh đang mang thai, cho con bú hay không ở lượt khám',
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: savePregnancyStatusRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(prescriptionResponseSchema)),
+    400: errorResponse('Dữ liệu gửi lên không hợp lệ'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền prescription.create'),
+    404: errorResponse('Không tìm thấy'),
+    409: errorResponse('Người khác vừa sửa'),
+    422: errorResponse('Vi phạm quy tắc nghiệp vụ'),
   },
 });
 

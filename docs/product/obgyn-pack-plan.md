@@ -1,6 +1,6 @@
 # Kế hoạch gói Sản phụ khoa
 
-Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). S2 xong 28/12/2026 (#361; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8). S3 xong 29/12/2026 (#362; mockup https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs). S4 xong 29/12/2026 (#363; mockup https://claude.ai/artifact/4ABvMq8dSHMK2bTHW6xLjX). Bản đầu S0 đến S4 đã đủ.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
+Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). S2 xong 28/12/2026 (#361; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8). S3 xong 29/12/2026 (#362; mockup https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs). S4 xong 29/12/2026 (#363; mockup https://claude.ai/artifact/4ABvMq8dSHMK2bTHW6xLjX). S5 xong 29/12/2026 (#364; mockup https://claude.ai/artifact/LSXYkkYLyfKqGZNbt2zaU7).** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
 
 Căn cứ: tài liệu chức năng chủ dự án gửi (tham khảo, không bắt buộc theo hết), các văn bản ở mục 2, mã nguồn hiện có, và quyết định cũ: "Nhi trước, Sản sau" (#070), hồ sơ quản lý dài hạn làm cùng gói Sản (#349), cảnh báo thuốc thai kỳ làm riêng sau Đợt 2 kê đơn (#356).
 
@@ -101,7 +101,7 @@ Cỡ việc: S nhỏ, M vừa, L lớn.
 - **Chặn lộ giới tính thai**: không có ô giới tính thai; quét chữ trong kết luận và mô tả, thấy từ chỉ giới tính thì chặn duyệt; nhắc khi in hoặc gửi ảnh. Kết quả NIPT do đối tác trả về dạng tệp có thể ghi giới tính, nên phải có bước kiểm tệp trước khi cho in hoặc đưa người bệnh.
 
 ### S5. Cảnh báo thuốc cho thai phụ và người cho con bú (L)
-- Phòng khám tự khai theo hoạt chất (danh sách trống lúc đầu, màn kê đơn báo rõ là chưa có quy tắc): chống chỉ định hoặc thận trọng, theo tam cá nguyệt và cho con bú, kèm lý do và nguồn.
+- Quy tắc theo hoạt chất: bộ mặc định nạp sẵn chờ phòng khám duyệt, cộng quy tắc phòng khám tự thêm (chi tiết ở #364; dữ liệu bộ mặc định chưa có): chống chỉ định hoặc thận trọng, theo tam cá nguyệt và cho con bú, kèm lý do và nguồn.
 - Lúc kê đơn: tự biết tuổi thai từ hồ sơ thai kỳ; người bệnh nữ 15–49 tuổi chưa có hồ sơ thì hỏi nhanh "đang mang thai, cho con bú?".
 - Công tắc cảnh báo hoặc chặn, bỏ qua phải ghi lý do, như phần tương tác thuốc.
 - Có ích cho cả phòng khám đa khoa nên bật được ở mọi loại phòng khám.
@@ -220,6 +220,8 @@ Chốt cho S4 (29/12/2026; mockup https://claude.ai/artifact/4ABvMq8dSHMK2bTHW6x
 50. Số đo ngoài khoảng 10 đến 90 thì tô đỏ, gợi ý xem lại mức nguy cơ, **không tự kết luận**.
 51. Chỉ gợi ý đổi ngày dự sinh ở siêu âm thai sớm (theo chiều dài đầu mông).
 52. In kèm phiếu: ảnh siêu âm, biểu đồ (chọn khi in); thêm bảng số đo vào Tóm tắt thai kỳ.
+
+Chốt cho S5 (29/12/2026; mockup https://claude.ai/artifact/LSXYkkYLyfKqGZNbt2zaU7, đã duyệt): ghi ở `docs/DECISIONS.md` #364.
 
 **Cách chọn mẫu in theo chuyên khoa (chủ dự án chốt 28/12/2026):**
 - Một bảng "chuyên khoa → mã mẫu bệnh án" ở một chỗ, tra theo loại đã đóng dấu trên lượt khám (không theo loại hiện tại của chi nhánh). Người dùng không phải chọn mẫu lúc in.

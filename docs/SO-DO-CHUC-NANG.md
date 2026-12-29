@@ -1,6 +1,6 @@
 # Sơ đồ chức năng NEXAMed
 
-Phần mềm hiện làm được gì, nằm ở đâu, cần bật gì mới dùng được. Cập nhật lần cuối: 28/12/2026, theo bản `0.11.0`.
+Phần mềm hiện làm được gì, nằm ở đâu, cần bật gì mới dùng được. Cập nhật lần cuối: 29/12/2026, theo bản `0.11.0`.
 
 File này chỉ ghi chức năng **đã chạy được**. Việc đang làm xem `docs/TASK.md`, lý do của từng quyết định xem `docs/DECISIONS.md`. Cách bổ sung khi có tính năng mới ở [mục 7](#7-cách-cập-nhật-file-này).
 
@@ -206,6 +206,7 @@ Trong màn khám, mục Kê đơn thuốc
 | KD-04 | Cảnh báo tồn kho | Báo thiếu hàng, có thể chặn kê vượt tồn | Phần chặn: công tắc |
 | KD-05 | Cảnh báo dị ứng, trùng hoạt chất | Gồm cả nhóm dị ứng chéo | |
 | KD-06 | Cảnh báo tương tác thuốc | Tính cả thuốc đang dùng, có thể chặn ký | Công tắc |
+| KD-15 | Cảnh báo thuốc cho thai phụ, người cho con bú | Theo giai đoạn thai lấy từ hồ sơ thai kỳ hoặc hỏi nhanh bác sĩ; tính cả thuốc đang dùng, có thể chặn ký. Chỉ báo thuốc đã có quy tắc ở DM-03; bộ quy tắc mặc định chưa có dữ liệu | Công tắc |
 | KD-07 | Kiểm soát liều | Theo cân nặng, tuổi, liều tối đa, có thể chặn ký | Công tắc |
 | KD-08 | Ký, in, sửa đơn đã ký | In mã vạch, sửa đơn phải tạo bản mới | |
 | KD-09 | Mã đơn chuẩn Bộ Y tế | Tự tách đơn thường, gây nghiện, hướng thần, Đông y; chưa bật mã chuẩn thì vẫn tách riêng tờ gây nghiện, hướng thần | Cần khai mã cơ sở |
@@ -362,10 +363,10 @@ Menu: Quản trị
 |---|---|---|---|
 | DM-01 | Danh mục dùng chung (`/admin/catalog`) | Địa giới, dân tộc, nghề nghiệp, nguồn khách, loại tiếp nhận, hình thức thanh toán, loại thu chi, loại lịch hẹn... | "Cách sinh": có chi nhánh Nhi |
 | DM-02 | Tổ chức và Nhân sự (`/admin/catalog-organization`) | Khoa/phòng, học vị, chức danh, trạng thái và hình thức làm việc | |
-| DM-03 | Chuyên môn (`/admin/catalog-clinical`) | ICD-10, bệnh được kê trên 30 ngày, từ viết tắt chẩn đoán, dị nguyên, tương tác thuốc, dịch vụ khám, mẫu lời dặn | Vắc-xin, gói tiêm: Gói Tiêm chủng |
+| DM-03 | Chuyên môn (`/admin/catalog-clinical`) | ICD-10, bệnh được kê trên 30 ngày, từ viết tắt chẩn đoán, dị nguyên, tương tác thuốc, thuốc cho thai phụ, dịch vụ khám, mẫu lời dặn | Vắc-xin, gói tiêm: Gói Tiêm chủng |
 | DM-04 | Cận lâm sàng (`/admin/catalog-paraclinical`) | Dịch vụ kỹ thuật, chỉ số xét nghiệm, gói dịch vụ, mẫu bệnh phẩm, mẫu kết quả | |
 | DM-05 | Danh mục kho (`/admin/catalog-warehouse`) | Kho, hoạt chất, nhóm dị ứng chéo, nhóm thuốc, đường dùng, hãng và nước sản xuất... | |
-| DM-06 | Nhập danh mục từ Excel | Thuốc, vật tư, dịch vụ kỹ thuật, hoạt chất, tương tác thuốc, giá đối tác xét nghiệm | |
+| DM-06 | Nhập danh mục từ Excel | Thuốc, vật tư, dịch vụ kỹ thuật, hoạt chất, tương tác thuốc, thuốc cho thai phụ, giá đối tác xét nghiệm | |
 
 ### QT. Quản trị và an toàn dữ liệu
 
@@ -415,6 +416,7 @@ Vị trí: Quản trị › Cấu hình hệ thống. Mỗi phòng khám tự ch
 | Cho phép kê thuốc ngoài danh mục | Tắt | KD-02 |
 | Chặn kê vượt tồn | Tắt | KD-04 |
 | Cảnh báo tương tác thuốc / chặn ký | Bật / Tắt | KD-06 |
+| Cảnh báo thuốc cho thai phụ / chặn ký | Bật / Tắt | KD-15 |
 | Kiểm soát liều / chặn ký | Bật / Tắt | KD-07 |
 | Phiếu hướng dẫn dùng thuốc | Bật | KD-11 |
 | Được kê đơn “N” | Tắt, tự bật nếu trước đó đã kê thuốc gây nghiện | KD-14 |

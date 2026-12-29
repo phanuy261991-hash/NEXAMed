@@ -1,13 +1,11 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { normalizeImportName, suggestClosestNames } from '@nexamed/core';
+import { normalizeImportName } from '@nexamed/core';
 import {
   CATALOG_IMPORT_EXAMPLE_PREFIX,
   createDrugInteractionRequestSchema,
   DRUG_INTERACTION_GROUP_SUFFIX,
   DRUG_INTERACTION_IMPORT_MAX_ROWS,
-  DRUG_INTERACTION_LABEL_MAX,
-  DRUG_INTERACTION_SIDE_MAX_ITEMS,
   DRUG_INTERACTION_TEXT_MAX,
   type CatalogImportCommitResponse,
   type CatalogImportRowError,
@@ -21,6 +19,7 @@ import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper
 import type { RequestMeta } from '../../common/request-meta';
 import { cellText, collapseSpaces, IMPORT_TRANSACTION_TIMEOUT_MS, inspectImportFile, loadWorkbook, readSheetRows, type ImportRecord } from '../../common/excel-import/excel-import';
 import { ReferenceCatalogRepository } from '../reference-catalog/reference-catalog.repository';
+import { GROUP_SUFFIX_PATTERN, loadIngredientCatalog, parseIngredientTarget, reasonWithHints, type IngredientCatalogIndex, type ParsedIngredientTarget } from '../reference-catalog/ingredient-target-import';
 import { DrugInteractionRepository } from './drug-interaction.repository';
 import { DrugInteractionService } from './drug-interaction.service';
 import { COLUMN, INTERACTION_COLUMNS, SEVERITY_LABELS, SHEET_CATALOG, SHEET_GUIDE, SHEET_INTERACTIONS } from './drug-interaction-import.columns';
@@ -28,27 +27,6 @@ import { buildInteractionExportWorkbook, buildInteractionImportTemplate } from '
 
 type Severity = keyof typeof SEVERITY_LABELS;
 const SEVERITY_BY_NAME = new Map<string, Severity>((Object.entries(SEVERITY_LABELS) as [Severity, string][]).map(([key, label]) => [normalizeImportName(label), key]));
-const GROUP_SUFFIX_PATTERN = new RegExp(`\\s*${DRUG_INTERACTION_GROUP_SUFFIX.replace(/[()]/g, '\\$&')}\\s*$`, 'i');
-
-interface CatalogIndex {
-  /** Tên (hoặc tên khác) đã chuẩn hoá → tên chính của hoạt chất. */
-  ingredientByName: Map<string, string>;
-  /** Tên (hoặc tên khác) đã chuẩn hoá → nhóm dị ứng chéo. */
-  groupByName: Map<string, { code: string; name: string }>;
-  /** Chữ (tên hoặc tên khác) → cách hiện khi gợi ý ("Tên chính" hoặc "Tên nhóm (nhóm)"), để báo "Gần giống" khi gõ sai. */
-  suggestions: { text: string; display: string; isGroup: boolean }[];
-  /** Số lần còn được tính gợi ý trong một lần đọc file — file toàn tên sai không làm chậm cả request. */
-  suggestionBudget: number;
-}
-
-interface ParsedSide {
-  label: string;
-  names: string[];
-  groupCodes: string[];
-  /** Các mục người dùng gõ (bỏ hậu tố "(nhóm)", không lặp) và tên chính tương ứng — để biết chữ gõ có khác tên chính không. */
-  typedItems: string[];
-  labels: string[];
-}
 
 /** Cặp ĐÃ CÓ trong hệ thống mà một dòng trong file trùng. */
 interface ExistingPair {
@@ -75,9 +53,6 @@ interface Analysis {
   drafts: Draft[];
   exampleRowCount: number;
 }
-
-/** Số mục lạ được tính "Gần giống" trong một lần đọc file. */
-const SUGGESTION_BUDGET = 150;
 
 const EMPTY_MAPPING = { items: [], options: {}, canCreate: false, pendingCount: 0 };
 
@@ -204,79 +179,11 @@ export class DrugInteractionImportService {
     };
   }
 
-  private async loadCatalog(tx: Prisma.TransactionClient, tenantId: string): Promise<CatalogIndex> {
-    const index: CatalogIndex = { ingredientByName: new Map(), groupByName: new Map(), suggestions: [], suggestionBudget: SUGGESTION_BUDGET };
-    for (const i of await this.referenceCatalogRepository.listByCategory(tx, tenantId, 'ACTIVE_INGREDIENT', false)) {
-      for (const n of [i.name, ...i.altNames]) {
-        if (!index.ingredientByName.has(normalizeImportName(n))) index.ingredientByName.set(normalizeImportName(n), i.name);
-        index.suggestions.push({ text: n, display: i.name, isGroup: false });
-      }
-    }
-    for (const g of await this.referenceCatalogRepository.listByCategory(tx, tenantId, 'CROSS_ALLERGY_GROUP', false)) {
-      for (const n of [g.name, ...g.altNames]) {
-        if (!index.groupByName.has(normalizeImportName(n))) index.groupByName.set(normalizeImportName(n), { code: g.code, name: g.name });
-        index.suggestions.push({ text: n, display: `${g.name} ${DRUG_INTERACTION_GROUP_SUFFIX}`, isGroup: true });
-      }
-    }
-    return index;
-  }
-
-  /** Lý do báo lỗi của một bên, kèm "Gần giống: …" cho các mục lạ (chỉ tính khi thật sự báo lỗi, không tính cho dòng cuối cùng là "Đã có sẵn"). */
-  private reasonWithHints(side: { reason: string; unknown?: string[] }, catalog: CatalogIndex): string {
-    const hints = (side.unknown ?? []).flatMap((item) => {
-      const near = this.suggestFor(item, catalog);
-      return near.length > 0 ? [`"${item}" → ${near.map((n) => `"${n}"`).join(', ')}`] : [];
-    });
-    return hints.length > 0 ? `${side.reason} Gần giống: ${hints.join('; ')}.` : side.reason;
-  }
-
-  /** "Gần giống" cho một mục không tra được: tối đa 3 tên chính trong danh mục (nhóm hiện kèm "(nhóm)"). Chỉ gợi ý, không tự thay. */
-  private suggestFor(item: string, catalog: CatalogIndex): string[] {
-    if (catalog.suggestionBudget <= 0) return [];
-    catalog.suggestionBudget--;
-    const isGroupMark = GROUP_SUFFIX_PATTERN.test(item);
-    const pool = catalog.suggestions.filter((c) => !isGroupMark || c.isGroup);
-    const displayByText = new Map(pool.map((c) => [c.text, c.display]));
-    return [...new Set(suggestClosestNames(item.replace(GROUP_SUFFIX_PATTERN, ''), pool.map((c) => c.text), 6).map((t) => displayByText.get(t)!))].slice(0, 3);
-  }
-
-  /** Đọc một ô "Bên thứ nhất/hai": nhiều mục ngăn bằng `;`, hậu tố "(nhóm)" = nhóm dị ứng chéo. Trả lý do (không ném) để báo đúng cột. */
-  private parseSide(raw: string, catalog: CatalogIndex): { side: ParsedSide } | { reason: string; unknown?: string[] } {
-    const items = [...new Set(raw.split(/[;\n]/).map(collapseSpaces).filter((t) => t !== ''))];
-    if (items.length === 0) return { reason: 'bắt buộc, không được để trống.' };
-    if (items.length > DRUG_INTERACTION_SIDE_MAX_ITEMS) return { reason: `tối đa ${DRUG_INTERACTION_SIDE_MAX_ITEMS} mục mỗi bên (hiện ${items.length}).` };
-    const names: string[] = [];
-    const groupCodes: string[] = [];
-    const labels: string[] = [];
-    const unknown: string[] = [];
-    for (const item of items) {
-      const isGroupMark = GROUP_SUFFIX_PATTERN.test(item);
-      const key = normalizeImportName(item.replace(GROUP_SUFFIX_PATTERN, ''));
-      const ingredient = isGroupMark ? undefined : catalog.ingredientByName.get(key);
-      const group = ingredient === undefined ? catalog.groupByName.get(key) : undefined;
-      if (ingredient !== undefined) {
-        if (!names.includes(ingredient)) names.push(ingredient);
-        labels.push(ingredient);
-      } else if (group !== undefined) {
-        if (!groupCodes.includes(group.code)) groupCodes.push(group.code);
-        labels.push(group.name);
-      } else {
-        unknown.push(item);
-      }
-    }
-    if (unknown.length > 0) {
-      return { reason: `không có hoạt chất hoặc nhóm "${unknown.join('", "')}" trong danh mục — gõ đúng tên ở sheet "${SHEET_CATALOG}" (nhóm viết kèm "${DRUG_INTERACTION_GROUP_SUFFIX}"); hoạt chất/nhóm không tự tạo từ file.`, unknown };
-    }
-    const label = [...new Set(labels)].join(', ');
-    if (label.length > DRUG_INTERACTION_LABEL_MAX) return { reason: `quá dài — tối đa ${DRUG_INTERACTION_LABEL_MAX} ký tự tên các mục gộp lại (hiện ${label.length}); chia thành nhiều cặp.` };
-    return { side: { label, names, groupCodes, typedItems: [...new Set(items.map((i) => i.replace(GROUP_SUFFIX_PATTERN, '')))], labels: [...new Set(labels)] } };
-  }
-
   /**
    * Khoá một bên khi có mục KHÔNG tra được trong danh mục: tên giữ nguyên chữ gõ. Chỉ để nhận ra cặp ĐÃ CÓ — cặp Bộ Y tế có thể ghi tên hoạt chất chưa nằm trong danh mục hoạt chất của công ty
    * (xuất ra rồi nhập lại phải vào "Đã có sẵn", không phải lỗi). Mục viết kèm "(nhóm)" mà không tra được thì không thể khớp cặp nào → `null`.
    */
-  private looseSideKey(raw: string, catalog: CatalogIndex): string | null {
+  private looseSideKey(raw: string, catalog: IngredientCatalogIndex): string | null {
     const names: string[] = [];
     const groupCodes: string[] = [];
     for (const item of raw.split(/[;\n]/).map(collapseSpaces).filter((t) => t !== '')) {
@@ -303,7 +210,7 @@ export class DrugInteractionImportService {
       throw new BadRequestException(`File có ${realRows.length.toLocaleString('vi-VN')} cặp — tối đa ${DRUG_INTERACTION_IMPORT_MAX_ROWS.toLocaleString('vi-VN')} cặp mỗi lần nhập, hãy chia nhỏ file.`);
     }
 
-    const catalog = await this.loadCatalog(tx, tenantId);
+    const catalog = await loadIngredientCatalog(tx, tenantId, this.referenceCatalogRepository);
     const existingByKey = new Map<string, ExistingPair>();
     for (const r of await this.repository.list(tx, tenantId)) {
       existingByKey.set(pairKey(sideKey(r.sideANames, r.sideAGroupCodes), sideKey(r.sideBNames, r.sideBGroupCodes)), { labelA: r.sideALabel, labelB: r.sideBLabel, tier: r.tier === 'BYT' ? 'BYT' : 'CLINIC', isActive: r.isActive });
@@ -319,8 +226,8 @@ export class DrugInteractionImportService {
         draft.errors.push({ sheet: sheetLabel, rowNumber: r.rowNumber, name: `${draft.a || '(trống)'} + ${draft.b || '(trống)'}`, reason, column, value });
       };
 
-      const sideA = this.parseSide(cellText(c.a), catalog);
-      const sideB = this.parseSide(cellText(c.b), catalog);
+      const sideA = parseIngredientTarget(cellText(c.a), catalog);
+      const sideB = parseIngredientTarget(cellText(c.b), catalog);
       // Có bên không tra được trong danh mục: nếu chữ gõ trùng đúng một cặp ĐÃ CÓ (vd. cặp Bộ Y tế ghi tên ngoài danh mục) thì là "Đã có sẵn", không báo lỗi tên.
       const unresolved = 'reason' in sideA || 'reason' in sideB;
       const looseA = unresolved ? this.looseSideKey(cellText(c.a), catalog) : null;
@@ -328,8 +235,8 @@ export class DrugInteractionImportService {
       const looseKey = looseA !== null && looseB !== null && looseA !== looseB ? pairKey(looseA, looseB) : null;
       const matchesExisting = looseKey !== null && existingByKey.has(looseKey);
       if (!matchesExisting) {
-        if ('reason' in sideA) fail(COLUMN.a, this.reasonWithHints(sideA, catalog), cellText(c.a));
-        if ('reason' in sideB) fail(COLUMN.b, this.reasonWithHints(sideB, catalog), cellText(c.b));
+        if ('reason' in sideA) fail(COLUMN.a, reasonWithHints(sideA, catalog), cellText(c.a));
+        if ('reason' in sideB) fail(COLUMN.b, reasonWithHints(sideB, catalog), cellText(c.b));
       }
 
       const severityText = cellText(c.severity);
@@ -367,7 +274,7 @@ export class DrugInteractionImportService {
       firstRowByKey.set(key, r.rowNumber);
 
       if ('reason' in sideA || 'reason' in sideB) continue; // chỉ để thu hẹp kiểu: bên không tra được chỉ tới đây khi khớp cặp đã có, đã `continue` ở trên
-      const toSide = ({ label, names, groupCodes }: ParsedSide) => ({ label, names, groupCodes });
+      const toSide = ({ label, names, groupCodes }: ParsedIngredientTarget) => ({ label, names, groupCodes });
       const parsed = createDrugInteractionRequestSchema.safeParse({ a: toSide(sideA.side), b: toSide(sideB.side), severity: draft.severity, ...(management !== '' ? { management } : {}) });
       if (!parsed.success) {
         fail(COLUMN.a, 'giá trị không hợp lệ — kiểm tra lại theo hướng dẫn ở sheet "Hướng dẫn".', cellText(c.a));
@@ -375,7 +282,7 @@ export class DrugInteractionImportService {
       }
       draft.parsed = parsed.data;
       // Bảng "Hợp lệ" hiện TÊN CHÍNH đã khớp danh mục; chữ gõ trong file chỉ kèm theo khi khác tên chính.
-      const typedIfDifferent = (side: ParsedSide, typedRaw: string): string | undefined => (side.typedItems.join('|') === side.labels.join('|') ? undefined : collapseSpaces(typedRaw));
+      const typedIfDifferent = (side: ParsedIngredientTarget, typedRaw: string): string | undefined => (side.typedItems.join('|') === side.labels.join('|') ? undefined : collapseSpaces(typedRaw));
       draft.resolved = { a: sideA.side.label, b: sideB.side.label, aInput: typedIfDifferent(sideA.side, cellText(c.a)), bInput: typedIfDifferent(sideB.side, cellText(c.b)) };
     }
     return { drafts, exampleRowCount: rows.length - realRows.length };

@@ -8,6 +8,7 @@ export * from './user-account-errors';
 export * from './role-errors';
 export * from './reference-catalog-errors';
 export * from './drug-interaction-errors';
+export * from './pregnancy-drug-errors';
 export * from './clinic-errors';
 export * from './encounter-errors';
 export * from './allergen-errors';

@@ -243,6 +243,8 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.vaccinationOrder.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // Phiên trực bàn tiêm (#341 lát 4b): dòng chỉ định trỏ tới (claimed_session_id), trỏ tới phòng/bàn → sau dòng chỉ định, trước phòng/bàn.
       await prisma.vaccinationStationSession.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      // Câu trả lời mang thai / cho con bú (#364): trỏ tới lượt khám.
+      await prisma.encounterPregnancyStatus.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.encounter.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // care_episode (#359): encounter trỏ tới, tham chiếu patient và user_account — xoá sau encounter, trước cả hai.
       // Lần chốt ngày dự sinh, bé và lần mang thai tự ghi (#361) trỏ tới care_episode — xoá trước.
@@ -346,6 +348,8 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.interopFacilityCredential.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.interopDoctorCredential.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // cashier_shift đã xoá sớm hơn ở trên (cùng cash_voucher/cash_account, xem comment ở đó).
+      // Người duyệt quy tắc thuốc thai phụ (#364) trỏ tới user_account.
+      await prisma.pregnancyDrugRule.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.userAccount.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // warehouse (#146) tham chiếu department (FK RESTRICT, tuỳ chọn) — xoá trước department.
       await prisma.warehouse.deleteMany({ where: { tenantId: { in: tenantIds } } });

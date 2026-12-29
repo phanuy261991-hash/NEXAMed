@@ -8,6 +8,7 @@ import type {
   SaveClinicalNoteRequest,
   SaveDiagnosesRequest,
   SavePrescriptionItemsRequest,
+  SavePregnancyStatusRequest,
   SavePrescriptionRequiredInfoRequest,
   SaveNarcoticCommitmentRequest,
   AcknowledgePrescriptionWarningRequest,
@@ -28,6 +29,7 @@ import {
   recordVitalSigns,
   saveClinicalNote,
   saveDiagnoses,
+  savePregnancyStatus,
   savePrescriptionItems,
   savePrescriptionRequiredInfo,
   getNarcoticCommitment,
@@ -190,6 +192,11 @@ export function useAcknowledgePrescriptionWarningMutation(id: string) {
     mutationFn: (body: AcknowledgePrescriptionWarningRequest) => acknowledgePrescriptionWarning(id, body),
     onSuccess: () => void invalidate(),
   });
+}
+
+export function useSavePregnancyStatusMutation(id: string) {
+  const invalidate = useInvalidateConsultation(id);
+  return useMutation({ mutationFn: (body: SavePregnancyStatusRequest) => savePregnancyStatus(id, body), onSuccess: () => invalidate() });
 }
 
 /** Ký đơn thuốc — sau khi ký đơn bất biến (trigger C8), sửa = "Sửa đơn" (amend). */

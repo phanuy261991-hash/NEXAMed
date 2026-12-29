@@ -35,7 +35,7 @@ export function DatingFields({ value, onMethodChange, onChange, errors, required
   );
 }
 
-function UnitInput({ id, unit, ariaLabel, value, onChange }: { id: string; unit: string; ariaLabel?: string; value: string; onChange: (value: string) => void }) {
+export function UnitInput({ id, unit, ariaLabel, value, onChange }: { id: string; unit: string; ariaLabel?: string; value: string; onChange: (value: string) => void }) {
   return (
     <div className="relative">
       <input

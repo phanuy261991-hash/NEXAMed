@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 29/12/2026 (phần 3) — Gói Sản phụ khoa S5
+
+- **Cảnh báo thuốc cho thai phụ và người cho con bú** ở tab Kê đơn, theo từng giai đoạn thai, kèm lý do, thuốc thay và nguồn; kiểm cả thuốc đang dùng, có thể chặn ký (#364).
+- **Tự biết tuổi thai** từ hồ sơ thai kỳ; chưa có hồ sơ thì hỏi nhanh khi đơn có thuốc cần kiểm, lượt sau nhắc lại câu trả lời cũ.
+- **Danh mục "Thuốc cho thai phụ"** ở Danh mục Chuyên môn: thêm, sửa, xoá, Nhập và Xuất Excel; bộ mặc định phải được phòng khám duyệt mới áp dụng. Bản này giao với bộ mặc định trống, phòng khám tự thêm quy tắc.
+- Nâng cấp cần `pnpm db:deploy`. Không có quyền mới.
+- Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/pregnancy-drug-check.cjs`.
+
 ## 29/12/2026 (phần 2) — Gói Sản phụ khoa S4
 
 - **Siêu âm có ô số**: thai sớm, độ mờ da gáy, hình thái, tăng trưởng thai, phụ khoa, nang noãn. Tự tính tuổi thai, cân nặng ước tính, bách phân vị; câu mô tả và kết luận tự điền theo số (#363).

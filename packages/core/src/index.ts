@@ -12,6 +12,7 @@ export * from './reference-catalog/cross-allergy-group-seed.data';
 export * from './reference-catalog/active-ingredient-seed';
 export * from './drug-interaction/current-medication';
 export * from './drug-interaction/match';
+export * from './drug-interaction/pregnancy-drug';
 export * from './reference-catalog/generate-code';
 export * from './reference-catalog/code-prefixes';
 export * from './reference-catalog/system-codes';

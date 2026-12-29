@@ -28,6 +28,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   role: 'Vai trò',
   reference_catalog: 'Danh mục dùng chung',
   drug_interaction: 'Tương tác thuốc',
+  pregnancy_drug_rule: 'Thuốc cho thai phụ',
   vaccine: 'Vắc-xin',
   vaccine_pack_template: 'Gói tiêm mẫu',
   vaccine_pack: 'Gói tiêm',

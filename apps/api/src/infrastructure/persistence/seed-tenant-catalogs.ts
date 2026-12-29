@@ -3,6 +3,7 @@ import { seedReferenceCatalogForTenant } from './seed-reference-catalog';
 import { seedAllergenCatalogForTenant } from './seed-allergen-catalog';
 import { seedActiveIngredientCatalogForTenant } from './seed-active-ingredients';
 import { seedDrugInteractionsForTenant } from './seed-drug-interactions';
+import { seedPregnancyDrugRulesForTenant } from './seed-pregnancy-drug-rules';
 
 /**
  * Bản MẶC ĐỊNH đầy đủ của mọi danh mục riêng theo tenant (docs/DECISIONS.md #230): `reference_catalog` (kèm kho hoạt chất + nhóm dị ứng chéo, #338) + nhóm dị nguyên/dị nguyên.
@@ -13,5 +14,6 @@ export async function seedTenantDefaultCatalogs(client: Prisma.TransactionClient
   await seedReferenceCatalogForTenant(client, tenantId, actorId);
   await seedActiveIngredientCatalogForTenant(client, tenantId, actorId);
   await seedDrugInteractionsForTenant(client, tenantId, actorId);
+  await seedPregnancyDrugRulesForTenant(client, tenantId, actorId);
   await seedAllergenCatalogForTenant(client, tenantId, actorId);
 }

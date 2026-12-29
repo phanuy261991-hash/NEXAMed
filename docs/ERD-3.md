@@ -352,3 +352,11 @@ Migration `20270106100000_ultrasound_measurements`, không có bảng mới.
 - **`paraclinical_result`** thêm `measurement_kind` (`EARLY_PREGNANCY`, `NUCHAL`, `MORPHOLOGY`, `FETAL_GROWTH`, `GYNECOLOGY`, `FOLLICLE`) và `measurements` JSONB, có cả hai hoặc không có cả hai. Nội dung kiểm bằng `packages/shared/src/ultrasound.ts`: mi-li-mét một số lẻ, cân nặng ước tính bằng gam, kèm tuổi thai và ngày dự sinh lúc duyệt.
 - **`paraclinical_result.no_fetal_sex_confirmed_at`, `no_fetal_sex_confirmed_by`**: người duyệt xác nhận ảnh và tệp không ghi giới tính thai. Trigger chặn sửa bản đã ký khoá luôn bốn cột này.
 - **`result_template`** thêm `measure_kind` (trống là mẫu chỉ có chữ). `technical_service_id` được trống, chỉ với mẫu có ô số chưa chọn dịch vụ và khi đó không làm mẫu mặc định.
+
+## Thuốc cho thai phụ — `pregnancy_drug_rule`, `encounter_pregnancy_status` (v2.36, #364)
+
+Migration `20270107100000_pregnancy_drug_rule`, chỉ thêm. Hai bảng có RLS.
+
+- **`pregnancy_drug_rule`** (chung cả công ty): `tier` (`DEFAULT` nạp sẵn, `CLINIC` phòng khám thêm), `source_ref` và `source_version` (chỉ tầng mặc định), `label`, `names`, `group_codes`; bốn cột mức `trimester_1` đến `trimester_3`, `breastfeeding` (`CONTRAINDICATED`, `CAUTION` hoặc trống); `reason`, `alternative`, `source` bắt buộc. Duyệt: `approved_at`, `approved_by`, `reviewer_id` có đủ cả ba hoặc trống cả ba, kèm `approval_note`.
+- **`encounter_pregnancy_status`** (theo lượt khám, chi nhánh lấy qua `encounter`): `status` (`NONE`, `PREGNANT`, `BREASTFEEDING`), `due_date` chỉ khi `PREGNANT`, `answered_at`, `answered_by`. Mỗi lượt một dòng còn hiệu lực.
+- Ba công tắc nằm ở `tenant_setting`.

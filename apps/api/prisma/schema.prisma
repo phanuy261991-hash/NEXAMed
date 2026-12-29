@@ -168,6 +168,8 @@ model Tenant {
   careEpisodeContacts     CareEpisodeContact[]
   tenantModules               TenantModule[]
   drugInteractions            DrugInteraction[]
+  pregnancyDrugRules          PregnancyDrugRule[]
+  encounterPregnancyStatuses  EncounterPregnancyStatus[]
   vaccines                    Vaccine[]
   vaccineDoses                VaccineDose[]
   vaccineProducts             VaccineProduct[]
@@ -825,6 +827,8 @@ model UserAccount {
   // Khoá chống ghi trùng (#257) — người gửi yêu cầu.
   idempotencyKeys          IdempotencyKey[]
   narcoticPrescribers NarcoticPrescriber[]
+  reviewedPregnancyDrugRules PregnancyDrugRule[] @relation("PregnancyDrugRuleReviewer")
+  answeredPregnancyStatuses EncounterPregnancyStatus[] @relation("EncounterPregnancyStatusAnsweredBy")
 
   // Đích của composite FK (tenant_id, id) từ user_role — chống trỏ chéo tenant (C5 trong ERD.md).
   @@unique([tenantId, id])
@@ -1749,6 +1753,7 @@ model Encounter {
   treatmentPlans          EncounterTreatmentPlan[]
   gynecologicalExams      EncounterGynecologicalExam[]
   antenatalExams      EncounterAntenatalExam[]
+  pregnancyStatuses   EncounterPregnancyStatus[]
   followUpReminders       FollowUpReminder[]
   prescriptions           Prescription[]
   // Liên thông đơn thuốc quốc gia GĐ3 (#242): ô bổ sung 8b theo (lượt khám, loại đơn) + hàng chờ gửi đơn.
@@ -4677,6 +4682,71 @@ model DrugInteraction {
 
   @@unique([tenantId, id])
   @@map("drug_interaction")
+}
+
+// Thuốc cho thai phụ và người cho con bú (docs/DECISIONS.md #364). Dữ liệu CHUNG cả công ty. Quy tắc mặc định chưa duyệt (`approved_at` trống) thì chưa áp dụng.
+model PregnancyDrugRule {
+  id            String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  tier          String
+  sourceRef     String?   @map("source_ref")
+  sourceVersion String?   @map("source_version")
+  label         String
+  names         String[]  @default([])
+  groupCodes    String[]  @default([]) @map("group_codes")
+  trimester1    String?   @map("trimester_1")
+  trimester2    String?   @map("trimester_2")
+  trimester3    String?   @map("trimester_3")
+  breastfeeding String?
+  reason        String?
+  alternative   String?
+  source        String
+  approvedAt    DateTime? @map("approved_at") @db.Timestamptz(6)
+  approvedBy    String?   @map("approved_by") @db.Uuid
+  reviewerId    String?   @map("reviewer_id") @db.Uuid
+  approvalNote  String?   @map("approval_note")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant   Tenant       @relation(fields: [tenantId], references: [id])
+  reviewer UserAccount? @relation("PregnancyDrugRuleReviewer", fields: [tenantId, reviewerId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("pregnancy_drug_rule")
+}
+
+// Câu trả lời đang mang thai hoặc cho con bú ở một lượt khám (docs/DECISIONS.md #364); chi nhánh kế thừa từ lượt khám. Mỗi lượt một dòng (unique ở migration).
+model EncounterPregnancyStatus {
+  id          String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId    String    @map("tenant_id") @db.Uuid
+  encounterId String    @map("encounter_id") @db.Uuid
+  status      String
+  dueDate     DateTime? @map("due_date") @db.Date
+  answeredAt  DateTime  @map("answered_at") @db.Timestamptz(6)
+  answeredBy  String    @map("answered_by") @db.Uuid
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant         Tenant      @relation(fields: [tenantId], references: [id])
+  encounter      Encounter   @relation(fields: [tenantId, encounterId], references: [tenantId, id])
+  answeredByUser UserAccount @relation("EncounterPregnancyStatusAnsweredBy", fields: [tenantId, answeredBy], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("encounter_pregnancy_status")
 }
 
 // Vắc-xin PHÒNG BỆNH (docs/DECISIONS.md #341, N4 lát 2a) — dữ liệu CHUNG cả công ty (không branch_id). Nguồn BYT (nạp theo chương trình Tiêm chủng mở rộng, bác sĩ đối chiếu) hoặc CUSTOM (phòng khám tự thêm).

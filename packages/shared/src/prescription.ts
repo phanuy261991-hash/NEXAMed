@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { prescriptionKindSchema } from './business-code';
 import { encounterInsuranceSchema } from './insurance-card';
 import { patientAddressSchema } from './patient';
+import { prescriptionPregnancyCheckSchema } from './pregnancy-drug';
 import { pregnancyPrintSchema } from './pregnancy-episode';
 
 /**
@@ -429,7 +430,7 @@ export type PrescriptionDocument = z.infer<typeof prescriptionDocumentSchema>;
  * `drugNames` liệt kê thuốc liên quan để bác sĩ đối chiếu.
  */
 export const prescriptionWarningSchema = z.object({
-  kind: z.enum(['duplicate_active_ingredient', 'allergy', 'stock_insufficient', 'not_splittable', 'interaction']),
+  kind: z.enum(['duplicate_active_ingredient', 'allergy', 'stock_insufficient', 'not_splittable', 'interaction', 'pregnancy']),
   label: z.string(),
   drugNames: z.array(z.string()),
   /** Khoá định danh cảnh báo (`<kind>:<nhãn chuẩn hoá>`) — dùng để "Bỏ qua cảnh báo này" (#228). */
@@ -438,7 +439,7 @@ export const prescriptionWarningSchema = z.object({
   acknowledged: z.object({ at: z.string(), byName: z.string(), reason: z.string().nullable() }).nullable(),
   /** Chỉ `allergy` (#338): vì sao khớp khi KHÔNG phải do tên thuốc chứa tên dị nguyên (vd "Amoxicillin thuộc nhóm dị ứng chéo Penicillin."). */
   explanation: z.string().nullable().optional(),
-  /** Chỉ `interaction` (#338): mức của cặp — Chống chỉ định (đỏ) hoặc Thận trọng (vàng). */
+  /** Chỉ `interaction` (#338) và `pregnancy` (#364): Chống chỉ định (đỏ) hoặc Thận trọng (vàng). */
   severity: z.enum(['CONTRAINDICATED', 'CAUTION']).optional(),
   /** Chỉ `interaction` (#338): nguồn và nội dung giải thích của cặp. `conditional` = cặp Bộ Y tế in đậm (chống chỉ định có điều kiện/nên tránh). */
   interaction: z
@@ -450,6 +451,16 @@ export const prescriptionWarningSchema = z.object({
       management: z.string().nullable(),
       /** Nguồn từng thuốc của cặp (#338): "đơn này" / "đơn đã ký 08/12/2026, còn 3 ngày" / "đang dùng ngoài phòng khám" — cùng thứ tự `drugNames`. */
       parties: z.array(z.object({ name: z.string(), note: z.string() })).optional(),
+    })
+    .optional(),
+  /** Chỉ `pregnancy` (#364): giai đoạn đang áp, lý do, thuốc thay thế, nguồn; `note` ghi thuốc đang dùng từ đâu, `null` là thuốc của đơn này. */
+  pregnancy: z
+    .object({
+      stage: z.enum(['TRIMESTER_1', 'TRIMESTER_2', 'TRIMESTER_3', 'PREGNANT_UNKNOWN', 'BREASTFEEDING']),
+      reason: z.string().nullable(),
+      alternative: z.string().nullable(),
+      source: z.string(),
+      note: z.string().nullable(),
     })
     .optional(),
 });
@@ -684,6 +695,8 @@ export const prescriptionSchema = z.object({
   doseCheck: prescriptionDoseCheckSchema.nullable(),
   /** Kiểm tương tác thuốc (#338); `null` = công tắc tắt hoặc đơn đã ký. Cảnh báo tương tác nằm trong `warnings` (kind `interaction`). */
   interactionCheck: prescriptionInteractionCheckSchema.nullable(),
+  /** Kiểm thuốc cho thai phụ và người cho con bú (#364); `null` = công tắc tắt, đơn đã ký, hoặc người bệnh không thuộc diện kiểm. */
+  pregnancyCheck: prescriptionPregnancyCheckSchema.nullable(),
   /** Kiểm đơn theo Thông tư 26/2025; `null` = đơn đã ký. */
   compliance: prescriptionComplianceSchema.nullable(),
   /** Người đưa trẻ dưới 72 tháng đến khám, ghi trên đơn. */

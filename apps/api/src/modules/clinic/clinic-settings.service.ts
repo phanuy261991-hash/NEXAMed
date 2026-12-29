@@ -69,6 +69,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         prescriptionInteractionControlEnabled,
         prescriptionInteractionBlockEnabled,
         prescriptionInteractionCurrentMedsEnabled,
+        prescriptionPregnancyControlEnabled,
+        prescriptionPregnancyBlockEnabled,
+        prescriptionPregnancyCurrentMedsEnabled,
         allowFreeTextPrescriptionEnabled,
         paraclinicalBeforePaymentEnabled,
         specimenScanRequired,
@@ -121,6 +124,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getPrescriptionInteractionControlEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionInteractionBlockEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionInteractionCurrentMedsEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getPrescriptionPregnancyControlEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getPrescriptionPregnancyBlockEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getPrescriptionPregnancyCurrentMedsEnabled(tx, tenantId),
         this.clinicSettingsRepository.getAllowFreeTextPrescriptionEnabled(tx, tenantId),
         this.clinicSettingsRepository.getParaclinicalBeforePaymentEnabled(tx, tenantId),
         this.clinicSettingsRepository.getSpecimenScanRequired(tx, tenantId),
@@ -174,6 +180,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         prescriptionInteractionControlEnabled,
         prescriptionInteractionBlockEnabled,
         prescriptionInteractionCurrentMedsEnabled,
+        prescriptionPregnancyControlEnabled,
+        prescriptionPregnancyBlockEnabled,
+        prescriptionPregnancyCurrentMedsEnabled,
         allowFreeTextPrescriptionEnabled,
         paraclinicalBeforePaymentEnabled,
         specimenScanRequired,
@@ -451,6 +460,15 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
       if (dto.prescriptionInteractionCurrentMedsEnabled !== undefined) {
         await this.clinicSettingsRepository.upsertPrescriptionInteractionCurrentMedsEnabled(tx, tenantId, actorId, dto.prescriptionInteractionCurrentMedsEnabled);
       }
+      if (dto.prescriptionPregnancyControlEnabled !== undefined) {
+        await this.clinicSettingsRepository.upsertPrescriptionPregnancyControlEnabled(tx, tenantId, actorId, dto.prescriptionPregnancyControlEnabled);
+      }
+      if (dto.prescriptionPregnancyBlockEnabled !== undefined) {
+        await this.clinicSettingsRepository.upsertPrescriptionPregnancyBlockEnabled(tx, tenantId, actorId, dto.prescriptionPregnancyBlockEnabled);
+      }
+      if (dto.prescriptionPregnancyCurrentMedsEnabled !== undefined) {
+        await this.clinicSettingsRepository.upsertPrescriptionPregnancyCurrentMedsEnabled(tx, tenantId, actorId, dto.prescriptionPregnancyCurrentMedsEnabled);
+      }
       if (dto.allowFreeTextPrescriptionEnabled !== undefined) {
         await this.clinicSettingsRepository.upsertAllowFreeTextPrescriptionEnabled(tx, tenantId, actorId, dto.allowFreeTextPrescriptionEnabled);
       }
@@ -559,6 +577,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         dto.prescriptionInteractionControlEnabled !== undefined ||
         dto.prescriptionInteractionBlockEnabled !== undefined ||
         dto.prescriptionInteractionCurrentMedsEnabled !== undefined ||
+        dto.prescriptionPregnancyControlEnabled !== undefined ||
+        dto.prescriptionPregnancyBlockEnabled !== undefined ||
+        dto.prescriptionPregnancyCurrentMedsEnabled !== undefined ||
         dto.allowFreeTextPrescriptionEnabled !== undefined ||
         dto.paraclinicalBeforePaymentEnabled !== undefined ||
         dto.specimenScanRequired !== undefined ||
@@ -630,6 +651,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         prescriptionInteractionControlEnabled,
         prescriptionInteractionBlockEnabled,
         prescriptionInteractionCurrentMedsEnabled,
+        prescriptionPregnancyControlEnabled,
+        prescriptionPregnancyBlockEnabled,
+        prescriptionPregnancyCurrentMedsEnabled,
         allowFreeTextPrescriptionEnabled,
         paraclinicalBeforePaymentEnabled,
         specimenScanRequired,
@@ -682,6 +706,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getPrescriptionInteractionControlEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionInteractionBlockEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPrescriptionInteractionCurrentMedsEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getPrescriptionPregnancyControlEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getPrescriptionPregnancyBlockEnabled(tx, tenantId),
+        this.clinicSettingsRepository.getPrescriptionPregnancyCurrentMedsEnabled(tx, tenantId),
         this.clinicSettingsRepository.getAllowFreeTextPrescriptionEnabled(tx, tenantId),
         this.clinicSettingsRepository.getParaclinicalBeforePaymentEnabled(tx, tenantId),
         this.clinicSettingsRepository.getSpecimenScanRequired(tx, tenantId),
@@ -735,6 +762,9 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         prescriptionInteractionControlEnabled,
         prescriptionInteractionBlockEnabled,
         prescriptionInteractionCurrentMedsEnabled,
+        prescriptionPregnancyControlEnabled,
+        prescriptionPregnancyBlockEnabled,
+        prescriptionPregnancyCurrentMedsEnabled,
         allowFreeTextPrescriptionEnabled,
         paraclinicalBeforePaymentEnabled,
         specimenScanRequired,
@@ -814,6 +844,14 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
       enabled: await this.clinicSettingsRepository.getPrescriptionInteractionControlEnabled(tx, tenantId),
       blockEnabled: await this.clinicSettingsRepository.getPrescriptionInteractionBlockEnabled(tx, tenantId),
       currentMedsEnabled: await this.clinicSettingsRepository.getPrescriptionInteractionCurrentMedsEnabled(tx, tenantId),
+    }));
+  }
+
+  getPrescriptionPregnancyControl(tenantId: string): ReturnType<ClinicConfigReaderPort['getPrescriptionPregnancyControl']> {
+    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => ({
+      enabled: await this.clinicSettingsRepository.getPrescriptionPregnancyControlEnabled(tx, tenantId),
+      blockEnabled: await this.clinicSettingsRepository.getPrescriptionPregnancyBlockEnabled(tx, tenantId),
+      currentMedsEnabled: await this.clinicSettingsRepository.getPrescriptionPregnancyCurrentMedsEnabled(tx, tenantId),
     }));
   }
 

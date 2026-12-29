@@ -352,6 +352,12 @@ export const clinicSettingsSchema = z.object({
   prescriptionInteractionBlockEnabled: z.boolean(),
   /** "Kiểm cả thuốc bệnh nhân đang dùng" (#338) — BẬT (mặc định): kiểm thêm với thuốc trong các đơn đã ký còn trong số ngày dùng và thuốc ngoài phòng khám nhập tay. */
   prescriptionInteractionCurrentMedsEnabled: z.boolean(),
+  /** "Kiểm thuốc cho thai phụ và người cho con bú" (#364) — BẬT (mặc định). TẮT thì không hỏi và không cảnh báo. */
+  prescriptionPregnancyControlEnabled: z.boolean(),
+  /** "Chặn ký khi có thuốc chống chỉ định" cho thai phụ (#364) — TẮT (mặc định). */
+  prescriptionPregnancyBlockEnabled: z.boolean(),
+  /** Kiểm cả thuốc người bệnh đang dùng (#364) — BẬT (mặc định). */
+  prescriptionPregnancyCurrentMedsEnabled: z.boolean(),
   /**
    * "Kê thuốc tự do, không qua danh mục" (mở rộng Kho Thuốc GĐ5, đảo ngược 1 điểm của #190) — TẮT
    * (mặc định, an toàn — giữ nguyên ràng buộc `drugId` bắt buộc). BẬT: bác sĩ thêm được dòng thuốc
@@ -496,6 +502,9 @@ export const updateClinicSettingsRequestSchema = z.object({
   prescriptionInteractionControlEnabled: z.boolean().optional(),
   prescriptionInteractionBlockEnabled: z.boolean().optional(),
   prescriptionInteractionCurrentMedsEnabled: z.boolean().optional(),
+  prescriptionPregnancyControlEnabled: z.boolean().optional(),
+  prescriptionPregnancyBlockEnabled: z.boolean().optional(),
+  prescriptionPregnancyCurrentMedsEnabled: z.boolean().optional(),
   allowFreeTextPrescriptionEnabled: z.boolean().optional(),
   paraclinicalBeforePaymentEnabled: z.boolean().optional(),
   specimenScanRequired: z.boolean().optional(),
@@ -588,6 +597,10 @@ export const DEFAULT_PRESCRIPTION_INTERACTION_CONTROL_ENABLED = true;
 /** Tắt theo mặc định (#338): cặp Chống chỉ định chỉ CẢNH BÁO, bác sĩ bỏ qua được. */
 export const DEFAULT_PRESCRIPTION_INTERACTION_BLOCK_ENABLED = false;
 export const DEFAULT_PRESCRIPTION_INTERACTION_CURRENT_MEDS_ENABLED = true;
+/** Kiểm thuốc cho thai phụ và người cho con bú (#364). */
+export const DEFAULT_PRESCRIPTION_PREGNANCY_CONTROL_ENABLED = true;
+export const DEFAULT_PRESCRIPTION_PREGNANCY_BLOCK_ENABLED = false;
+export const DEFAULT_PRESCRIPTION_PREGNANCY_CURRENT_MEDS_ENABLED = true;
 /** Tắt theo mặc định (mở rộng Kho Thuốc GĐ5, đảo ngược 1 điểm của #190) — giữ nguyên ràng buộc
  * `drugId` bắt buộc tới khi tenant chủ động bật "Kê thuốc tự do, không qua danh mục". */
 export const DEFAULT_ALLOW_FREE_TEXT_PRESCRIPTION_ENABLED = false;
