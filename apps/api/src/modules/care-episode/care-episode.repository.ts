@@ -115,6 +115,15 @@ export class CareEpisodeRepository {
     return result.count;
   }
 
+  /** Cân nặng trước mang thai (#362): ghi từ hộp Sinh hiệu và phiếu khám thai. Trả `true` khi có đổi; giống số cũ thì không tăng phiên bản. */
+  async setPrePregnancyWeight(tx: Prisma.TransactionClient, tenantId: string, id: string, actorId: string, prePregnancyWeightGram: number | null): Promise<boolean> {
+    const result = await tx.careEpisode.updateMany({
+      where: { tenantId, id, deletedAt: null, ...(prePregnancyWeightGram === null ? { prePregnancyWeightGram: { not: null } } : { OR: [{ prePregnancyWeightGram: null }, { prePregnancyWeightGram: { not: prePregnancyWeightGram } }] }) },
+      data: { prePregnancyWeightGram, updatedBy: actorId, version: { increment: 1 } },
+    });
+    return result.count > 0;
+  }
+
   /**
    * Gộp hồ sơ bệnh nhân (PAT-04): chuyển mọi hồ sơ dài hạn sang hồ sơ đích, lượt khám đang gắn đi theo nhờ khoá ngoại `ON UPDATE CASCADE`. Hai bên cùng đang mở
    * một loại thì hồ sơ của bên nguồn được đóng kèm ghi chú (mỗi người bệnh một hồ sơ đang mở mỗi loại), không gộp nội dung thay bác sĩ.

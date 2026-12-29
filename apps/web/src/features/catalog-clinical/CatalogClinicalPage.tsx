@@ -3,7 +3,10 @@ import { useLocation } from 'react-router-dom';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { ConfigScreenShell, type ConfigScreenPill } from '../../shared/ui/ConfigScreenShell';
 import { AdviceTemplatePane } from '../advice-template/AdviceTemplatePane';
+import { AntenatalSchedulePane } from '../antenatal/AntenatalSchedulePane';
 import { AllergenPane } from '../allergen/AllergenPane';
+import { branchesHaveSpecialty } from '../branch/specialty-capabilities';
+import { useAuthStore } from '../auth/auth.store';
 import { useFilterByPermission } from '../auth/usePermission';
 import { PermissionDeniedPage } from '../../shared/ui/PermissionDeniedPage';
 import { DrugInteractionPane } from '../drug-interaction/DrugInteractionPane';
@@ -37,6 +40,8 @@ const PILLS: ConfigScreenPill[] = [
   { key: 'vaccine', label: 'Vắc-xin & lịch tiêm', permission: ['vaccine_catalog', 'read'] },
   // Gói tiêm mẫu (#341 lát 3a) — cùng quyền danh mục vắc-xin, cùng điều kiện gói bật.
   { key: 'vaccine-pack', label: 'Gói tiêm', permission: ['vaccine_catalog', 'read'] },
+  // Gói Sản phụ khoa (#362): chỉ hiện khi có chi nhánh bật loại Sản phụ khoa (lọc ở `CatalogClinicalPage`).
+  { key: 'antenatal-schedule', label: 'Mốc khám thai', permission: ['antenatal_exam', 'read'] },
   { key: 'exam-type', label: 'Dịch vụ khám', permission: ['reference_catalog', 'read'] },
   { key: 'advice-template', label: 'Mẫu lời dặn', permission: ['advice_template', 'read'] },
 ];
@@ -46,7 +51,8 @@ const VACCINATION_PILLS = new Set(['vaccine', 'vaccine-pack']);
 
 export function CatalogClinicalPage() {
   const vaccinePackEnabled = useModulePackEnabled('vaccination').enabled;
-  const pills = useFilterByPermission(PILLS).filter((p) => !VACCINATION_PILLS.has(p.key) || vaccinePackEnabled);
+  const hasObstetric = useAuthStore((s) => branchesHaveSpecialty(s.user?.branches ?? [], 'obstetric'));
+  const pills = useFilterByPermission(PILLS).filter((p) => (!VACCINATION_PILLS.has(p.key) || vaccinePackEnabled) && (p.key !== 'antenatal-schedule' || hasObstetric));
   const [selectedPillKey, setActivePillKey] = useState<string | null>((useLocation().state as { pillKey?: string } | null)?.pillKey ?? null);
   const activePill = pills.find((p) => p.key === selectedPillKey) ?? pills[0];
   const activePillKey = activePill?.key ?? '';
@@ -76,6 +82,7 @@ export function CatalogClinicalPage() {
           <VaccinePackPane />
         </ModulePackGate>
       )}
+      {activePillKey === 'antenatal-schedule' && <AntenatalSchedulePane />}
       {activePillKey === 'exam-type' &&<ReferenceCatalogPane category="EXAM_TYPE" categoryLabel="Dịch vụ khám" />}
       {activePillKey === 'advice-template' && <AdviceTemplatePane />}
     </ConfigScreenShell>

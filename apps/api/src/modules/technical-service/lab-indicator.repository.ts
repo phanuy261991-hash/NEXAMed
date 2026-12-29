@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { AntenatalLabUse } from '@nexamed/shared';
 import { Prisma } from '@prisma/client';
 import type { LabIndicator, LabIndicatorReference } from '@prisma/client';
 
@@ -12,6 +13,7 @@ export interface CreateLabIndicatorData {
   choiceOptions: string[] | null;
   isActive: boolean;
   sortOrder: number;
+  antenatalUse: AntenatalLabUse | null;
 }
 
 export type UpdateLabIndicatorData = Partial<Omit<CreateLabIndicatorData, 'code'>>;

@@ -54,6 +54,8 @@ import { InfoPill } from '../../shared/ui/InfoPill';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { formatWeightKg } from '../../shared/format/weight';
 import { GynecologicalExamBlock } from '../gynecological-exam/GynecologicalExamBlock';
+import { AntenatalExamBlock, PreviousAntenatalCard } from '../antenatal/AntenatalExamBlock';
+import { MilestoneBlock } from '../antenatal/MilestoneBlock';
 import { ObgynHistoryCard } from '../obgyn-history/ObgynHistoryCard';
 import { BirthHistoryConsultCard } from '../birth-history/BirthHistoryCard';
 import { capabilitiesOf, useBranchSpecialties } from '../branch/specialty-capabilities';
@@ -1093,7 +1095,7 @@ export function EncounterConsultationPage() {
       )}
 
       {vitalsDialogOpen && (
-        <VitalSignsDialog encounterId={encounterId} patientId={patient.id} current={vitalSigns} specialty={encounter.specialty} patientDob={patient.dob} onClose={() => setVitalsDialogOpen(false)} />
+        <VitalSignsDialog encounterId={encounterId} patientId={patient.id} current={vitalSigns} specialty={encounter.specialty} patientDob={patient.dob} inPregnancy={encounter.careEpisodeId !== null} onClose={() => setVitalsDialogOpen(false)} />
       )}
 
       {openHistoryItem && (
@@ -1140,6 +1142,8 @@ export function EncounterConsultationPage() {
             <div className="scroll-hover flex-1 overflow-y-auto p-3">
               <FrameCollapseContext.Provider value={frameCollapse}>
               <div className="flex flex-col gap-3">
+                {encounterCaps.pregnancyEpisode && encounter.careEpisodeId !== null && <PreviousAntenatalCard encounterId={encounterId} patient={patient} />}
+
                 {patient.gender !== 'male' && <ObgynHistoryCard patient={patient} variant="consult" showEmpty={encounterCaps.obgynRecords} />}
 
                 <BirthHistoryConsultCard patientId={patient.id} patientName={patient.fullName} />
@@ -1329,6 +1333,28 @@ export function EncounterConsultationPage() {
                     />
                   </div>
                 </div>
+
+                {encounterCaps.pregnancyEpisode && encounter.careEpisodeId !== null && !isCompleted && !isCancelled && (
+                  <MilestoneBlock patient={patient} careEpisodeId={encounter.careEpisodeId} encounterId={encounter.id} editable={encounter.status === 'IN_CONSULTATION'} />
+                )}
+
+                {encounterCaps.pregnancyEpisode && encounter.careEpisodeId !== null && !isCancelled && (
+                  <AntenatalExamBlock
+                    encounterId={encounter.id}
+                    patient={patient}
+                    mode={!isCompleted ? 'edit' : editingCompleted ? 'amend' : 'view'}
+                    followUp={{
+                      date: clinical.treatmentPlan.directions.includes('FOLLOW_UP') ? clinical.treatmentPlan.followUpDate : null,
+                      validate: (date) => treatmentPlanError({ directions: ['FOLLOW_UP'], followUpDate: date }, examDate),
+                      onChange: (date) =>
+                        setClinical((c) => {
+                          const others = c.treatmentPlan.directions.filter((d) => d !== 'FOLLOW_UP');
+                          return { ...c, treatmentPlan: { directions: date ? [...others, 'FOLLOW_UP'] : others, followUpDate: date } };
+                        }),
+                    }}
+                    onEditVitals={() => setVitalsDialogOpen(true)}
+                  />
+                )}
 
                 {encounterCaps.obgynRecords && !isCancelled && (
                   <GynecologicalExamBlock encounterId={encounter.id} encounterNo={encounter.encounterNo} patientName={patient.fullName} mode={!isCompleted ? 'edit' : editingCompleted ? 'amend' : 'view'} />

@@ -64,6 +64,8 @@ const PatientDetailPage = lazyRoute(() => import('../features/patient/PatientDet
 const AppointmentSchedulePage = lazyRoute(() =>
   import('../features/appointment/AppointmentSchedulePage').then((m) => ({ default: m.AppointmentSchedulePage })),
 );
+const AntenatalRegisterPage = lazyRoute(() => import('../features/antenatal/AntenatalRegisterPage').then((m) => ({ default: m.AntenatalRegisterPage })));
+const PregnancyFollowUpPage = lazyRoute(() => import('../features/antenatal/PregnancyFollowUpPage').then((m) => ({ default: m.PregnancyFollowUpPage })));
 const FollowUpListPage = lazyRoute(() => import('../features/follow-up/FollowUpListPage').then((m) => ({ default: m.FollowUpListPage })));
 const ReceptionListPage = lazyRoute(() => import('../features/reception/ReceptionListPage').then((m) => ({ default: m.ReceptionListPage })));
 const ReceptionRegisterPage = lazyRoute(() =>
@@ -206,6 +208,8 @@ export const router = createBrowserRouter([
       { path: 'patients/new', element: <RequirePermissionRoute module="patient" action="create"><PatientNewPage /></RequirePermissionRoute> },
       { path: 'patients/:id', element: <RequirePermissionRoute module="patient" action="read"><PatientDetailPage /></RequirePermissionRoute> },
       { path: 'appointments', element: <RequirePermissionRoute module="appointment" action="read"><AppointmentSchedulePage /></RequirePermissionRoute> },
+      { path: 'antenatal-register', element: <RequirePermissionRoute module="antenatal_register" action="read"><AntenatalRegisterPage /></RequirePermissionRoute> },
+      { path: 'pregnancy-follow-ups', element: <RequirePermissionRoute module="pregnancy_follow_up" action="read"><PregnancyFollowUpPage /></RequirePermissionRoute> },
       { path: 'follow-ups', element: <RequirePermissionRoute module="follow_up" action="read"><FollowUpListPage /></RequirePermissionRoute> },
       { path: 'reception', element: <RequirePermissionRoute module="encounter" action="read"><ReceptionListPage /></RequirePermissionRoute> },
       { path: 'reception/new', element: <RequirePermissionRoute module="encounter" action="create"><ReceptionRegisterPage /></RequirePermissionRoute> },

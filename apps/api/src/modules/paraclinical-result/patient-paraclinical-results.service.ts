@@ -30,9 +30,11 @@ import type { RequestMeta } from '../../common/request-meta';
 import { findAllPermissionsForUser } from '../../infrastructure/persistence/permission-lookup.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { UserAccountRepository } from '../iam/user-account.repository';
+import { PatientObgynHistoryService } from '../patient/patient-obgyn-history.service';
 import { ReferenceCatalogRepository } from '../reference-catalog/reference-catalog.repository';
 import { ParaclinicalResultRepository } from './paraclinical-result.repository';
 import { ParaclinicalResultService, toReferenceRow, type ResultAccessScope } from './paraclinical-result.service';
+import { isRestrictedResult, isRestrictedValue, maskText } from './restricted-result';
 
 type SignedRow = Awaited<ReturnType<ParaclinicalResultRepository['listSignedForPatient']>>[number];
 
@@ -63,6 +65,7 @@ interface EvaluatedResult {
   evaluatedCount: number;
   categoryName: string | null;
   measures: NumericMeasure[];
+  hidden: boolean;
 }
 
 /**
@@ -78,13 +81,14 @@ export class PatientParaclinicalResultsService {
     private readonly userRepository: UserAccountRepository,
     private readonly referenceCatalogRepository: ReferenceCatalogRepository,
     private readonly resultService: ParaclinicalResultService,
+    private readonly obgynHistoryService: PatientObgynHistoryService,
     @Inject(BRANCH_DIRECTORY_PORT) private readonly branchDirectory: BranchDirectoryPort,
   ) {}
 
-  async list(tenantId: string, actorId: string, scope: ResultAccessScope, patientId: string, query: ListPatientParaclinicalResultsQuery): Promise<ListPatientParaclinicalResultsResponse> {
+  async list(tenantId: string, actorId: string, scope: ResultAccessScope, patientId: string, query: ListPatientParaclinicalResultsQuery, meta: RequestMeta): Promise<ListPatientParaclinicalResultsResponse> {
     await this.assertCanSeeContent(tenantId, actorId, scope);
     const isLab = scope.kinds.includes('LAB');
-    const [loaded, branchNames, multiBranch] = await Promise.all([this.load(tenantId, actorId, scope, patientId), this.branchDirectory.getBranchNames(tenantId), this.branchDirectory.isMultiBranch(tenantId)]);
+    const [loaded, branchNames, multiBranch] = await Promise.all([this.load(tenantId, actorId, scope, patientId, meta), this.branchDirectory.getBranchNames(tenantId), this.branchDirectory.isMultiBranch(tenantId)]);
     const { evaluated, signerNames, doctorNames } = loaded;
 
     const filtered = evaluated.filter((e) => this.matches(e, query, isLab));
@@ -107,8 +111,9 @@ export class PatientParaclinicalResultsService {
         status: r.supersedesId !== null ? 'AMENDED' : 'APPROVED',
         abnormals: e.abnormals,
         evaluatedCount: e.evaluatedCount,
-        conclusionText: isLab || blank(r.conclusionText) ? null : truncate((r.conclusionText as string).trim()),
-        imageCount: r._count.images,
+        hasHidden: e.hidden,
+        conclusionText: isLab || blank(r.conclusionText) ? null : e.hidden ? maskText(r.conclusionText) : truncate((r.conclusionText as string).trim()),
+        imageCount: e.hidden ? 0 : r._count.images,
         branchId: encounter.branchId,
         branchName: branchNames.get(encounter.branchId) ?? null,
         isOtherBranch: encounter.branchId !== scope.branchId,
@@ -125,9 +130,9 @@ export class PatientParaclinicalResultsService {
   }
 
   /** Danh sách chỉ số dạng số theo dõi được (xét nghiệm). Mỗi mục = một mã chỉ số + một đơn vị. */
-  async listIndicators(tenantId: string, actorId: string, scope: ResultAccessScope, patientId: string): Promise<ListPatientIndicatorsResponse> {
+  async listIndicators(tenantId: string, actorId: string, scope: ResultAccessScope, patientId: string, meta: RequestMeta): Promise<ListPatientIndicatorsResponse> {
     await this.assertCanSeeContent(tenantId, actorId, scope);
-    const { evaluated } = await this.load(tenantId, actorId, scope, patientId);
+    const { evaluated } = await this.load(tenantId, actorId, scope, patientId, meta);
     const groups = groupIndicatorMeasures(evaluated.flatMap((e) => e.measures));
     return {
       items: groups.map((g) => {
@@ -147,9 +152,9 @@ export class PatientParaclinicalResultsService {
     };
   }
 
-  async indicatorTrend(tenantId: string, actorId: string, scope: ResultAccessScope, patientId: string, query: PatientIndicatorTrendQuery): Promise<PatientIndicatorTrendResponse> {
+  async indicatorTrend(tenantId: string, actorId: string, scope: ResultAccessScope, patientId: string, query: PatientIndicatorTrendQuery, meta: RequestMeta): Promise<PatientIndicatorTrendResponse> {
     await this.assertCanSeeContent(tenantId, actorId, scope);
-    const [loaded, branchNames, multiBranch] = await Promise.all([this.load(tenantId, actorId, scope, patientId), this.branchDirectory.getBranchNames(tenantId), this.branchDirectory.isMultiBranch(tenantId)]);
+    const [loaded, branchNames, multiBranch] = await Promise.all([this.load(tenantId, actorId, scope, patientId, meta), this.branchDirectory.getBranchNames(tenantId), this.branchDirectory.isMultiBranch(tenantId)]);
     const wanted = indicatorKey(query.code, query.unit);
     const group = groupIndicatorMeasures(loaded.evaluated.flatMap((e) => e.measures)).find((g) => indicatorKey(g.code, g.unit) === wanted);
     if (!group) throw new NotFoundException();
@@ -179,9 +184,9 @@ export class PatientParaclinicalResultsService {
   }
 
   /** Mở một kết quả (đã duyệt) của bệnh nhân này, ở bất kỳ chi nhánh nào. Dòng không thuộc bệnh nhân / chưa duyệt / ngoài nhóm quyền → 404. */
-  async getForm(tenantId: string, actorId: string, scope: ResultAccessScope, patientId: string, itemId: string): Promise<ParaclinicalResultForm> {
+  async getForm(tenantId: string, actorId: string, scope: ResultAccessScope, patientId: string, itemId: string, meta: RequestMeta): Promise<ParaclinicalResultForm> {
     await this.assertCanSeeContent(tenantId, actorId, scope);
-    return this.resultService.getForm(tenantId, actorId, { ...scope, crossBranchPatientId: patientId }, itemId);
+    return this.resultService.getForm(tenantId, actorId, { ...scope, crossBranchPatientId: patientId }, itemId, meta);
   }
 
   async recordPrint(tenantId: string, actorId: string, scope: ResultAccessScope, patientId: string, itemId: string, meta: RequestMeta): Promise<void> {
@@ -202,7 +207,7 @@ export class PatientParaclinicalResultsService {
     }
   }
 
-  private async load(tenantId: string, actorId: string, scope: ResultAccessScope, patientId: string) {
+  private async load(tenantId: string, actorId: string, scope: ResultAccessScope, patientId: string, meta: RequestMeta) {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       let departmentId: string | undefined;
       if (scope.dataScope === 'department') {
@@ -220,18 +225,21 @@ export class PatientParaclinicalResultsService {
         if (doctorId) userIds.add(doctorId);
       }
       const names = new Map((await this.userRepository.findFullNamesByIds(tx, tenantId, [...userIds])).map((u) => [u.id, u.fullName]));
-      return { evaluated: rows.map((row) => this.evaluate(row, categories)), signerNames: names, doctorNames: names };
+      const restricted = new Set(rows.filter((r) => isRestrictedResult(r.values, r.orderItem.technicalService)).map((r) => r.id));
+      const hide = restricted.size > 0 && !(await this.obgynHistoryService.canViewRestricted(tx, { tenantId, userId: actorId, meta }, patientId, true));
+      return { evaluated: rows.map((row) => this.evaluate(row, categories, hide && restricted.has(row.id))), signerNames: names, doctorNames: names };
     });
   }
 
-  private evaluate(row: SignedRow, categories: Map<string, string>): EvaluatedResult {
+  /** `hidden`: chỉ số HIV, giang mai không vào bất thường, số đếm hay diễn biến; chỉ báo là có phần bị che. */
+  private evaluate(row: SignedRow, categories: Map<string, string>, hidden: boolean): EvaluatedResult {
     const categoryCode = row.orderItem.technicalService?.categoryCode ?? null;
     const categoryName = categoryCode ? (categories.get(categoryCode) ?? null) : null;
     const abnormals: PatientParaclinicalAbnormal[] = [];
     const measures: NumericMeasure[] = [];
     let evaluatedCount = 0;
     for (const v of row.values) {
-      if (blank(v.valueText)) continue;
+      if (blank(v.valueText) || (hidden && isRestrictedValue(v))) continue;
       const reference = (v.referenceSnapshot as ParaclinicalReference | null) ?? null;
       const flag = evaluateLabValue(v.valueType, v.valueText as string, reference ? toReferenceRow(reference) : null);
       if (flag !== null) evaluatedCount += 1;
@@ -260,7 +268,7 @@ export class PatientParaclinicalResultsService {
         }
       }
     }
-    return { row, abnormals, evaluatedCount, categoryName, measures };
+    return { row, abnormals, evaluatedCount, categoryName, measures, hidden };
   }
 
   private matches(e: EvaluatedResult, query: ListPatientParaclinicalResultsQuery, isLab: boolean): boolean {

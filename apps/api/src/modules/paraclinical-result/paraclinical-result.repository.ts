@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { DOCUMENT_CONTENT_TYPE } from '@nexamed/core';
 import { Prisma, type ParaclinicalResult, type ParaclinicalResultImage, type ParaclinicalResultValue } from '@prisma/client';
+import { RESTRICTED_LINKS_SELECT, VALUE_USE_INCLUDE } from './restricted-result';
 
 /** Tệp DICOM gốc nằm chung bảng ảnh, phân biệt bằng `content_type` (cùng cách tệp PDF của đối tác); mọi truy vấn "ảnh" phải loại nó ra. */
 const DICOM_CONTENT_TYPE = DOCUMENT_CONTENT_TYPE.dcm;
 
-export type ResultWithValues = ParaclinicalResult & { values: ParaclinicalResultValue[] };
+export type ResultWithValues = ParaclinicalResult & { values: (ParaclinicalResultValue & { indicator: { antenatalUse: string | null } })[] };
 
 /** Trần số kết quả đã duyệt đọc cho MỘT bệnh nhân ở tab "Kết quả cận lâm sàng" (mới nhất trước). */
 export const MAX_PATIENT_RESULTS = 2000;
@@ -34,7 +35,7 @@ export class ParaclinicalResultRepository {
     if (itemIds.length === 0) return Promise.resolve([]);
     return tx.paraclinicalResult.findMany({
       where: { tenantId, clinicalOrderItemId: { in: itemIds }, deletedAt: null },
-      include: { values: { where: { deletedAt: null }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] } },
+      include: { values: { where: { deletedAt: null }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }], include: VALUE_USE_INCLUDE } },
     });
   }
 
@@ -52,13 +53,35 @@ export class ParaclinicalResultRepository {
         orderItem: { deletedAt: null, status: { not: 'CANCELLED' }, order: { encounterId: { in: encounterIds }, deletedAt: null } },
       },
       include: {
-        values: { where: { deletedAt: null }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] },
+        values: { where: { deletedAt: null }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }], include: VALUE_USE_INCLUDE },
         orderItem: {
-          select: { id: true, name: true, sortOrder: true, createdAt: true, order: { select: { encounterId: true } }, technicalService: { select: { serviceKind: true } } },
+          select: { id: true, name: true, sortOrder: true, createdAt: true, order: { select: { encounterId: true } }, technicalService: { select: { serviceKind: true, ...RESTRICTED_LINKS_SELECT } } },
         },
         _count: { select: { images: { where: { deletedAt: null, contentType: { not: DICOM_CONTENT_TYPE } } } } },
         images: { where: { deletedAt: null, contentType: { not: DICOM_CONTENT_TYPE } }, select: { contentType: true, storageKey: true, fileName: true, sortOrder: true }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] },
       },
+    });
+  }
+
+  /** Kết quả đã duyệt của các dịch vụ nêu ra, theo bệnh nhân, mọi chi nhánh, cũ nhất trước (#362). */
+  listSignedByServices(tx: Prisma.TransactionClient, tenantId: string, filter: { patientIds: string[]; technicalServiceIds: string[]; since: Date }) {
+    return tx.paraclinicalResult.findMany({
+      where: {
+        tenantId,
+        deletedAt: null,
+        signedAt: { gte: filter.since },
+        orderItem: {
+          deletedAt: null,
+          status: { not: 'CANCELLED' },
+          technicalServiceId: { in: filter.technicalServiceIds },
+          order: { deletedAt: null, encounter: { patientId: { in: filter.patientIds }, deletedAt: null } },
+        },
+      },
+      include: {
+        values: { where: { deletedAt: null }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }], include: VALUE_USE_INCLUDE },
+        orderItem: { select: { id: true, technicalServiceId: true, technicalService: { select: { serviceKind: true, ...RESTRICTED_LINKS_SELECT } }, order: { select: { encounterId: true, encounter: { select: { patientId: true } } } } } },
+      },
+      orderBy: [{ signedAt: 'asc' }, { id: 'asc' }],
     });
   }
 
@@ -82,13 +105,13 @@ export class ParaclinicalResultRepository {
         },
       },
       include: {
-        values: { where: { deletedAt: null }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] },
+        values: { where: { deletedAt: null }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }], include: VALUE_USE_INCLUDE },
         orderItem: {
           select: {
             id: true,
             name: true,
             sortOrder: true,
-            technicalService: { select: { serviceKind: true, categoryCode: true } },
+            technicalService: { select: { serviceKind: true, categoryCode: true, ...RESTRICTED_LINKS_SELECT } },
             order: { select: { orderNo: true, encounter: { select: { id: true, encounterNo: true, branchId: true, doctorId: true } } } },
             // Kết quả do đối tác trả về (#316): tên đối tác hiện ở dòng phụ của danh sách và chú thích điểm trên biểu đồ.
             partnerDispatchItems: { where: { deletedAt: null, status: 'RECEIVED' }, select: { dispatch: { select: { supplier: { select: { name: true } } } } }, take: 1 },

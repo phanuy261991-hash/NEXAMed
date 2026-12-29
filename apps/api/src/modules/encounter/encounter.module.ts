@@ -23,6 +23,18 @@ import { TreatmentPlanRepository } from './treatment-plan.repository';
 import { GynecologicalExamController } from './gynecological-exam.controller';
 import { GynecologicalExamRepository } from './gynecological-exam.repository';
 import { GynecologicalExamService } from './gynecological-exam.service';
+import { AntenatalExamController } from './antenatal-exam.controller';
+import { AntenatalExamRepository } from './antenatal-exam.repository';
+import { AntenatalExamService } from './antenatal-exam.service';
+import { AntenatalScheduleController } from './antenatal-schedule.controller';
+import { AntenatalScheduleRepository } from './antenatal-schedule.repository';
+import { AntenatalScheduleService } from './antenatal-schedule.service';
+import { PregnancyFollowUpController } from './pregnancy-follow-up.controller';
+import { PregnancyFollowUpRepository } from './pregnancy-follow-up.repository';
+import { PregnancyFollowUpService } from './pregnancy-follow-up.service';
+import { AntenatalRegisterController } from './antenatal-register.controller';
+import { AntenatalRegisterRepository } from './antenatal-register.repository';
+import { AntenatalRegisterService } from './antenatal-register.service';
 import { NarcoticCommitmentRepository } from './narcotic-commitment.repository';
 import { NarcoticCommitmentService } from './narcotic-commitment.service';
 import { PrescriptionRepository } from './prescription.repository';
@@ -68,7 +80,7 @@ import { EncounterReaderAdapter } from '../../infrastructure/encounter/encounter
  */
 @Module({
   imports: [PatientModule, ClinicModule, BillingModule, GeoModule, PrintTemplateModule, WorkShiftAssignmentModule, ReferenceCatalogModule, PrescriptionInteropModule, DrugInteractionModule],
-  controllers: [EncounterController, CurrentMedicationController, GynecologicalExamController],
+  controllers: [EncounterController, CurrentMedicationController, GynecologicalExamController, AntenatalExamController, AntenatalScheduleController, PregnancyFollowUpController, AntenatalRegisterController],
   providers: [
     EncounterService,
     EncounterRepository,
@@ -77,6 +89,14 @@ import { EncounterReaderAdapter } from '../../infrastructure/encounter/encounter
     TreatmentPlanRepository,
     GynecologicalExamRepository,
     GynecologicalExamService,
+    AntenatalExamRepository,
+    AntenatalExamService,
+    AntenatalScheduleRepository,
+    AntenatalScheduleService,
+    PregnancyFollowUpRepository,
+    PregnancyFollowUpService,
+    AntenatalRegisterRepository,
+    AntenatalRegisterService,
     PrescriptionRepository,
     NarcoticCommitmentRepository,
     NarcoticCommitmentService,

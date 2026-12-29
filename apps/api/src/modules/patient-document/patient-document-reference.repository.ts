@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { RESTRICTED_LAB_USES } from '@nexamed/shared';
 import type { Prisma } from '@prisma/client';
 
 /**
@@ -176,6 +177,23 @@ export class PatientDocumentReferenceRepository {
       where: { tenantId, id: { in: ids }, deletedAt: null, sourceType: { not: 'UPLOAD' } },
       data: { deletedAt: new Date(), deletedReason: 'source_removed', updatedBy: actorId, version: { increment: 1 } },
     });
+  }
+
+  /** Khoá tệp của các kết quả có HIV, giang mai (#362). Một tệp gắn cho nhiều dịch vụ mà một dịch vụ hạn chế thì cả tệp là hạn chế nên lọc theo khoá tệp, không theo dòng. */
+  async restrictedResultFileKeys(tx: Prisma.TransactionClient, tenantId: string, patientId: string): Promise<string[]> {
+    const restricted = { deletedAt: null, indicator: { antenatalUse: { in: [...RESTRICTED_LAB_USES] } } };
+    const rows = await tx.paraclinicalResultImage.findMany({
+      where: {
+        tenantId,
+        deletedAt: null,
+        result: {
+          orderItem: { order: { encounter: { patientId } } },
+          OR: [{ values: { some: restricted } }, { orderItem: { technicalService: { indicators: { some: restricted } } } }],
+        },
+      },
+      select: { storageKey: true },
+    });
+    return [...new Set(rows.map((r) => r.storageKey))];
   }
 
   /** Dịch vụ (tên, id) và lượt khám của các ảnh kết quả mà dòng tham chiếu đang trỏ tới — để hiện "Kết quả CLS · tên dịch vụ" và nút "Mở kết quả". Không lọc xoá mềm. */

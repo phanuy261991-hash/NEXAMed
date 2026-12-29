@@ -36,7 +36,7 @@ export class PatientDocumentController {
   @UseInterceptors(AuditViewInterceptor)
   async list(@Param('patientId', ParseUUIDPipe) patientId: string, @Query() query: unknown, @Req() req: Request) {
     const { tenantId, userId } = req.user!;
-    return this.service.list(tenantId, userId, requireBranchId(req.user!), patientId, listPatientDocumentsQuerySchema.parse(query));
+    return this.service.list(tenantId, userId, requireBranchId(req.user!), patientId, listPatientDocumentsQuerySchema.parse(query), extractRequestMeta(req));
   }
 
   /** Lượt khám gần đây của bệnh nhân cho ô "Gắn với lượt khám" ở hộp tải lên/sửa. Khai báo TRƯỚC các route có `:id`. */

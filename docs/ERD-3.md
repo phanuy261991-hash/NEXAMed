@@ -333,3 +333,14 @@ Migration `20270101100000_pregnancy_episode`, chỉ thêm. Hai bảng mới có 
 - **`care_episode_dating`**: từng lần chốt ngày dự sinh, chỉ thêm. `method`, `reference_on`, `reference_days` (tuổi thai theo siêu âm, tính bằng ngày), `embryo_day` (3 hoặc 5), `due_date`, `reason`.
 - **`care_episode_infant`**: từng bé của lần sinh. `ordinal`, `weight_gram`, `living`, `patient_id` (hồ sơ bệnh nhân của bé, trống khi chưa tạo). Unique một phần theo `(tenant_id, care_episode_id, ordinal)`.
 - **`patient_pregnancy.care_episode_id`**: lần mang thai do hồ sơ thai kỳ tự ghi. Mỗi hồ sơ tối đa một dòng còn hiệu lực.
+
+## Khám thai — `encounter_antenatal_exam`, `care_episode_milestone`, `care_episode_contact` (v2.34, #362)
+
+Bốn migration `20270102100000_antenatal_exam`, `20270103100000_antenatal_milestone`, `20270104100000_pregnancy_contact`, `20270105100000_lab_indicator_antenatal_use`, chỉ thêm. Ba bảng mới có RLS.
+
+- **`vital_sign`** thêm `urine_protein` (`NEGATIVE`, `TRACE`, `PLUS_1` đến `PLUS_4`), `fundal_height_mm`, `abdominal_girth_mm`. **`care_episode`** thêm `pre_pregnancy_weight_gram`.
+- **`encounter_antenatal_exam`** (theo lượt khám, chi nhánh lấy qua `encounter`): cùng khuôn `encounter_gynecological_exam`. `content` JSONB kiểm bằng `packages/shared/src/antenatal-exam.ts`; mỗi lượt một phiếu còn hiệu lực; trigger chặn sửa sau khi ký.
+- **`care_episode_milestone`** (theo hồ sơ thai kỳ): `milestone_key`, `status` (`ELSEWHERE` bắt buộc `done_on`, `DECLINED`), `place`, `note`. Mỗi mốc một dòng còn hiệu lực. Mốc đã có kết quả tại phòng khám không lưu ở đây.
+- **`care_episode_contact`** (theo hồ sơ thai kỳ, chỉ thêm): `contacted_at`, `result` (`REACHED`, `NO_ANSWER`, `CALL_BACK`), `call_back_on` (khi và chỉ khi `CALL_BACK`), `note`.
+- **`lab_indicator.antenatal_use`**: `HIV`, `SYPHILIS`, `HBSAG`, `GLUCOSE` hoặc trống. `HIV` và `SYPHILIS` làm kết quả thành thông tin hạn chế.
+- Danh mục mốc, lịch khám, dấu hiệu nguy hiểm nằm ở `tenant_setting`, khoá `antenatal_schedule`.

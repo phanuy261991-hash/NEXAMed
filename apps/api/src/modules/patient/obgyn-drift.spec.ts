@@ -13,10 +13,12 @@ describe('gói Sản phụ khoa: web khớp shared', () => {
   let history: Record<string, unknown>;
   let exam: Record<string, unknown>;
   let pregnancy: Record<string, unknown>;
+  let antenatal: Record<string, unknown>;
   beforeAll(async () => {
     history = await webFeature('obgyn-history/obgyn-history-view.ts');
     exam = await webFeature('gynecological-exam/exam-view.ts');
     pregnancy = await webFeature('care-episode/pregnancy-view.ts');
+    antenatal = await webFeature('antenatal/antenatal-view.ts');
   });
 
   it('nhãn, khoảng, danh sách và nét vẽ', () => {
@@ -61,6 +63,32 @@ describe('gói Sản phụ khoa: web khớp shared', () => {
             expect(web.toPregnancyRecord(close, days, names)).toEqual(shared.toPregnancyRecord(close, days, names));
           }
     }
+  });
+
+  it('phiếu khám thai: nhãn, ngưỡng và cảnh báo', () => {
+    for (const key of ['URINE_PROTEIN_LABELS', 'EDEMA_LABELS', 'ANEMIA_LABELS', 'PELVIS_LABELS', 'FETAL_PRESENTATION_LABELS', 'FETAL_MOVEMENT_LABELS', 'BIRTH_PROGNOSIS_LABELS', 'COUNSELING_LABELS', 'ANTENATAL_LIMITS', 'ANTENATAL_ALERT_THRESHOLDS'] as const) {
+      expect(antenatal[key], key).toEqual(shared[key]);
+    }
+    const web = antenatal as unknown as Pick<typeof shared, 'bmiOf' | 'recommendedGainGram' | 'gainBandGram' | 'fundalHeightBandMm' | 'antenatalAlerts' | 'fetusSummary' | 'isEmptyAntenatalExam'>;
+    for (const weight of [null, 40_000, 54_000, 56_000, 61_000]) expect(web.bmiOf(weight, 1560)).toBe(shared.bmiOf(weight, 1560));
+    for (const bmi of [18.4, 18.5, 22.9, 23, 24.9, 25]) {
+      const total = shared.recommendedGainGram(bmi);
+      expect(web.recommendedGainGram(bmi)).toEqual(total);
+      for (let days = 0; days <= 300; days += 7) {
+        expect(web.gainBandGram(days, total)).toEqual(shared.gainBandGram(days, total));
+        expect(web.fundalHeightBandMm(days)).toEqual(shared.fundalHeightBandMm(days));
+      }
+    }
+    for (const gestationalDays of [null, 100, 240])
+      for (const fetusCount of [1, 2])
+        for (const bpSystolic of [null, 139, 140])
+          for (const urineProtein of [null, ...shared.URINE_PROTEINS])
+            for (const weightGram of [null, 54_000, 70_000]) {
+              const m = { gestationalDays, fetusCount, bpSystolic, bpDiastolic: 89, urineProtein, weightGram, prePregnancyWeightGram: 54_000, heightMm: 1560, fundalHeightMm: 250, fetalHeartRates: [109, null, 160] };
+              expect(web.antenatalAlerts(m)).toEqual(shared.antenatalAlerts(m));
+            }
+    const fetus = { name: null, heartRate: 148, presentation: 'UNKNOWN', movement: 'NORMAL' } as const;
+    expect(web.fetusSummary(fetus)).toBe(shared.fetusSummary(fetus));
   });
 
   it('PARA và câu tóm tắt từng lần mang thai', () => {

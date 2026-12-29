@@ -212,6 +212,7 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.encounterTreatmentPlan.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // Phiếu khám phụ khoa (#360) tham chiếu encounter (FK RESTRICT) — xoá trước.
       await prisma.encounterGynecologicalExam.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.encounterAntenatalExam.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // prescription_item (Sprint 4) tham chiếu prescription + drug (FK RESTRICT) — xoá trước cả
       // hai. prescription tự tham chiếu (supersedes_id, đính chính) — KHÔNG null-hoá-rồi-xoá được
       // như patient.merged_into_id: trigger C8 chặn cả việc sửa supersedes_id trên bản ĐÃ KÝ (đúng
@@ -246,6 +247,8 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       // care_episode (#359): encounter trỏ tới, tham chiếu patient và user_account — xoá sau encounter, trước cả hai.
       // Lần chốt ngày dự sinh, bé và lần mang thai tự ghi (#361) trỏ tới care_episode — xoá trước.
       await prisma.careEpisodeDating.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.careEpisodeContact.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.careEpisodeMilestone.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.careEpisodeInfant.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.patientPregnancy.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.careEpisode.deleteMany({ where: { tenantId: { in: tenantIds } } });

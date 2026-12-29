@@ -51,6 +51,8 @@ export const patientParaclinicalResultRowSchema = z.object({
   abnormals: z.array(patientParaclinicalAbnormalSchema),
   /** Xét nghiệm: số chỉ số đã đánh giá được (có khoảng tham chiếu + có giá trị). */
   evaluatedCount: z.number().int().nonnegative(),
+  /** Có chỉ số HIV, giang mai mà người đang xem không được thấy (#362): không tính vào hai trường trên. */
+  hasHidden: z.boolean(),
   /** CĐHA/thăm dò: kết luận (cắt ngắn ở máy chủ); xét nghiệm: `null`. */
   conclusionText: z.string().nullable(),
   imageCount: z.number().int().nonnegative(),

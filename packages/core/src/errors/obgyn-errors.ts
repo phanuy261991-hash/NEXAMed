@@ -17,3 +17,12 @@ export class GynecologicalExamNotApplicableError extends DomainError {
     super('Phiếu khám phụ khoa chỉ có ở lượt khám Sản phụ khoa của người bệnh nữ.');
   }
 }
+
+/** Lượt khám không phải loại Sản phụ khoa hoặc chưa gắn vào hồ sơ thai kỳ nên không có phiếu khám thai (S3, #362). 409. */
+export class AntenatalExamNotApplicableError extends DomainError {
+  readonly code = 'ANTENATAL_EXAM_NOT_APPLICABLE';
+
+  constructor() {
+    super('Phiếu khám thai chỉ có ở lượt khám Sản phụ khoa đã gắn vào hồ sơ thai kỳ.');
+  }
+}

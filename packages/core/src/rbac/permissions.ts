@@ -100,6 +100,13 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   { module: 'patient_obgyn_history', action: 'update', description: 'Ghi và sửa tiền sử sản phụ khoa của bệnh nhân (chỉ ở chi nhánh loại Sản phụ khoa)' },
   { module: 'gynecological_exam', action: 'read', description: 'Xem phiếu khám phụ khoa của lượt khám' },
   { module: 'gynecological_exam', action: 'update', description: 'Ghi và đính chính phiếu khám phụ khoa của lượt khám' },
+  { module: 'antenatal_exam', action: 'read', description: 'Xem phiếu khám thai và diễn biến thai kỳ' },
+  { module: 'antenatal_exam', action: 'update', description: 'Ghi và đính chính phiếu khám thai của lượt khám' },
+  // Trang "Theo dõi thai kỳ" (#362): quyền riêng để lễ tân gọi hẹn mà không phải mở quyền xem hồ sơ thai kỳ.
+  { module: 'pregnancy_follow_up', action: 'read', description: 'Xem danh sách theo dõi thai kỳ (tuổi thai, việc cần hẹn, cuộc gọi)' },
+  { module: 'pregnancy_follow_up', action: 'contact', description: 'Ghi cuộc gọi cho thai phụ ở trang Theo dõi thai kỳ' },
+  // Sổ khám thai (#362): xem, in và xuất Excel chung một quyền.
+  { module: 'antenatal_register', action: 'read', description: 'Xem, in và xuất Excel Sổ khám thai của chi nhánh (kết quả HIV, giang mai bị che)' },
   { module: 'restricted_info', action: 'read', description: 'Xem thông tin hạn chế của mọi bệnh nhân (phá thai, bệnh lây qua đường tình dục, HIV)' },
   // Thuốc bệnh nhân đang dùng (#338) — dùng để kiểm tương tác khi kê đơn. `read` = xem (đơn đã ký còn trong số ngày dùng + thuốc ngoài phòng khám); `manage` = thêm thuốc ngoài phòng khám và Ngừng dùng.
   { module: 'patient_external_medication', action: 'read', description: 'Xem thuốc bệnh nhân đang dùng (từ đơn đã ký của phòng khám và thuốc ngoài phòng khám)' },
@@ -448,6 +455,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'patient_contract.read': 'global',
     'patient_contract.upload': 'global',
     'patient_contract.delete': 'global',
+    'pregnancy_follow_up.read': 'global',
+    'pregnancy_follow_up.contact': 'global',
     // Hẹn tái khám (#285): lễ tân là người gọi nhắc.
     'follow_up.read': 'global',
     'follow_up.remind': 'global',
@@ -490,6 +499,10 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'patient_obgyn_history.read': 'global',
     'patient_obgyn_history.update': 'global',
     'gynecological_exam.read': 'global',
+    'antenatal_exam.read': 'global',
+    'antenatal_register.read': 'global',
+    'pregnancy_follow_up.read': 'global',
+    'pregnancy_follow_up.contact': 'global',
     // "Thực hiện tiêm" (#341 lát 4b): mặc định Điều dưỡng + Quản trị phòng khám.
     'vaccination.administer': 'global',
     // "Ghi sổ tiêm" (#341 lát 4c): mặc định Bác sĩ, Điều dưỡng, Quản trị phòng khám.
@@ -561,7 +574,12 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'patient_obgyn_history.read': 'global',
     'patient_obgyn_history.update': 'global',
     'gynecological_exam.read': 'global',
+    'antenatal_exam.read': 'global',
+    'antenatal_register.read': 'global',
+    'pregnancy_follow_up.read': 'global',
+    'pregnancy_follow_up.contact': 'global',
     'gynecological_exam.update': 'personal',
+    'antenatal_exam.update': 'personal',
     'care_episode.read': 'global',
     'care_episode.manage': 'global',
     'patient_external_medication.read': 'global',
@@ -667,6 +685,10 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'patient_obgyn_history.read': 'global',
     'patient_obgyn_history.update': 'global',
     'gynecological_exam.read': 'global',
+    'antenatal_exam.read': 'global',
+    'antenatal_register.read': 'global',
+    'pregnancy_follow_up.read': 'global',
+    'pregnancy_follow_up.contact': 'global',
     'care_episode.read': 'global',
     'care_episode.manage': 'global',
     'patient_external_medication.read': 'global',

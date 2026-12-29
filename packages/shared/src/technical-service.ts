@@ -267,6 +267,12 @@ export const labIndicatorReferenceItemSchema = z.object({
 });
 export type LabIndicatorReferenceItem = z.infer<typeof labIndicatorReferenceItemSchema>;
 
+/** Cột của sổ khám thai lấy chỉ số này (#362). HIV và giang mai là thông tin hạn chế: khai xong thì kết quả tự che với người không có quyền. */
+export const antenatalLabUseSchema = z.enum(['HIV', 'SYPHILIS', 'HBSAG', 'GLUCOSE']);
+export type AntenatalLabUse = z.infer<typeof antenatalLabUseSchema>;
+export const RESTRICTED_LAB_USES: readonly AntenatalLabUse[] = ['HIV', 'SYPHILIS'];
+export const isRestrictedLabUse = (use: string | null): boolean => RESTRICTED_LAB_USES.some((u) => u === use);
+
 const labIndicatorFieldsSchema = z.object({
   name: z.string().trim().min(1).max(200),
   abbreviation: z.string().trim().max(50).optional(),
@@ -277,6 +283,7 @@ const labIndicatorFieldsSchema = z.object({
   choiceOptions: z.array(z.string().trim().min(1).max(100)).max(30).optional(),
   isActive: z.boolean().default(true),
   sortOrder: z.number().int().min(0).default(0),
+  antenatalUse: antenatalLabUseSchema.nullable().optional(),
 });
 
 export const createLabIndicatorRequestSchema = labIndicatorFieldsSchema
@@ -298,6 +305,7 @@ export const updateLabIndicatorRequestSchema = z.object({
   choiceOptions: labIndicatorFieldsSchema.shape.choiceOptions.nullable().optional(),
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().min(0).optional(),
+  antenatalUse: antenatalLabUseSchema.nullable().optional(),
   /** `undefined` = không đụng; mảng = thay TOÀN BỘ khoảng tham chiếu. */
   references: z.array(labIndicatorReferenceInputSchema).optional(),
 });
@@ -323,6 +331,7 @@ export const labIndicatorItemSchema = z.object({
   choiceOptions: z.array(z.string()).nullable(),
   isActive: z.boolean(),
   sortOrder: z.number().int(),
+  antenatalUse: antenatalLabUseSchema.nullable(),
   version: z.number().int(),
   referenceCount: z.number().int().nonnegative(),
   /** Số dịch vụ đang dùng chỉ số này. */

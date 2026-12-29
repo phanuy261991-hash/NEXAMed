@@ -56,14 +56,17 @@ import {
 import { userBranchWhere } from '../../infrastructure/persistence/branch-membership.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
+import { findAllPermissionsForUser } from '../../infrastructure/persistence/permission-lookup.helper';
 import type { RequestMeta } from '../../common/request-meta';
 import { signFileToken } from '../../infrastructure/storage/signed-url';
 import { ClinicalOrderRepository } from '../clinical-order/clinical-order.repository';
 import { UserAccountRepository } from '../iam/user-account.repository';
+import { PatientObgynHistoryService } from '../patient/patient-obgyn-history.service';
 import { ReferenceCatalogRepository } from '../reference-catalog/reference-catalog.repository';
 import { TechnicalServiceRepository, type IndicatorLinkFullRow } from '../technical-service/technical-service.repository';
 import { asCapColor, enrich, toGender, type EnrichedItem, type Gender } from './paraclinical-item.helpers';
 import { ParaclinicalResultRepository, type ResultValueData, type ResultWithValues } from './paraclinical-result.repository';
+import { isRestrictedResult, isRestrictedValue, maskText } from './restricted-result';
 
 /**
  * Phạm vi của MỘT lần gọi (docs/DECISIONS.md #215): `dataScope` của quyền thuộc nhóm menu (`lab_result.*` hoặc `imaging_result.*`) + các loại dịch vụ mà nhóm đó phục vụ.
@@ -123,6 +126,7 @@ export class ParaclinicalResultService {
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfigReader: ClinicConfigReaderPort,
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
     private readonly configService: ConfigService,
+    private readonly obgynHistoryService: PatientObgynHistoryService,
   ) {}
 
   // ---------------------------------------------------------------------------------------------
@@ -304,8 +308,8 @@ export class ParaclinicalResultService {
   // Màn nhập / duyệt kết quả
   // ---------------------------------------------------------------------------------------------
 
-  async getForm(tenantId: string, actorId: string, scope: ResultAccessScope, itemId: string): Promise<ParaclinicalResultForm> {
-    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.buildForm(tx, tenantId, actorId, scope, itemId));
+  async getForm(tenantId: string, actorId: string, scope: ResultAccessScope, itemId: string, meta: RequestMeta): Promise<ParaclinicalResultForm> {
+    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.buildForm(tx, tenantId, actorId, scope, itemId, meta));
   }
 
   /** Lưu nháp, hoặc gửi duyệt khi `dto.submit`. Người có quyền `enter` (không cần quyền duyệt). */
@@ -332,7 +336,7 @@ export class ParaclinicalResultService {
           userAgent: meta.userAgent,
         });
       }
-      return this.buildForm(tx, tenantId, actorId, scope, itemId);
+      return this.buildForm(tx, tenantId, actorId, scope, itemId, meta);
     });
   }
 
@@ -365,7 +369,7 @@ export class ParaclinicalResultService {
       const ids = group.map((g) => g.id);
       const moved = await this.orderRepository.transitionStatus(tx, tenantId, ids, ['IN_PROGRESS', 'RESULTED'], 'COMPLETED', actorId);
       if (moved !== ids.length) throw new ParaclinicalItemInvalidStateError('Dịch vụ vừa được người khác xử lý — tải lại.');
-      return this.buildForm(tx, tenantId, actorId, scope, itemId);
+      return this.buildForm(tx, tenantId, actorId, scope, itemId, meta);
     });
   }
 
@@ -454,7 +458,7 @@ export class ParaclinicalResultService {
         await this.storage.delete(tenantId, key); // ghi DB lỗi thì dọn file vừa lưu, không để rác không ai trỏ tới
         throw err;
       }
-      return this.buildForm(tx, tenantId, actorId, scope, itemId);
+      return this.buildForm(tx, tenantId, actorId, scope, itemId, meta);
     });
   }
 
@@ -469,7 +473,7 @@ export class ParaclinicalResultService {
       this.assertEditable(group);
       await this.resultRepository.softDeleteImage(tx, tenantId, imageId, actorId, 'removed_by_user');
       await writeAuditLog(tx, tenantId, { actorId, action: 'paraclinical_result.image_removed', entityType: 'paraclinical_result', entityId: image.resultId, afterJson: { imageId }, ip: meta.ip, userAgent: meta.userAgent });
-      return this.buildForm(tx, tenantId, actorId, scope, itemId);
+      return this.buildForm(tx, tenantId, actorId, scope, itemId, meta);
     });
   }
 
@@ -526,7 +530,7 @@ export class ParaclinicalResultService {
       const ids = group.map((g) => g.id);
       const moved = await this.orderRepository.transitionStatus(tx, tenantId, ids, ['COMPLETED'], 'IN_PROGRESS', actorId);
       if (moved !== ids.length) throw new ParaclinicalItemInvalidStateError('Dịch vụ vừa được người khác xử lý — tải lại.');
-      return this.buildForm(tx, tenantId, actorId, scope, itemId);
+      return this.buildForm(tx, tenantId, actorId, scope, itemId, meta);
     });
   }
 
@@ -556,7 +560,7 @@ export class ParaclinicalResultService {
       const draftItemIds = drafts.map((d) => d.clinicalOrderItemId);
       const moved = await this.orderRepository.transitionStatus(tx, tenantId, draftItemIds, ['IN_PROGRESS', 'RESULTED'], 'COMPLETED', actorId);
       if (moved !== draftItemIds.length) throw new ParaclinicalItemInvalidStateError('Dịch vụ vừa được người khác xử lý — tải lại.');
-      return this.buildForm(tx, tenantId, actorId, scope, itemId);
+      return this.buildForm(tx, tenantId, actorId, scope, itemId, meta);
     });
   }
 
@@ -687,7 +691,17 @@ export class ParaclinicalResultService {
     return { gender: toGender(patient.gender), ageYears: calculateAgeYears(patient.dob.toISOString()), dob: patient.dob.toISOString().slice(0, 10), asOf: getVietnamDateString() };
   }
 
-  private async buildForm(tx: Prisma.TransactionClient, tenantId: string, actorId: string, scope: ResultAccessScope, itemId: string): Promise<ParaclinicalResultForm> {
+  /**
+   * Người đang xem có được thấy kết quả HIV, giang mai không (#362). Ở màn làm việc xét nghiệm: người nhập, người duyệt của nhóm. Mở từ hồ sơ người bệnh: theo quyền thông tin
+   * hạn chế với đúng người bệnh đó.
+   */
+  private async canSeeRestricted(tx: Prisma.TransactionClient, tenantId: string, actorId: string, scope: ResultAccessScope, meta: RequestMeta): Promise<boolean> {
+    if (scope.crossBranchPatientId) return this.obgynHistoryService.canViewRestricted(tx, { tenantId, userId: actorId, meta }, scope.crossBranchPatientId, true);
+    const permissions = await findAllPermissionsForUser(tx, tenantId, actorId);
+    return `${scope.permissionModule}.enter` in permissions || `${scope.permissionModule}.approve` in permissions;
+  }
+
+  private async buildForm(tx: Prisma.TransactionClient, tenantId: string, actorId: string, scope: ResultAccessScope, itemId: string, meta: RequestMeta): Promise<ParaclinicalResultForm> {
     const group = await this.resolveGroup(tx, tenantId, itemId, actorId, scope);
     const first = group[0]!;
     if (first.status === 'ORDERED') throw new ParaclinicalItemInvalidStateError('Chưa lấy mẫu / gọi vào phòng — thực hiện bước đó trước khi nhập kết quả.');
@@ -708,11 +722,17 @@ export class ParaclinicalResultService {
     const resultByItem = new Map(results.map((r) => [r.clinicalOrderItemId, r]));
     const images = await this.resultRepository.listImages(tx, tenantId, results.map((r) => r.id));
     const encryptionKey = this.configService.getOrThrow<string>('ENCRYPTION_KEY');
+    const restrictedItems = new Set(
+      group.filter((g) => isRestrictedResult(resultByItem.get(g.id)?.values ?? [], { indicators: (linksByService.get(g.row.technicalServiceId!) ?? []).filter(isRestrictedValue) })).map((g) => g.id),
+    );
+    const anyHidden = restrictedItems.size > 0 && !(await this.canSeeRestricted(tx, tenantId, actorId, scope, meta));
 
     const sections: ParaclinicalResultSection[] = [];
     for (const item of group) {
       const service = item.row.technicalService!;
       const result = resultByItem.get(item.id) ?? null;
+      const hidden = anyHidden && restrictedItems.has(item.id);
+      const files = result && !hidden ? images.filter((img) => img.resultId === result.id) : [];
       const specimen = service.specimenTypeCode ? await this.referenceCatalogRepository.findByCategoryAndCode(tx, tenantId, 'SPECIMEN_TYPE', service.specimenTypeCode) : null;
       const category = service.categoryCode ? await this.referenceCatalogRepository.findByCategoryAndCode(tx, tenantId, 'TECH_SERVICE_CATEGORY', service.categoryCode) : null;
       sections.push({
@@ -726,11 +746,11 @@ export class ParaclinicalResultService {
         departmentName: service.department?.name ?? null,
         categoryName: category?.name ?? null,
         status: item.status,
-        indicators: this.buildIndicatorViews(linksByService.get(service.id) ?? [], result, ctx),
-        descriptionText: result?.descriptionText ?? null,
-        conclusionText: result?.conclusionText ?? null,
-        images: result ? images.filter((img) => img.resultId === result.id && img.contentType !== DOCUMENT_CONTENT_TYPE.dcm).map((img) => ({ id: img.id, fileName: img.fileName, contentType: img.contentType, url: this.signImageUrl(tenantId, img.storageKey, encryptionKey) })) : [],
-        dicomFiles: result ? images.filter((img) => img.resultId === result.id && img.contentType === DOCUMENT_CONTENT_TYPE.dcm).map((img) => ({ id: img.id, fileName: img.fileName, sizeBytes: img.sizeBytes, url: this.signImageUrl(tenantId, img.storageKey, encryptionKey) })) : [],
+        indicators: this.buildIndicatorViews(linksByService.get(service.id) ?? [], result, ctx, hidden),
+        descriptionText: hidden ? maskText(result?.descriptionText) : (result?.descriptionText ?? null),
+        conclusionText: hidden ? maskText(result?.conclusionText) : (result?.conclusionText ?? null),
+        images: files.filter((img) => img.contentType !== DOCUMENT_CONTENT_TYPE.dcm).map((img) => ({ id: img.id, fileName: img.fileName, contentType: img.contentType, url: this.signImageUrl(tenantId, img.storageKey, encryptionKey) })),
+        dicomFiles: files.filter((img) => img.contentType === DOCUMENT_CONTENT_TYPE.dcm).map((img) => ({ id: img.id, fileName: img.fileName, sizeBytes: img.sizeBytes, url: this.signImageUrl(tenantId, img.storageKey, encryptionKey) })),
       });
     }
 
@@ -767,7 +787,7 @@ export class ParaclinicalResultService {
       signedAt: signed?.signedAt?.toISOString() ?? null,
       signedByName: signed?.signedBy ? (names.get(signed.signedBy) ?? null) : null,
       amendment: amended
-        ? { reason: amended.amendmentReason ?? '', originalSignedAt: original?.signedAt?.toISOString() ?? null, originalSignedByName: original?.signedBy ? (names.get(original.signedBy) ?? null) : null }
+        ? { reason: (anyHidden ? maskText(amended.amendmentReason) : amended.amendmentReason) ?? '', originalSignedAt: original?.signedAt?.toISOString() ?? null, originalSignedByName: original?.signedBy ? (names.get(original.signedBy) ?? null) : null }
         : null,
     };
   }
@@ -776,13 +796,14 @@ export class ParaclinicalResultService {
    * Danh sách chỉ số của một dịch vụ. Bản NHÁP/chưa có kết quả: theo định nghĩa HIỆN TẠI, khoảng tham chiếu chọn lại theo giới tính × tuổi bệnh nhân.
    * Bản ĐÃ DUYỆT: lấy nguyên các dòng đã lưu (tên/đơn vị/khoảng tham chiếu đã chụp lại) — in lại sau này không đổi dù danh mục bị sửa.
    */
-  private buildIndicatorViews(links: IndicatorLinkFullRow[], result: ResultWithValues | null, ctx: LabPatientContext & { gender: Gender | null }): ParaclinicalResultValueView[] {
+  private buildIndicatorViews(links: IndicatorLinkFullRow[], result: ResultWithValues | null, ctx: LabPatientContext & { gender: Gender | null }, hideRestricted = false): ParaclinicalResultValueView[] {
+    const mask = (view: ParaclinicalResultValueView): ParaclinicalResultValueView => ({ ...view, unit: null, reference: null, referenceText: '', valueText: maskText(view.valueText), note: null, interpretationText: null, flag: null });
     const signed = result?.signedAt != null;
     if (signed && result) {
       return result.values.map((v) => {
         const reference = (v.referenceSnapshot as ParaclinicalReference | null) ?? null;
         const row = reference ? toReferenceRow(reference) : null;
-        return {
+        const view: ParaclinicalResultValueView = {
           indicatorId: v.labIndicatorId,
           code: v.indicatorCode,
           name: v.indicatorName,
@@ -798,6 +819,7 @@ export class ParaclinicalResultService {
           interpretationText: v.interpretationText,
           flag: !blank(v.valueText) ? evaluateLabValue(v.valueType, v.valueText as string, row) : null,
         };
+        return hideRestricted && isRestrictedValue(v) ? mask(view) : view;
       });
     }
 
@@ -807,7 +829,7 @@ export class ParaclinicalResultService {
       const row = selectLabReference(indicator.references.map(toReferenceRow), ctx);
       const current = stored.get(indicator.id);
       const valueText = current?.valueText ?? null;
-      return {
+      const view: ParaclinicalResultValueView = {
         indicatorId: indicator.id,
         code: indicator.code,
         name: indicator.name,
@@ -823,6 +845,7 @@ export class ParaclinicalResultService {
         interpretationText: link.interpretationText,
         flag: !blank(valueText) ? evaluateLabValue(indicator.valueType, valueText as string, row) : null,
       };
+      return hideRestricted && isRestrictedValue(link) ? mask(view) : view;
     });
   }
 

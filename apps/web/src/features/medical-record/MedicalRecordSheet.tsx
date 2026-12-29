@@ -7,6 +7,7 @@ import { useHasPermission } from '../auth/usePermission';
 import { PrescriptionItemsTable } from '../encounter/PrescriptionPanel';
 import { ParaclinicalResultViewDialog } from '../paraclinical-result/ParaclinicalResultViewDialog';
 import type { ParaclinicalGroup } from '../paraclinical-result/paraclinical-group';
+import { AntenatalRows } from '../antenatal/AntenatalExamBlock';
 import { GynecologicalExamContentView } from '../gynecological-exam/GynecologicalExamBlock';
 import { ObgynHistoryContent } from '../obgyn-history/ObgynHistoryCard';
 import type { ChildHistory } from './child-history';
@@ -331,11 +332,23 @@ export function MedicalRecordSheet({
           </div>
           <div>
             <SubLabel>2. Các bộ phận</SubLabel>
-            {(view.regionalExam !== '' || obgyn.exam === null) && <Prose text={view.regionalExam} />}
+            {(view.regionalExam !== '' || (obgyn.exam === null && obgyn.antenatal === null)) && <Prose text={view.regionalExam} />}
             {obgyn.exam && (
               <div className="mt-2">
                 <SubLabel>Khám phụ khoa</SubLabel>
                 <GynecologicalExamContentView content={obgyn.exam} />
+              </div>
+            )}
+            {obgyn.antenatal?.pregnancy && (
+              <div className="mt-2">
+                <SubLabel>Khám thai</SubLabel>
+                <AntenatalRows
+                  exam={obgyn.antenatal.item}
+                  vitals={obgyn.antenatal.vitals}
+                  gestationalDays={obgyn.antenatal.pregnancy.gestationalDays}
+                  pregnancy={obgyn.antenatal.pregnancy}
+                  heightMm={obgyn.antenatal.heightMm}
+                />
               </div>
             )}
           </div>

@@ -189,7 +189,7 @@ const LOOKUP_ORDER_INCLUDE = (itemWhere: Prisma.ClinicalOrderItemWhereInput) =>
             signedBy: true,
             supersedesId: true,
             conclusionText: true,
-            values: { where: { deletedAt: null }, select: { valueType: true, valueText: true, referenceSnapshot: true } },
+            values: { where: { deletedAt: null }, select: { valueType: true, valueText: true, referenceSnapshot: true, indicator: { select: { antenatalUse: true } } } },
           },
         },
       },

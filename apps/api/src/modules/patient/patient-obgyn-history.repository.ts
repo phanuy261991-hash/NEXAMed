@@ -20,6 +20,11 @@ export class PatientObgynHistoryRepository {
     });
   }
 
+  async findByPatients(tx: Prisma.TransactionClient, tenantId: string, patientIds: string[]): Promise<Map<string, ObgynHistoryRow>> {
+    const rows = await tx.patientObgynHistory.findMany({ where: { tenantId, patientId: { in: patientIds }, deletedAt: null }, include: { pregnancies: { where: { deletedAt: null }, orderBy: [{ year: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] } } });
+    return new Map(rows.map((r) => [r.patientId, r]));
+  }
+
   create(tx: Prisma.TransactionClient, tenantId: string, patientId: string, actorId: string, data: ObgynHistoryData): Promise<{ id: string }> {
     return tx.patientObgynHistory.create({ data: { tenantId, patientId, ...data, createdBy: actorId, updatedBy: actorId }, select: { id: true } });
   }
@@ -76,9 +81,18 @@ export class PatientObgynHistoryRepository {
    * trừ lượt huỷ và không đến).
    */
   async hasStandingRestrictedAccess(tx: Prisma.TransactionClient, tenantId: string, userId: string, patientId: string): Promise<boolean> {
+    return (await this.findStandingRestrictedAccess(tx, tenantId, userId, [patientId])).has(patientId);
+  }
+
+  /** Như trên cho nhiều người bệnh: trả về những người xem được. */
+  async findStandingRestrictedAccess(tx: Prisma.TransactionClient, tenantId: string, userId: string, patientIds: string[]): Promise<Set<string>> {
     const scopes = await findScopesForUserPermission(tx, tenantId, userId, 'restricted_info', 'read');
-    if (scopes.some((s) => s !== 'none')) return true;
-    const treated = await tx.encounter.findFirst({ where: { tenantId, patientId, doctorId: userId, status: { notIn: ['CANCELLED', 'NO_SHOW'] }, deletedAt: null }, select: { id: true } });
-    return treated !== null;
+    if (scopes.some((s) => s !== 'none')) return new Set(patientIds);
+    const treated = await tx.encounter.findMany({
+      where: { tenantId, patientId: { in: patientIds }, doctorId: userId, status: { notIn: ['CANCELLED', 'NO_SHOW'] }, deletedAt: null },
+      select: { patientId: true },
+      distinct: ['patientId'],
+    });
+    return new Set(treated.map((e) => e.patientId));
   }
 }

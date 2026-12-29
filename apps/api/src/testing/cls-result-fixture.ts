@@ -22,12 +22,18 @@ export interface SeedClsResultOptions {
   images: SeedClsImage[];
   /** Mặc định `true`: ký kết quả. `false` để lại bản nháp (chưa duyệt). */
   signed?: boolean;
+  /** Bác sĩ của lượt khám. */
+  doctorId?: string;
+  conclusionText?: string;
+  /** Chỉ số xét nghiệm: gắn vào dịch vụ và ghi giá trị. `normal` = giá trị bình thường (chữ). */
+  indicators?: { id: string; code: string; name: string; text: string; normal?: string }[];
 }
 
 export interface SeededClsResult {
   encounterId: string;
   orderItemId: string;
   resultId: string;
+  technicalServiceId: string;
   imageIds: string[];
 }
 
@@ -49,6 +55,7 @@ export async function seedClsResult(prisma: PrismaClient, opts: SeedClsResultOpt
       tenantId: opts.tenantId,
       branchId: opts.branchId,
       patientId: opts.patientId,
+      doctorId: opts.doctorId,
       departmentId: department.id,
       encounterNo: `DOC-${suffix}`,
       status: 'COMPLETED',
@@ -78,8 +85,16 @@ export async function seedClsResult(prisma: PrismaClient, opts: SeedClsResultOpt
     },
   });
   const result = await prisma.paraclinicalResult.create({
-    data: { tenantId: opts.tenantId, clinicalOrderItemId: item.id, resultedAt: new Date(), createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR },
+    data: { tenantId: opts.tenantId, clinicalOrderItemId: item.id, resultedAt: new Date(), conclusionText: opts.conclusionText, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR },
   });
+  for (const [sortOrder, i] of (opts.indicators ?? []).entries()) {
+    const by = { createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR };
+    await prisma.technicalServiceIndicator.create({ data: { tenantId: opts.tenantId, technicalServiceId: service.id, indicatorId: i.id, sortOrder, ...by } });
+    const referenceSnapshot = { sex: 'ANY', ageFromYears: 0, ageToYears: null, lowValue: null, highValue: null, lowInclusive: true, highInclusive: true, normalText: i.normal ?? null, displayText: null };
+    await prisma.paraclinicalResultValue.create({
+      data: { tenantId: opts.tenantId, resultId: result.id, labIndicatorId: i.id, indicatorCode: i.code, indicatorName: i.name, valueType: 'TEXT', valueText: i.text, referenceSnapshot, sortOrder, ...by },
+    });
+  }
   const imageIds: string[] = [];
   for (const [index, image] of opts.images.entries()) {
     const created = await prisma.paraclinicalResultImage.create({
@@ -100,5 +115,5 @@ export async function seedClsResult(prisma: PrismaClient, opts: SeedClsResultOpt
   if (opts.signed !== false) {
     await prisma.paraclinicalResult.update({ where: { id: result.id }, data: { signedAt: new Date(), signedBy: SYSTEM_TEST_ACTOR } });
   }
-  return { encounterId: encounter.id, orderItemId: item.id, resultId: result.id, imageIds };
+  return { encounterId: encounter.id, orderItemId: item.id, resultId: result.id, technicalServiceId: service.id, imageIds };
 }

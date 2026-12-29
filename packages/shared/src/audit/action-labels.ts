@@ -164,6 +164,12 @@ const ACTION_LABELS: Record<string, string> = {
   'patient_obgyn_history.updated': 'Sửa tiền sử sản phụ khoa',
   'gynecological_exam.saved': 'Ghi phiếu khám phụ khoa',
   'gynecological_exam.amended': 'Đính chính phiếu khám phụ khoa',
+  'antenatal_exam.saved': 'Ghi phiếu khám thai',
+  'antenatal_exam.amended': 'Đính chính phiếu khám thai',
+  'antenatal_schedule.updated': 'Sửa danh mục mốc khám thai',
+  'care_episode.milestone_marked': 'Đánh dấu mốc khám thai',
+  'care_episode.contacted': 'Ghi cuộc gọi cho thai phụ',
+  'antenatal_register.exported': 'Xuất Excel Sổ khám thai',
   // Thuốc bệnh nhân đang dùng ngoài phòng khám (#338)
   'patient_external_medication.created': 'Thêm thuốc bệnh nhân đang dùng ngoài phòng khám',
   'patient_external_medication.stopped': 'Ngừng thuốc bệnh nhân đang dùng ngoài phòng khám',

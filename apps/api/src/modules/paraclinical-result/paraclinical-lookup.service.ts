@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { countAbnormalLabValues, resolveRecentDateRange, stripVietnameseDiacritics, summarizeLookupResult } from '@nexamed/core';
 import { calculateAgeYears, formatPatientAge, type ListParaclinicalLookupQuery, type ListParaclinicalLookupResponse, type ParaclinicalLookupRow, type ParaclinicalReference } from '@nexamed/shared';
+import { findAllPermissionsForUser } from '../../infrastructure/persistence/permission-lookup.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { ClinicalOrderRepository, type LookupOrderRow } from '../clinical-order/clinical-order.repository';
 import { UserAccountRepository } from '../iam/user-account.repository';
 import { toGender } from './paraclinical-item.helpers';
 import { toReferenceRow, type ResultAccessScope } from './paraclinical-result.service';
+import { isRestrictedValue } from './restricted-result';
 
 /** Số lần lấy thêm tối đa khi bộ lọc "chỉ chỉ số bất thường" loại bớt dòng — chặn vòng lặp dài trên dữ liệu rất lớn. */
 const MAX_BATCHES = 8;
@@ -46,6 +48,10 @@ export class ParaclinicalLookupService {
         departmentId = own;
       }
 
+      // Người chỉ có quyền Xem (lễ tân) không được biết HIV, giang mai bất thường (#362).
+      const permissions = await findAllPermissionsForUser(tx, tenantId, actorId);
+      const hideRestricted = !(`${scope.permissionModule}.enter` in permissions) && !(`${scope.permissionModule}.approve` in permissions);
+
       const rows: ParaclinicalLookupRow[] = [];
       let cursor = query.cursor;
       let nextCursor: string | null = null;
@@ -62,7 +68,7 @@ export class ParaclinicalLookupService {
         });
         const hasMore = orders.length > query.limit;
         const page = hasMore ? orders.slice(0, query.limit) : orders;
-        rows.push(...(await this.toRows(tx, tenantId, page, isLab, query.abnormalOnly)));
+        rows.push(...(await this.toRows(tx, tenantId, page, isLab, query.abnormalOnly, hideRestricted)));
         nextCursor = hasMore ? page[page.length - 1]!.id : null;
         if (!hasMore) break;
         cursor = nextCursor ?? undefined;
@@ -71,7 +77,7 @@ export class ParaclinicalLookupService {
     });
   }
 
-  private async toRows(tx: Parameters<Parameters<UnitOfWorkService['runInTenantScope']>[1]>[0], tenantId: string, orders: LookupOrderRow[], isLab: boolean, abnormalOnly: boolean): Promise<ParaclinicalLookupRow[]> {
+  private async toRows(tx: Parameters<Parameters<UnitOfWorkService['runInTenantScope']>[1]>[0], tenantId: string, orders: LookupOrderRow[], isLab: boolean, abnormalOnly: boolean, hideRestricted: boolean): Promise<ParaclinicalLookupRow[]> {
     const signerIds = new Set<string>();
     for (const o of orders) for (const i of o.items) for (const r of i.results) if (r.signedBy) signerIds.add(r.signedBy);
     const names = new Map((await this.userRepository.findFullNamesByIds(tx, tenantId, [...signerIds])).map((u) => [u.id, u.fullName]));
@@ -91,7 +97,7 @@ export class ParaclinicalLookupService {
         const latest = results.reduce((best, r) => (r.signedAt! > best.signedAt! ? r : best));
         const { abnormalCount, evaluatedCount } = countAbnormalLabValues(
           results.flatMap((r) =>
-            r.values.map((v) => {
+            r.values.filter((v) => !hideRestricted || !isRestrictedValue(v)).map((v) => {
               const reference = (v.referenceSnapshot as ParaclinicalReference | null) ?? null;
               return { valueType: v.valueType, valueText: v.valueText, reference: reference ? toReferenceRow(reference) : null };
             }),

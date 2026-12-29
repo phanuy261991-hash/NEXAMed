@@ -12,6 +12,9 @@ export interface CreateVitalSignData {
   weightGram: number | null;
   heightMm: number | null;
   headCircumferenceMm: number | null;
+  urineProtein: string | null;
+  fundalHeightMm: number | null;
+  abdominalGirthMm: number | null;
   measuredAt: Date;
 }
 
@@ -36,6 +39,9 @@ export class VitalSignRepository {
         weightGram: data.weightGram,
         heightMm: data.heightMm,
         headCircumferenceMm: data.headCircumferenceMm,
+        urineProtein: data.urineProtein,
+        fundalHeightMm: data.fundalHeightMm,
+        abdominalGirthMm: data.abdominalGirthMm,
         measuredAt: data.measuredAt,
         createdBy: actorId,
         updatedBy: actorId,

@@ -2,6 +2,17 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 29/12/2026 — Gói Sản phụ khoa S3
+
+- **Phiếu khám thai** ở màn khám: điều dưỡng ghi trước ở Sinh hiệu, bác sĩ ghi phần còn lại, chỉ số bất thường hiện đỏ, xem diễn biến và biểu đồ tăng cân, bề cao tử cung (#362).
+- **Mốc khám thai**: tự nhận khi có kết quả, đánh dấu "Làm nơi khác" hoặc "Người bệnh từ chối", nút Thêm chỉ định, gợi ý ngày hẹn. Sửa mốc ở Danh mục Chuyên môn.
+- **Trang "Theo dõi thai kỳ"**: lỡ hẹn, sắp tới mốc, sắp sinh, ghi cuộc gọi.
+- **Sổ khám thai** 29 cột theo mẫu A3/CSYT, in A3 ngang và xuất Excel.
+- **Giấy in**: phiếu khám thai kèm dấu hiệu nguy hiểm theo quý, tóm tắt thai kỳ, phiếu đếm cử động thai.
+- **Che kết quả HIV, giang mai** ở tab Kết quả CLS, phiếu in, tệp kết quả và sổ. Phòng khám cần khai chỉ số ở ô "Dùng cho sổ khám thai" thì mới che.
+- Nâng cấp cần `pnpm db:deploy` và `pnpm db:seed` (năm quyền mới).
+- Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/antenatal-check.cjs`, `antenatal-register-check.cjs`.
+
 ## 28/12/2026 (phần 5) — Gói Sản phụ khoa S2
 
 - **Hồ sơ thai kỳ** có ngày dự sinh, tuổi thai, số thai, mức nguy cơ, kết quả thai kỳ. Siêu âm lệch nhiều so với kinh cuối thì phần mềm gợi ý đổi ngày dự sinh (#361).

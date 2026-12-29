@@ -5033,6 +5033,10 @@ export interface paths {
                         heightMm?: number;
                         headCircumferenceMm?: number;
                         /** @enum {string} */
+                        urineProtein?: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4";
+                        fundalHeightMm?: number;
+                        abdominalGirthMm?: number;
+                        /** @enum {string} */
                         specialty?: "general" | "pediatric" | "obstetric";
                         receptionTypeCode: string;
                         examFormCode: string;
@@ -5199,6 +5203,10 @@ export interface paths {
                         weightGram?: number;
                         heightMm?: number;
                         headCircumferenceMm?: number;
+                        /** @enum {string} */
+                        urineProtein?: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4";
+                        fundalHeightMm?: number;
+                        abdominalGirthMm?: number;
                         /** @enum {string} */
                         specialty?: "general" | "pediatric" | "obstetric";
                         receptionTypeCode: string;
@@ -5484,6 +5492,11 @@ export interface paths {
                         weightGram?: number;
                         heightMm?: number;
                         headCircumferenceMm?: number;
+                        /** @enum {string} */
+                        urineProtein?: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4";
+                        fundalHeightMm?: number;
+                        abdominalGirthMm?: number;
+                        prePregnancyWeightGram?: number;
                     };
                 };
             };
@@ -5509,6 +5522,10 @@ export interface paths {
                                 weightGram: number | null;
                                 heightMm: number | null;
                                 headCircumferenceMm: number | null;
+                                /** @enum {string|null} */
+                                urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                fundalHeightMm: number | null;
+                                abdominalGirthMm: number | null;
                                 measuredAt: string;
                                 warnings: {
                                     field: string;
@@ -6732,6 +6749,10 @@ export interface paths {
                                     weightGram: number | null;
                                     heightMm: number | null;
                                     headCircumferenceMm: number | null;
+                                    /** @enum {string|null} */
+                                    urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                    fundalHeightMm: number | null;
+                                    abdominalGirthMm: number | null;
                                     measuredAt: string;
                                     warnings: {
                                         field: string;
@@ -35857,6 +35878,1841 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/{id}/antenatal-exam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Phiếu khám thai của lượt khám (#362) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                item: {
+                                    /** @enum {string|null} */
+                                    edema: "NONE" | "LEGS" | "GENERAL" | null;
+                                    /** @enum {string|null} */
+                                    anemia: "NONE" | "MILD" | "MARKED" | null;
+                                    /** @enum {string|null} */
+                                    urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                    hemoglobinGPerL: number | null;
+                                    /** @enum {string|null} */
+                                    pelvis: "NOT_EXAMINED" | "NORMAL" | "NARROW" | null;
+                                    fundalHeightMm: number | null;
+                                    abdominalGirthMm: number | null;
+                                    fetuses: {
+                                        name: string | null;
+                                        heartRate: number | null;
+                                        /** @enum {string|null} */
+                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                        /** @enum {string|null} */
+                                        movement: "NOT_YET" | "NORMAL" | "REDUCED" | "ABSENT" | null;
+                                    }[];
+                                    counseling: ("DANGER_SIGNS" | "NUTRITION" | "BIRTH_PLACE")[];
+                                    counselingNote: string;
+                                    conclusion: string;
+                                    /** @enum {string|null} */
+                                    birthPrognosis: "NOT_ASSESSED" | "NORMAL" | "RISK" | null;
+                                    nextVisitNote: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    signedAt: string | null;
+                                    amendmentReason: string | null;
+                                    version: number;
+                                } | null;
+                                applicable: boolean;
+                                pregnancy: {
+                                    /** Format: uuid */
+                                    careEpisodeId: string;
+                                    gestationalDays: number | null;
+                                    fetusCount: number;
+                                    fetusNames: string[];
+                                    prePregnancyWeightGram: number | null;
+                                } | null;
+                                vitals: {
+                                    weightGram: number | null;
+                                    heightMm: number | null;
+                                    bpSystolic: number | null;
+                                    bpDiastolic: number | null;
+                                    pulse: number | null;
+                                    /** @enum {string|null} */
+                                    urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                    fundalHeightMm: number | null;
+                                    abdominalGirthMm: number | null;
+                                    measuredAt: string;
+                                    byName: string | null;
+                                } | null;
+                                heightMm: number | null;
+                                previous: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    visitOn: string;
+                                    gestationalDays: number | null;
+                                    doctorName: string | null;
+                                    vitals: {
+                                        weightGram: number | null;
+                                        heightMm: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        pulse: number | null;
+                                        /** @enum {string|null} */
+                                        urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                        fundalHeightMm: number | null;
+                                        abdominalGirthMm: number | null;
+                                        measuredAt: string;
+                                        byName: string | null;
+                                    } | null;
+                                    exam: {
+                                        /** @enum {string|null} */
+                                        edema: "NONE" | "LEGS" | "GENERAL" | null;
+                                        /** @enum {string|null} */
+                                        anemia: "NONE" | "MILD" | "MARKED" | null;
+                                        /** @enum {string|null} */
+                                        urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                        hemoglobinGPerL: number | null;
+                                        /** @enum {string|null} */
+                                        pelvis: "NOT_EXAMINED" | "NORMAL" | "NARROW" | null;
+                                        fundalHeightMm: number | null;
+                                        abdominalGirthMm: number | null;
+                                        fetuses: {
+                                            name: string | null;
+                                            heartRate: number | null;
+                                            /** @enum {string|null} */
+                                            presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                            /** @enum {string|null} */
+                                            movement: "NOT_YET" | "NORMAL" | "REDUCED" | "ABSENT" | null;
+                                        }[];
+                                        counseling: ("DANGER_SIGNS" | "NUTRITION" | "BIRTH_PLACE")[];
+                                        counselingNote: string;
+                                        conclusion: string;
+                                        /** @enum {string|null} */
+                                        birthPrognosis: "NOT_ASSESSED" | "NORMAL" | "RISK" | null;
+                                        nextVisitNote: string;
+                                    } | null;
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền antenatal_exam.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** Ghi phiếu khám thai lúc đang khám (#362) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        edema: "NONE" | "LEGS" | "GENERAL" | null;
+                        /** @enum {string|null} */
+                        anemia: "NONE" | "MILD" | "MARKED" | null;
+                        /** @enum {string|null} */
+                        urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                        hemoglobinGPerL: number | null;
+                        /** @enum {string|null} */
+                        pelvis: "NOT_EXAMINED" | "NORMAL" | "NARROW" | null;
+                        fundalHeightMm: number | null;
+                        abdominalGirthMm: number | null;
+                        fetuses: {
+                            name: string | null;
+                            heartRate: number | null;
+                            /** @enum {string|null} */
+                            presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                            /** @enum {string|null} */
+                            movement: "NOT_YET" | "NORMAL" | "REDUCED" | "ABSENT" | null;
+                        }[];
+                        counseling: ("DANGER_SIGNS" | "NUTRITION" | "BIRTH_PLACE")[];
+                        counselingNote: string;
+                        conclusion: string;
+                        /** @enum {string|null} */
+                        birthPrognosis: "NOT_ASSESSED" | "NORMAL" | "RISK" | null;
+                        nextVisitNote: string;
+                        prePregnancyWeightGram?: number | null;
+                        version?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Lưu thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                item: {
+                                    /** @enum {string|null} */
+                                    edema: "NONE" | "LEGS" | "GENERAL" | null;
+                                    /** @enum {string|null} */
+                                    anemia: "NONE" | "MILD" | "MARKED" | null;
+                                    /** @enum {string|null} */
+                                    urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                    hemoglobinGPerL: number | null;
+                                    /** @enum {string|null} */
+                                    pelvis: "NOT_EXAMINED" | "NORMAL" | "NARROW" | null;
+                                    fundalHeightMm: number | null;
+                                    abdominalGirthMm: number | null;
+                                    fetuses: {
+                                        name: string | null;
+                                        heartRate: number | null;
+                                        /** @enum {string|null} */
+                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                        /** @enum {string|null} */
+                                        movement: "NOT_YET" | "NORMAL" | "REDUCED" | "ABSENT" | null;
+                                    }[];
+                                    counseling: ("DANGER_SIGNS" | "NUTRITION" | "BIRTH_PLACE")[];
+                                    counselingNote: string;
+                                    conclusion: string;
+                                    /** @enum {string|null} */
+                                    birthPrognosis: "NOT_ASSESSED" | "NORMAL" | "RISK" | null;
+                                    nextVisitNote: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    signedAt: string | null;
+                                    amendmentReason: string | null;
+                                    version: number;
+                                } | null;
+                                applicable: boolean;
+                                pregnancy: {
+                                    /** Format: uuid */
+                                    careEpisodeId: string;
+                                    gestationalDays: number | null;
+                                    fetusCount: number;
+                                    fetusNames: string[];
+                                    prePregnancyWeightGram: number | null;
+                                } | null;
+                                vitals: {
+                                    weightGram: number | null;
+                                    heightMm: number | null;
+                                    bpSystolic: number | null;
+                                    bpDiastolic: number | null;
+                                    pulse: number | null;
+                                    /** @enum {string|null} */
+                                    urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                    fundalHeightMm: number | null;
+                                    abdominalGirthMm: number | null;
+                                    measuredAt: string;
+                                    byName: string | null;
+                                } | null;
+                                heightMm: number | null;
+                                previous: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    visitOn: string;
+                                    gestationalDays: number | null;
+                                    doctorName: string | null;
+                                    vitals: {
+                                        weightGram: number | null;
+                                        heightMm: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        pulse: number | null;
+                                        /** @enum {string|null} */
+                                        urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                        fundalHeightMm: number | null;
+                                        abdominalGirthMm: number | null;
+                                        measuredAt: string;
+                                        byName: string | null;
+                                    } | null;
+                                    exam: {
+                                        /** @enum {string|null} */
+                                        edema: "NONE" | "LEGS" | "GENERAL" | null;
+                                        /** @enum {string|null} */
+                                        anemia: "NONE" | "MILD" | "MARKED" | null;
+                                        /** @enum {string|null} */
+                                        urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                        hemoglobinGPerL: number | null;
+                                        /** @enum {string|null} */
+                                        pelvis: "NOT_EXAMINED" | "NORMAL" | "NARROW" | null;
+                                        fundalHeightMm: number | null;
+                                        abdominalGirthMm: number | null;
+                                        fetuses: {
+                                            name: string | null;
+                                            heartRate: number | null;
+                                            /** @enum {string|null} */
+                                            presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                            /** @enum {string|null} */
+                                            movement: "NOT_YET" | "NORMAL" | "REDUCED" | "ABSENT" | null;
+                                        }[];
+                                        counseling: ("DANGER_SIGNS" | "NUTRITION" | "BIRTH_PLACE")[];
+                                        counselingNote: string;
+                                        conclusion: string;
+                                        /** @enum {string|null} */
+                                        birthPrognosis: "NOT_ASSESSED" | "NORMAL" | "RISK" | null;
+                                        nextVisitNote: string;
+                                    } | null;
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền antenatal_exam.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Lượt khám không dùng phiếu này (ANTENATAL_EXAM_NOT_APPLICABLE), chưa bắt đầu khám, đã ký, hoặc đã được người khác cập nhật */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/{id}/antenatal-exam/amend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đính chính phiếu khám thai sau khi hoàn tất khám (#362) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        edema: "NONE" | "LEGS" | "GENERAL" | null;
+                        /** @enum {string|null} */
+                        anemia: "NONE" | "MILD" | "MARKED" | null;
+                        /** @enum {string|null} */
+                        urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                        hemoglobinGPerL: number | null;
+                        /** @enum {string|null} */
+                        pelvis: "NOT_EXAMINED" | "NORMAL" | "NARROW" | null;
+                        fundalHeightMm: number | null;
+                        abdominalGirthMm: number | null;
+                        fetuses: {
+                            name: string | null;
+                            heartRate: number | null;
+                            /** @enum {string|null} */
+                            presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                            /** @enum {string|null} */
+                            movement: "NOT_YET" | "NORMAL" | "REDUCED" | "ABSENT" | null;
+                        }[];
+                        counseling: ("DANGER_SIGNS" | "NUTRITION" | "BIRTH_PLACE")[];
+                        counselingNote: string;
+                        conclusion: string;
+                        /** @enum {string|null} */
+                        birthPrognosis: "NOT_ASSESSED" | "NORMAL" | "RISK" | null;
+                        nextVisitNote: string;
+                        prePregnancyWeightGram?: number | null;
+                        version?: number;
+                        amendmentReason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Lưu thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                item: {
+                                    /** @enum {string|null} */
+                                    edema: "NONE" | "LEGS" | "GENERAL" | null;
+                                    /** @enum {string|null} */
+                                    anemia: "NONE" | "MILD" | "MARKED" | null;
+                                    /** @enum {string|null} */
+                                    urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                    hemoglobinGPerL: number | null;
+                                    /** @enum {string|null} */
+                                    pelvis: "NOT_EXAMINED" | "NORMAL" | "NARROW" | null;
+                                    fundalHeightMm: number | null;
+                                    abdominalGirthMm: number | null;
+                                    fetuses: {
+                                        name: string | null;
+                                        heartRate: number | null;
+                                        /** @enum {string|null} */
+                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                        /** @enum {string|null} */
+                                        movement: "NOT_YET" | "NORMAL" | "REDUCED" | "ABSENT" | null;
+                                    }[];
+                                    counseling: ("DANGER_SIGNS" | "NUTRITION" | "BIRTH_PLACE")[];
+                                    counselingNote: string;
+                                    conclusion: string;
+                                    /** @enum {string|null} */
+                                    birthPrognosis: "NOT_ASSESSED" | "NORMAL" | "RISK" | null;
+                                    nextVisitNote: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    signedAt: string | null;
+                                    amendmentReason: string | null;
+                                    version: number;
+                                } | null;
+                                applicable: boolean;
+                                pregnancy: {
+                                    /** Format: uuid */
+                                    careEpisodeId: string;
+                                    gestationalDays: number | null;
+                                    fetusCount: number;
+                                    fetusNames: string[];
+                                    prePregnancyWeightGram: number | null;
+                                } | null;
+                                vitals: {
+                                    weightGram: number | null;
+                                    heightMm: number | null;
+                                    bpSystolic: number | null;
+                                    bpDiastolic: number | null;
+                                    pulse: number | null;
+                                    /** @enum {string|null} */
+                                    urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                    fundalHeightMm: number | null;
+                                    abdominalGirthMm: number | null;
+                                    measuredAt: string;
+                                    byName: string | null;
+                                } | null;
+                                heightMm: number | null;
+                                previous: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    visitOn: string;
+                                    gestationalDays: number | null;
+                                    doctorName: string | null;
+                                    vitals: {
+                                        weightGram: number | null;
+                                        heightMm: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        pulse: number | null;
+                                        /** @enum {string|null} */
+                                        urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                        fundalHeightMm: number | null;
+                                        abdominalGirthMm: number | null;
+                                        measuredAt: string;
+                                        byName: string | null;
+                                    } | null;
+                                    exam: {
+                                        /** @enum {string|null} */
+                                        edema: "NONE" | "LEGS" | "GENERAL" | null;
+                                        /** @enum {string|null} */
+                                        anemia: "NONE" | "MILD" | "MARKED" | null;
+                                        /** @enum {string|null} */
+                                        urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                        hemoglobinGPerL: number | null;
+                                        /** @enum {string|null} */
+                                        pelvis: "NOT_EXAMINED" | "NORMAL" | "NARROW" | null;
+                                        fundalHeightMm: number | null;
+                                        abdominalGirthMm: number | null;
+                                        fetuses: {
+                                            name: string | null;
+                                            heartRate: number | null;
+                                            /** @enum {string|null} */
+                                            presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                            /** @enum {string|null} */
+                                            movement: "NOT_YET" | "NORMAL" | "REDUCED" | "ABSENT" | null;
+                                        }[];
+                                        counseling: ("DANGER_SIGNS" | "NUTRITION" | "BIRTH_PLACE")[];
+                                        counselingNote: string;
+                                        conclusion: string;
+                                        /** @enum {string|null} */
+                                        birthPrognosis: "NOT_ASSESSED" | "NORMAL" | "RISK" | null;
+                                        nextVisitNote: string;
+                                    } | null;
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền antenatal_exam.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Lượt khám không dùng phiếu này (ANTENATAL_EXAM_NOT_APPLICABLE) hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/care-episodes/{id}/antenatal-visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Diễn biến thai kỳ: các lần khám thai của một hồ sơ (#362) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    visitOn: string;
+                                    gestationalDays: number | null;
+                                    doctorName: string | null;
+                                    vitals: {
+                                        weightGram: number | null;
+                                        heightMm: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        pulse: number | null;
+                                        /** @enum {string|null} */
+                                        urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                        fundalHeightMm: number | null;
+                                        abdominalGirthMm: number | null;
+                                        measuredAt: string;
+                                        byName: string | null;
+                                    } | null;
+                                    exam: {
+                                        /** @enum {string|null} */
+                                        edema: "NONE" | "LEGS" | "GENERAL" | null;
+                                        /** @enum {string|null} */
+                                        anemia: "NONE" | "MILD" | "MARKED" | null;
+                                        /** @enum {string|null} */
+                                        urineProtein: "NEGATIVE" | "TRACE" | "PLUS_1" | "PLUS_2" | "PLUS_3" | "PLUS_4" | null;
+                                        hemoglobinGPerL: number | null;
+                                        /** @enum {string|null} */
+                                        pelvis: "NOT_EXAMINED" | "NORMAL" | "NARROW" | null;
+                                        fundalHeightMm: number | null;
+                                        abdominalGirthMm: number | null;
+                                        fetuses: {
+                                            name: string | null;
+                                            heartRate: number | null;
+                                            /** @enum {string|null} */
+                                            presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                            /** @enum {string|null} */
+                                            movement: "NOT_YET" | "NORMAL" | "REDUCED" | "ABSENT" | null;
+                                        }[];
+                                        counseling: ("DANGER_SIGNS" | "NUTRITION" | "BIRTH_PLACE")[];
+                                        counselingNote: string;
+                                        conclusion: string;
+                                        /** @enum {string|null} */
+                                        birthPrognosis: "NOT_ASSESSED" | "NORMAL" | "RISK" | null;
+                                        nextVisitNote: string;
+                                    } | null;
+                                }[];
+                                fetusCount: number;
+                                prePregnancyWeightGram: number | null;
+                                heightMm: number | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền antenatal_exam.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy hồ sơ thai kỳ (không tồn tại hoặc thuộc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/antenatal-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh mục mốc khám thai, lịch khám, dấu hiệu nguy hiểm (#362) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                schedule: {
+                                    milestones: {
+                                        key: string;
+                                        name: string;
+                                        fromDay: number;
+                                        toDay: number;
+                                        services: {
+                                            /** Format: uuid */
+                                            technicalServiceId: string;
+                                            fromDay: number;
+                                            toDay: number;
+                                        }[];
+                                        isActive: boolean;
+                                    }[];
+                                    visits: {
+                                        fromDay: number;
+                                        toDay: number;
+                                        content: string;
+                                    }[];
+                                    dangerSigns: [
+                                        string,
+                                        string,
+                                        string
+                                    ];
+                                };
+                                services: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    isActive: boolean;
+                                }[];
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền antenatal_exam.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** Sửa danh mục mốc khám thai (#362) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        schedule: {
+                            milestones: {
+                                key: string;
+                                name: string;
+                                fromDay: number;
+                                toDay: number;
+                                services: {
+                                    /** Format: uuid */
+                                    technicalServiceId: string;
+                                    fromDay: number;
+                                    toDay: number;
+                                }[];
+                                isActive: boolean;
+                            }[];
+                            visits: {
+                                fromDay: number;
+                                toDay: number;
+                                content: string;
+                            }[];
+                            dangerSigns: [
+                                string,
+                                string,
+                                string
+                            ];
+                        };
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Lưu thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                schedule: {
+                                    milestones: {
+                                        key: string;
+                                        name: string;
+                                        fromDay: number;
+                                        toDay: number;
+                                        services: {
+                                            /** Format: uuid */
+                                            technicalServiceId: string;
+                                            fromDay: number;
+                                            toDay: number;
+                                        }[];
+                                        isActive: boolean;
+                                    }[];
+                                    visits: {
+                                        fromDay: number;
+                                        toDay: number;
+                                        content: string;
+                                    }[];
+                                    dangerSigns: [
+                                        string,
+                                        string,
+                                        string
+                                    ];
+                                };
+                                services: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    isActive: boolean;
+                                }[];
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền reference_catalog.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/care-episodes/{id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mốc khám và sàng lọc của một thai kỳ (#362) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                gestationalDays: number | null;
+                                items: {
+                                    key: string;
+                                    name: string;
+                                    fromDay: number;
+                                    toDay: number;
+                                    fromOn: string | null;
+                                    toOn: string | null;
+                                    /** @enum {string|null} */
+                                    status: "DONE" | "ELSEWHERE" | "DECLINED" | "DUE" | "PASSED" | "UPCOMING" | null;
+                                    doneOn: string | null;
+                                    resultText: string | null;
+                                    place: string | null;
+                                    note: string | null;
+                                    services: {
+                                        /** Format: uuid */
+                                        technicalServiceId: string;
+                                        name: string;
+                                        fromDay: number;
+                                        toDay: number;
+                                        isPerformedInHouse: boolean;
+                                    }[];
+                                }[];
+                                nextVisit: {
+                                    on: string;
+                                    fromDay: number;
+                                    toDay: number;
+                                    content: string;
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền antenatal_exam.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy hồ sơ thai kỳ hoặc mốc (không tồn tại hoặc thuộc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/care-episodes/{id}/milestones/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Đánh dấu tay một mốc: làm nơi khác, từ chối, bỏ dấu (#362) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                    id: string;
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        status: "ELSEWHERE" | "DECLINED" | null;
+                        doneOn: string | null;
+                        place: string | null;
+                        note: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Lưu thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                gestationalDays: number | null;
+                                items: {
+                                    key: string;
+                                    name: string;
+                                    fromDay: number;
+                                    toDay: number;
+                                    fromOn: string | null;
+                                    toOn: string | null;
+                                    /** @enum {string|null} */
+                                    status: "DONE" | "ELSEWHERE" | "DECLINED" | "DUE" | "PASSED" | "UPCOMING" | null;
+                                    doneOn: string | null;
+                                    resultText: string | null;
+                                    place: string | null;
+                                    note: string | null;
+                                    services: {
+                                        /** Format: uuid */
+                                        technicalServiceId: string;
+                                        name: string;
+                                        fromDay: number;
+                                        toDay: number;
+                                        isPerformedInHouse: boolean;
+                                    }[];
+                                }[];
+                                nextVisit: {
+                                    on: string;
+                                    fromDay: number;
+                                    toDay: number;
+                                    content: string;
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền antenatal_exam.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy hồ sơ thai kỳ hoặc mốc (không tồn tại hoặc thuộc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pregnancy-follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách theo dõi thai kỳ của chi nhánh: việc cần hẹn, cuộc gọi gần nhất (#362) */
+        get: {
+            parameters: {
+                query?: {
+                    tab?: "call" | "missed" | "milestone" | "due" | "all";
+                    q?: string;
+                    offset?: number | null;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    careEpisodeId: string;
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientCode: string;
+                                    patientName: string;
+                                    phone: string;
+                                    tag: {
+                                        gestationalDays: number | null;
+                                        overdue: boolean;
+                                        fetusCount: number;
+                                        highRisk: boolean;
+                                    };
+                                    tasks: {
+                                        /** @enum {string} */
+                                        kind: "OVERDUE" | "MISSED" | "MILESTONE" | "DUE";
+                                        name: string | null;
+                                        on: string | null;
+                                    }[];
+                                    nextVisitOn: string | null;
+                                    lastContact: {
+                                        contactedOn: string;
+                                        /** @enum {string} */
+                                        result: "REACHED" | "NO_ANSWER" | "CALL_BACK";
+                                        callBackOn: string | null;
+                                        byName: string;
+                                    } | null;
+                                }[];
+                                counts: {
+                                    call: number;
+                                    missed: number;
+                                    milestone: number;
+                                    due: number;
+                                    all: number;
+                                };
+                                nextOffset: number | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền pregnancy_follow_up.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pregnancy-follow-ups/{id}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhật ký cuộc gọi của một thai kỳ (#362) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    contactedAt: string;
+                                    /** @enum {string} */
+                                    result: "REACHED" | "NO_ANSWER" | "CALL_BACK";
+                                    callBackOn: string | null;
+                                    note: string | null;
+                                    byName: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền pregnancy_follow_up.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy hồ sơ thai kỳ đang mở ở chi nhánh đang làm việc */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ghi một cuộc gọi cho thai phụ (#362) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        result: "REACHED" | "NO_ANSWER" | "CALL_BACK";
+                        callBackOn: string | null;
+                        note: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Lưu thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    contactedAt: string;
+                                    /** @enum {string} */
+                                    result: "REACHED" | "NO_ANSWER" | "CALL_BACK";
+                                    callBackOn: string | null;
+                                    note: string | null;
+                                    byName: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu ngày gọi lại hoặc ngày gọi lại trước hôm nay (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền pregnancy_follow_up.contact */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy hồ sơ thai kỳ đang mở ở chi nhánh đang làm việc */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/antenatal-register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sổ khám thai của chi nhánh theo mẫu A3/CSYT, 29 cột; phần hạn chế che theo người xem (#362) */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    doctorId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                columns: string[];
+                                firstPart: number;
+                                rows: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    cells: string[];
+                                    masked: number[];
+                                }[];
+                                truncated: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Khoảng ngày sai hoặc dài hơn 1 năm */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền antenatal_register.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/antenatal-register/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xuất Excel Sổ khám thai (tối đa 10.000 dòng, ghi nhật ký kiểm toán) (#362) */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    doctorId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp .xlsx */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Khoảng ngày sai hoặc dài hơn 1 năm */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền antenatal_register.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -76869,6 +78725,8 @@ export interface paths {
                                     choiceOptions: string[] | null;
                                     isActive: boolean;
                                     sortOrder: number;
+                                    /** @enum {string|null} */
+                                    antenatalUse: "HIV" | "SYPHILIS" | "HBSAG" | "GLUCOSE" | null;
                                     version: number;
                                     referenceCount: number;
                                     serviceCount: number;
@@ -76936,6 +78794,8 @@ export interface paths {
                         isActive?: boolean;
                         /** @default 0 */
                         sortOrder?: number;
+                        /** @enum {string|null} */
+                        antenatalUse?: "HIV" | "SYPHILIS" | "HBSAG" | "GLUCOSE" | null;
                         references?: {
                             /**
                              * @default ANY
@@ -76989,6 +78849,8 @@ export interface paths {
                                 choiceOptions: string[] | null;
                                 isActive: boolean;
                                 sortOrder: number;
+                                /** @enum {string|null} */
+                                antenatalUse: "HIV" | "SYPHILIS" | "HBSAG" | "GLUCOSE" | null;
                                 version: number;
                                 referenceCount: number;
                                 serviceCount: number;
@@ -77093,6 +78955,8 @@ export interface paths {
                                 choiceOptions: string[] | null;
                                 isActive: boolean;
                                 sortOrder: number;
+                                /** @enum {string|null} */
+                                antenatalUse: "HIV" | "SYPHILIS" | "HBSAG" | "GLUCOSE" | null;
                                 version: number;
                                 referenceCount: number;
                                 serviceCount: number;
@@ -77195,6 +79059,8 @@ export interface paths {
                         choiceOptions?: string[] | null;
                         isActive?: boolean;
                         sortOrder?: number;
+                        /** @enum {string|null} */
+                        antenatalUse?: "HIV" | "SYPHILIS" | "HBSAG" | "GLUCOSE" | null;
                         references?: {
                             /**
                              * @default ANY
@@ -77248,6 +79114,8 @@ export interface paths {
                                 choiceOptions: string[] | null;
                                 isActive: boolean;
                                 sortOrder: number;
+                                /** @enum {string|null} */
+                                antenatalUse: "HIV" | "SYPHILIS" | "HBSAG" | "GLUCOSE" | null;
                                 version: number;
                                 referenceCount: number;
                                 serviceCount: number;
@@ -84167,6 +86035,7 @@ export interface paths {
                                         flag: "LOW" | "HIGH" | "NORMAL" | "ABNORMAL";
                                     }[];
                                     evaluatedCount: number;
+                                    hasHidden: boolean;
                                     conclusionText: string | null;
                                     imageCount: number;
                                     /** Format: uuid */
@@ -86330,6 +88199,7 @@ export interface paths {
                                         flag: "LOW" | "HIGH" | "NORMAL" | "ABNORMAL";
                                     }[];
                                     evaluatedCount: number;
+                                    hasHidden: boolean;
                                     conclusionText: string | null;
                                     imageCount: number;
                                     /** Format: uuid */

@@ -56,7 +56,7 @@ export class ImagingResultController {
   @UseInterceptors(AuditViewInterceptor)
   async getResult(@Param('itemId', ParseUUIDPipe) itemId: string, @Req() req: Request) {
     const { userId, tenantId } = req.user!;
-    return { form: await this.service.getForm(tenantId, userId, scopeOf(req), itemId) };
+    return { form: await this.service.getForm(tenantId, userId, scopeOf(req), itemId, extractRequestMeta(req)) };
   }
 
   @Put('items/:itemId/result')

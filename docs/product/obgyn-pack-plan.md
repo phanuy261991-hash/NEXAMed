@@ -1,6 +1,6 @@
 # Kế hoạch gói Sản phụ khoa
 
-Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). S2 xong 28/12/2026 (#361; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8). Kế tiếp: mockup S3.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
+Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). S2 xong 28/12/2026 (#361; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8). S3 xong 29/12/2026 (#362; mockup https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs). Kế tiếp: mockup S4.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
 
 Căn cứ: tài liệu chức năng chủ dự án gửi (tham khảo, không bắt buộc theo hết), các văn bản ở mục 2, mã nguồn hiện có, và quyết định cũ: "Nhi trước, Sản sau" (#070), hồ sơ quản lý dài hạn làm cùng gói Sản (#349), cảnh báo thuốc thai kỳ làm riêng sau Đợt 2 kê đơn (#356).
 
@@ -90,6 +90,7 @@ Cỡ việc: S nhỏ, M vừa, L lớn.
 - In: phiếu khám thai cho mẹ, Sổ khám thai theo mẫu A3/CSYT (Excel và In).
 
 ### S4. Siêu âm sản phụ khoa (M–L)
+- **Chỉ nhập một lần (chủ dự án nêu 28/12/2026)**: ở phòng mạch ít người, bác sĩ khám cũng là người siêu âm, điều dưỡng gõ số theo lời bác sĩ đọc. Điều dưỡng nhập ở màn kết quả siêu âm, bác sĩ duyệt; phiếu khám thai tự lấy số đã duyệt của lượt đó (tim thai, ngôi thai điền sẵn và sửa được; số đo thai, nước ối chỉ hiện). Có nút "Nhập kết quả siêu âm" ngay ở màn khám.
 - Mẫu kết quả có ô số: thai sớm, quý I có độ mờ da gáy, hình thái, quý III, phụ khoa, nang noãn. Tự tính tuổi thai theo số đo và cân nặng ước tính.
 - Biểu đồ số đo thai, **có đường chuẩn ngay bản đầu**:
   - Mỗi số đo một biểu đồ: đường kính lưỡng đỉnh, chu vi đầu, chu vi bụng, chiều dài xương đùi, cân nặng ước tính. Trục ngang là tuổi thai theo ngày dự sinh đã chốt, trục đứng là số đo.
@@ -195,7 +196,7 @@ Chốt cho S2 (28/12/2026; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZk
 32. Sinh xong có **nút tạo hồ sơ bé, không bắt buộc**, tạo sau cũng được, đa thai tạo từng bé; điền sẵn ngày sinh, cân nặng, cách sinh, mẹ là người giám hộ. Chi nhánh có loại Nhi thì điền luôn Tiền sử sinh.
 33. **Từ 42 tuần** mà hồ sơ còn mở: ngừng hiện tuổi thai ở hàng đợi và giấy in, thay bằng nhắc "Quá ngày dự sinh, cần cập nhật kết quả". Phần mềm không tự đóng.
 
-Chốt cho S3 (28/12/2026, chưa có mockup):
+Chốt cho S3 (28/12/2026; mockup https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs, đã duyệt, xong 29/12/2026):
 
 34. Kết quả HIV, giang mai ở Sổ khám thai và phiếu khám thai **che theo quyền** "Xem thông tin hạn chế", cả khi in và xuất Excel. Viêm gan B không che.
 35. **Điều dưỡng ghi trước** cân nặng, huyết áp, protein niệu; bác sĩ ghi phần khám thai và ký. Cân nặng, huyết áp lấy từ sinh hiệu, không nhập hai lần.
@@ -205,6 +206,9 @@ Chốt cho S3 (28/12/2026, chưa có mockup):
 39. Lịch khám nạp sẵn **6 lần theo Quyết định 1139**, gợi ý ngày hẹn kế tiếp, phòng khám sửa được.
 40. Có **trang "Theo dõi thai kỳ"**: đang mang thai, lỡ hẹn, sắp tới mốc, sắp sinh; ghi được đã gọi. Lễ tân chỉ thấy tuổi thai và việc cần hẹn, không thấy lý do nguy cơ.
 41. Giấy in: Sổ khám thai A3/CSYT (Excel và In), phiếu khám thai, **tóm tắt thai kỳ 1 trang, dấu hiệu nguy hiểm theo quý, phiếu đếm cử động thai**.
+42. Khác mockup, chốt lúc duyệt: nhãn "Vòng bụng mẹ" (sổ in giữ "Vòng bụng"); **bỏ ô Nước ối**, chuyển sang kết quả siêu âm ở S4; bề cao tử cung, vòng bụng mẹ ghi được ở hộp Sinh hiệu, không bắt buộc. Số đo thai (vòng đầu, chu vi bụng thai, xương đùi) do người siêu âm nhập, ở S4.
+43. Kết quả HIV, giang mai **che cả ở tab Kết quả CLS và phiếu kết quả in** với người không có quyền xem thông tin hạn chế; người nhập và duyệt xét nghiệm vẫn thấy.
+44. Khối mốc ở màn khám hiện **rút gọn**. Chỉ số nào là HIV, giang mai, viêm gan B, đường huyết khai ở ô **"Dùng cho sổ khám thai"** của danh mục Chỉ số xét nghiệm.
 
 **Cách chọn mẫu in theo chuyên khoa (chủ dự án chốt 28/12/2026):**
 - Một bảng "chuyên khoa → mã mẫu bệnh án" ở một chỗ, tra theo loại đã đóng dấu trên lượt khám (không theo loại hiện tại của chi nhánh). Người dùng không phải chọn mẫu lúc in.

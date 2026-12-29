@@ -163,6 +163,9 @@ model Tenant {
   patientObgynHistories       PatientObgynHistory[]
   patientPregnancies          PatientPregnancy[]
   gynecologicalExams          EncounterGynecologicalExam[]
+  antenatalExams          EncounterAntenatalExam[]
+  careEpisodeMilestones   CareEpisodeMilestone[]
+  careEpisodeContacts     CareEpisodeContact[]
   tenantModules               TenantModule[]
   drugInteractions            DrugInteraction[]
   vaccines                    Vaccine[]
@@ -1745,6 +1748,7 @@ model Encounter {
   clinicalNotes           ClinicalNote[]
   treatmentPlans          EncounterTreatmentPlan[]
   gynecologicalExams      EncounterGynecologicalExam[]
+  antenatalExams      EncounterAntenatalExam[]
   followUpReminders       FollowUpReminder[]
   prescriptions           Prescription[]
   // Liên thông đơn thuốc quốc gia GĐ3 (#242): ô bổ sung 8b theo (lượt khám, loại đơn) + hàng chờ gửi đơn.
@@ -1827,6 +1831,10 @@ model VitalSign {
   heightMm            Int?     @map("height_mm")
   // Vòng đầu (mm) — gói Nhi N1 (#330), chỉ nhập ở chi nhánh loại Nhi.
   headCircumferenceMm Int?     @map("head_circumference_mm")
+  // Khám thai (gói Sản phụ khoa S3, #362) — chỉ nhận ở lượt loại Sản phụ khoa.
+  urineProtein        String?  @map("urine_protein")
+  fundalHeightMm      Int?     @map("fundal_height_mm")
+  abdominalGirthMm    Int?     @map("abdominal_girth_mm")
   measuredAt          DateTime @map("measured_at") @db.Timestamptz(6)
 
   // 8 cột bắt buộc
@@ -5020,6 +5028,8 @@ model CareEpisode {
   riskLevel         String?   @map("risk_level")
   riskFactors       String[]  @default([]) @map("risk_factors")
   riskOther         String?   @map("risk_other")
+  // Cân nặng trước mang thai (S3, #362), để tính mức tăng cân.
+  prePregnancyWeightGram Int? @map("pre_pregnancy_weight_gram")
   // Kết quả lúc kết thúc; mở lại thì xoá trắng. ABORTION là thông tin hạn chế, máy chủ che.
   outcome           String?
   deliveryMethod    String?   @map("delivery_method")
@@ -5042,6 +5052,8 @@ model CareEpisode {
   encounters   Encounter[]
   datings      CareEpisodeDating[]
   infants      CareEpisodeInfant[]
+  milestones   CareEpisodeMilestone[]
+  contacts     CareEpisodeContact[]
   pregnancies  PatientPregnancy[]
 
   @@unique([tenantId, id])
@@ -5217,6 +5229,89 @@ model EncounterGynecologicalExam {
 
   @@unique([tenantId, id])
   @@map("encounter_gynecological_exam")
+}
+
+// Phiếu khám thai của lượt khám (gói Sản phụ khoa S3, #362) — cùng khuôn phiếu khám phụ khoa; `content` theo antenatalExamContentSchema ở packages/shared.
+model EncounterAntenatalExam {
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  encounterId     String    @map("encounter_id") @db.Uuid
+  content         Json
+  signedAt        DateTime? @map("signed_at") @db.Timestamptz(6)
+  signedBy        String?   @map("signed_by") @db.Uuid
+  supersedesId    String?   @map("supersedes_id") @db.Uuid
+  amendmentReason String?   @map("amendment_reason")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant       Tenant                       @relation(fields: [tenantId], references: [id])
+  encounter    Encounter                    @relation(fields: [tenantId, encounterId], references: [tenantId, id])
+  supersedes   EncounterAntenatalExam?  @relation("AntenatalExamAmendment", fields: [tenantId, supersedesId], references: [tenantId, id])
+  supersededBy EncounterAntenatalExam[] @relation("AntenatalExamAmendment")
+
+  @@unique([tenantId, id])
+  @@map("encounter_antenatal_exam")
+}
+
+/// Mốc khám thai đánh dấu tay trong một hồ sơ thai kỳ (S3, docs/DECISIONS.md #362); mốc có kết quả tại phòng khám tính lúc đọc. Đi theo hồ sơ nên chung cả công ty.
+model CareEpisodeMilestone {
+  id            String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  careEpisodeId String    @map("care_episode_id") @db.Uuid
+  milestoneKey  String    @map("milestone_key")
+  status        String
+  doneOn        DateTime? @map("done_on") @db.Date
+  place         String?
+  note          String?
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id])
+  careEpisode CareEpisode @relation(fields: [tenantId, careEpisodeId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("care_episode_milestone")
+}
+
+// Nhật ký cuộc gọi ở trang "Theo dõi thai kỳ" (#362), chỉ thêm dòng.
+model CareEpisodeContact {
+  id            String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId      String    @map("tenant_id") @db.Uuid
+  careEpisodeId String    @map("care_episode_id") @db.Uuid
+  contactedAt   DateTime  @default(now()) @map("contacted_at") @db.Timestamptz(6)
+  // REACHED, NO_ANSWER, CALL_BACK (kèm ngày gọi lại).
+  result        String
+  callBackOn    DateTime? @map("call_back_on") @db.Date
+  note          String?
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id])
+  careEpisode CareEpisode @relation(fields: [tenantId, careEpisodeId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("care_episode_contact")
 }
 
 // "Gói chức năng bổ sung" theo CÔNG TY (#341, N4 Tiêm chủng) — một dòng cho mỗi mô-đun đang bật/tắt. Công ty chưa có dòng = mọi gói bổ sung tắt.
@@ -5668,6 +5763,8 @@ model LabIndicator {
   choiceOptions Json?                 @map("choice_options")
   isActive      Boolean               @default(true) @map("is_active")
   sortOrder     Int                   @default(0) @map("sort_order")
+  /// Cột của sổ khám thai lấy chỉ số này: HIV, SYPHILIS, HBSAG, GLUCOSE (#362). HIV và SYPHILIS là thông tin hạn chế.
+  antenatalUse  String?               @map("antenatal_use")
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)

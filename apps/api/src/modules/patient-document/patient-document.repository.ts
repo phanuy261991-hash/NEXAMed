@@ -18,6 +18,8 @@ export interface DocumentListFilter {
   encounterId?: string;
   dateFrom?: string;
   dateTo?: string;
+  /** Tệp của kết quả HIV, giang mai mà người xem không được thấy (#362). */
+  hiddenKeys?: string[];
 }
 
 export interface DocumentCursor {
@@ -81,6 +83,7 @@ function buildWhere(tenantId: string, patientId: string, filter: DocumentListFil
       ],
     });
   }
+  if (filter.hiddenKeys?.length) and.push({ storageKey: { notIn: filter.hiddenKeys } });
   return { tenantId, patientId, deletedAt: null, AND: and };
 }
 
@@ -116,10 +119,10 @@ export class PatientDocumentRepository {
   }
 
   /** Đếm, dung lượng, ngày đầu/cuối theo từng loại (KHÔNG theo bộ lọc, chỉ theo các loại được phép xem). */
-  async aggregateByCategory(tx: Prisma.TransactionClient, tenantId: string, patientId: string, categories: PatientDocumentCategory[]): Promise<CategoryAggregate[]> {
+  async aggregateByCategory(tx: Prisma.TransactionClient, tenantId: string, patientId: string, categories: PatientDocumentCategory[], hiddenKeys: string[] = []): Promise<CategoryAggregate[]> {
     const rows = await tx.patientDocument.groupBy({
       by: ['category'],
-      where: { tenantId, patientId, deletedAt: null, category: { in: categories } },
+      where: { tenantId, patientId, deletedAt: null, category: { in: categories }, storageKey: { notIn: hiddenKeys } },
       _count: { _all: true },
       _sum: { sizeBytes: true },
       _min: { uploadDate: true },
@@ -208,10 +211,10 @@ export class PatientDocumentRepository {
   }
 
   /** Số tệp, dung lượng, ngày tải gần nhất của từng thư mục tự tạo — chỉ tính các loại được phép xem. */
-  async aggregateByFolder(tx: Prisma.TransactionClient, tenantId: string, patientId: string, categories: PatientDocumentCategory[]) {
+  async aggregateByFolder(tx: Prisma.TransactionClient, tenantId: string, patientId: string, categories: PatientDocumentCategory[], hiddenKeys: string[] = []) {
     const rows = await tx.patientDocument.groupBy({
       by: ['folderId'],
-      where: { tenantId, patientId, deletedAt: null, folderId: { not: null }, category: { in: categories } },
+      where: { tenantId, patientId, deletedAt: null, folderId: { not: null }, category: { in: categories }, storageKey: { notIn: hiddenKeys } },
       _count: { _all: true },
       _sum: { sizeBytes: true },
       _max: { uploadDate: true },

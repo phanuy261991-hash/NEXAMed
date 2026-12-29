@@ -539,3 +539,16 @@ Mockup đã duyệt: https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8. Tám câ
 - **Tạo hồ sơ bé** không bắt buộc, làm từng bé, điền sẵn ngày sinh, cân nặng, mẹ là người giám hộ. Chi nhánh có loại Nhi khoa thì ghi luôn Tiền sử sinh. Dùng quyền `care_episode.manage`, không đòi `patient.create`, vì bác sĩ thường không có quyền đó.
 - **Không thêm quyền mới.** Hồ sơ thai kỳ vẫn chung cả công ty, đi theo người bệnh.
 - Hồ sơ mở từ S0 giữ nguyên: ngày dự sinh "Chưa xác định", một thai, chưa đánh giá nguy cơ.
+
+## 362 — Gói Sản phụ khoa S3: khám thai và sổ khám thai (29/12/2026, chủ dự án chốt 10 điểm)
+
+Mockup đã duyệt: https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs. Điểm chốt ở `docs/product/obgyn-pack-plan.md`, câu 34 đến 43.
+
+- **Phiếu khám thai theo lượt khám**, có ở lượt gắn hồ sơ thai kỳ. Cân nặng, huyết áp, protein niệu, bề cao tử cung, vòng bụng mẹ nằm ở sinh hiệu để điều dưỡng ghi trước, bác sĩ không nhập lại. Ký cùng lúc Hoàn tất khám, sau đó sửa qua Đính chính. Chỉ số bất thường hiện đỏ, không chặn ký. **Ngưỡng cảnh báo, vùng tăng cân, bề cao tử cung và mốc sàng lọc phải có bác sĩ sản thẩm định trước khi giao khách.**
+- **Mốc và lịch khám** nạp sẵn theo Quyết định 1139, sửa ở Danh mục Chuyên môn, "Mốc khám thai", dùng chung cả công ty. Mốc gắn dịch vụ thì tự nhận khi có kết quả, tính lúc đọc, không lưu. Bảng `care_episode_milestone` chỉ lưu mốc đánh dấu tay "Làm nơi khác", "Người bệnh từ chối". Ở màn khám khối mốc hiện rút gọn.
+- **"Theo dõi thai kỳ"** theo chi nhánh; mỗi thai phụ thuộc một chi nhánh theo dõi. Quyền riêng `pregnancy_follow_up` để lễ tân gọi hẹn mà không thấy ngày dự sinh, lý do nguy cơ. Cuộc gọi chỉ thêm dòng, không sửa.
+- **Chỉ số xét nghiệm có ô "Dùng cho sổ khám thai"** (HIV, giang mai, viêm gan B, đường huyết). Phần mềm dựa vào ô này, không đoán theo tên chỉ số. **Chưa khai thì kết quả HIV, giang mai không bị che**; phòng khám phải khai trước khi dùng.
+- **Kết quả HIV, giang mai là thông tin hạn chế (#360)**: che ở tab Kết quả CLS, phiếu kết quả in, tệp kết quả, sổ và giấy khám thai. Cổng đọc kết quả che mặc định, nơi gọi phải xin rõ mới được đọc đủ. Người nhập và duyệt xét nghiệm vẫn thấy ở màn làm việc của họ.
+- **Sổ khám thai A3/CSYT**: 29 cột, theo chi nhánh, gồm lượt đã hoàn tất có phiếu khám thai. Máy chủ dựng và che từng ô nên màn hình, bản in và Excel giống nhau. Mở khẩn không áp dụng cho sổ, vì sổ là xem hàng loạt. Tối đa 366 ngày; màn hình và bản in 1.000 lượt, Excel 10.000 lượt. Xuất Excel có nhật ký.
+- **Quyền mới**: `antenatal_exam.read`, `antenatal_exam.update`, `pregnancy_follow_up.read`, `pregnancy_follow_up.contact`, `antenatal_register.read`. Lễ tân chỉ có hai quyền `pregnancy_follow_up`. Bác sĩ ghi phiếu khám thai của lượt mình khám, nhưng đánh dấu mốc được cho mọi thai kỳ, vì mốc thuộc hồ sơ dùng chung (#359).
+- **Chưa làm**: số đo thai và nước ối (S4); che mã bệnh nhạy cảm trong chẩn đoán và bệnh nền, nên bệnh nền vẫn hiện ở cột Tiền sử của sổ.

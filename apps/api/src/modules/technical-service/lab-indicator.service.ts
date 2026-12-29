@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import type { LabIndicatorReference, Prisma } from '@prisma/client';
 import { ConcurrentModificationError, LabIndicatorValueTypeLockedError } from '@nexamed/core';
 import type {
+  AntenatalLabUse,
   CreateLabIndicatorRequest,
   LabIndicatorDetail,
   LabIndicatorItem,
@@ -58,6 +59,7 @@ export class LabIndicatorService {
         choiceOptions: dto.valueType === 'CHOICE' ? (dto.choiceOptions ?? null) : null,
         isActive: dto.isActive,
         sortOrder: dto.sortOrder,
+        antenatalUse: dto.antenatalUse ?? null,
       });
       if (dto.references !== undefined) {
         await this.repository.replaceReferences(tx, tenantId, created.id, actorId, this.toReferenceData(dto.valueType, dto.references));
@@ -95,6 +97,7 @@ export class LabIndicatorService {
       if (dto.valueType !== undefined) data.valueType = dto.valueType;
       if (dto.isActive !== undefined) data.isActive = dto.isActive;
       if (dto.sortOrder !== undefined) data.sortOrder = dto.sortOrder;
+      if (dto.antenatalUse !== undefined) data.antenatalUse = dto.antenatalUse;
       // Đồng bộ trường phụ thuộc kiểu giá trị: số lẻ chỉ cho NUMBER, danh sách lựa chọn chỉ cho CHOICE.
       data.decimals = valueType === 'NUMBER' ? (dto.decimals !== undefined ? dto.decimals : existing.decimals) : null;
       data.choiceOptions = valueType === 'CHOICE' ? choiceOptions : null;
@@ -105,11 +108,14 @@ export class LabIndicatorService {
       if (dto.references !== undefined) {
         await this.repository.replaceReferences(tx, tenantId, id, actorId, this.toReferenceData(valueType, dto.references));
       }
+      const useChanged = dto.antenatalUse !== undefined && dto.antenatalUse !== existing.antenatalUse;
       await writeAuditLog(tx, tenantId, {
         actorId,
         action: 'lab_indicator.updated',
         entityType: 'lab_indicator',
         entityId: id,
+        // Bỏ khai HIV, giang mai là mở lại kết quả đang che nên phải để lại dấu vết.
+        ...(useChanged ? { beforeJson: { antenatalUse: existing.antenatalUse }, afterJson: { antenatalUse: dto.antenatalUse } } : {}),
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
@@ -179,6 +185,7 @@ export class LabIndicatorService {
       choiceOptions: parseChoiceOptions(row.choiceOptions),
       isActive: row.isActive,
       sortOrder: row.sortOrder,
+      antenatalUse: row.antenatalUse as AntenatalLabUse | null,
       version: row.version,
       referenceCount: row._count.references,
       serviceCount: row._count.services,

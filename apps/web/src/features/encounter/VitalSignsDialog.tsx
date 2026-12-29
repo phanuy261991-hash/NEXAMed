@@ -1,12 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import { Heartbeat } from '@phosphor-icons/react';
-import type { VitalSignResponse } from '@nexamed/shared';
+import type { UrineProtein, VitalSignResponse } from '@nexamed/shared';
 import { ApiError } from '../../shared/api/client';
 import { ageInYears } from '../../shared/format/age';
 import { Button } from '../../shared/ui/Button';
 import { capabilitiesOf, showsHeadCircumference } from '../branch/specialty-capabilities';
 import { GrowthPreviewSummary, GrowthZHint } from '../growth/GrowthPreview';
 import { useGrowthPreview, useInvalidatePatientGrowth } from '../growth/growth.queries';
+import { URINE_PROTEIN_LABELS, ANTENATAL_LIMITS, decimalText, parseMeasure } from '../antenatal/antenatal-view';
+import { useAntenatalExamQuery, useInvalidateAntenatal } from '../antenatal/antenatal.queries';
+import { optionsOf } from '../obgyn-history/fields';
+import { Combobox } from '../../shared/ui/Combobox';
 import { useRecordVitalSignsMutation } from './encounter.queries';
 
 interface FieldState {
@@ -19,6 +23,9 @@ interface FieldState {
   weightKg: string;
   heightCm: string;
   headCm: string;
+  urineProtein: string;
+  fundalCm: string;
+  girthCm: string;
 }
 
 function toFieldState(vitals: VitalSignResponse | null): FieldState {
@@ -32,6 +39,9 @@ function toFieldState(vitals: VitalSignResponse | null): FieldState {
     weightKg: vitals?.weightGram != null ? String(vitals.weightGram / 1000) : '',
     heightCm: vitals?.heightMm != null ? String(vitals.heightMm / 10) : '',
     headCm: vitals?.headCircumferenceMm != null ? String(vitals.headCircumferenceMm / 10) : '',
+    urineProtein: vitals?.urineProtein ?? '',
+    fundalCm: vitals?.fundalHeightMm != null ? String(vitals.fundalHeightMm / 10) : '',
+    girthCm: vitals?.abdominalGirthMm != null ? String(vitals.abdominalGirthMm / 10) : '',
   };
 }
 
@@ -41,6 +51,11 @@ function toUnit(raw: string, factor: number, max: number): number | undefined {
   if (n === undefined) return undefined;
   const value = Math.round(n * factor);
   return value >= 1 && value <= max ? value : undefined;
+}
+
+function toMillimetre(raw: string): number | undefined {
+  const cm = toNumber(raw);
+  return cm === undefined ? undefined : Math.round(cm * 10);
 }
 
 function toNumber(raw: string): number | undefined {
@@ -62,6 +77,7 @@ export function VitalSignsDialog({
   current,
   specialty,
   patientDob,
+  inPregnancy = false,
   onClose,
 }: {
   encounterId: string;
@@ -71,6 +87,8 @@ export function VitalSignsDialog({
   /** Chuyên khoa đã đóng dấu vào lượt khám (`encounter.specialty`) — quyết định ô Vòng đầu và độ mịn cân nặng (gói Nhi N1, #330). */
   specialty: string;
   patientDob: string;
+  /** Lượt khám đang gắn hồ sơ thai kỳ: có thêm nhóm ô Khám thai (#362). */
+  inPregnancy?: boolean;
   onClose: () => void;
 }) {
   const caps = capabilitiesOf([specialty]);
@@ -80,6 +98,12 @@ export function VitalSignsDialog({
   const [error, setError] = useState<string | null>(null);
   const mutation = useRecordVitalSignsMutation(encounterId);
   const invalidateGrowth = useInvalidatePatientGrowth(patientId);
+  const showAntenatal = caps.pregnancyEpisode && inPregnancy;
+  const antenatal = useAntenatalExamQuery(encounterId, showAntenatal);
+  const invalidateAntenatal = useInvalidateAntenatal();
+  /** `null` = chưa sửa, hiện số đang lưu ở hồ sơ thai kỳ. */
+  const [beforeKg, setBeforeKg] = useState<string | null>(null);
+  const savedBefore = antenatal.data?.pregnancy?.prePregnancyWeightGram;
   const growthOn = caps.growthChart && (ageInYears(patientDob) ?? 99) <= 19;
   const preview = useGrowthPreview(
     patientId,
@@ -107,13 +131,21 @@ export function VitalSignsDialog({
       weightGram: weightKg !== undefined ? Math.round(weightKg * 1000) : undefined,
       heightMm: heightCm !== undefined ? Math.round(heightCm * 10) : undefined,
       headCircumferenceMm: headCm !== undefined ? Math.round(headCm * 10) : undefined,
+      ...(showAntenatal ? { urineProtein: (fields.urineProtein || undefined) as UrineProtein | undefined, fundalHeightMm: toMillimetre(fields.fundalCm), abdominalGirthMm: toMillimetre(fields.girthCm) } : {}),
     };
+    const beforeGram = beforeKg === null ? null : parseMeasure(beforeKg, 1000);
+    const { min, max } = ANTENATAL_LIMITS.prePregnancyWeightGram;
+    if (beforeGram !== null && !(beforeGram >= min && beforeGram <= max)) {
+      setError(`Cân nặng trước mang thai từ ${min / 1000} đến ${max / 1000} kg.`);
+      return;
+    }
     if (Object.values(body).every((v) => v === undefined)) {
       setError('Phải nhập ít nhất một chỉ số sinh hiệu.');
       return;
     }
     try {
-      await mutation.mutateAsync(body);
+      await mutation.mutateAsync({ ...body, ...(beforeGram !== null ? { prePregnancyWeightGram: beforeGram } : {}) });
+      if (showAntenatal) void invalidateAntenatal();
       void invalidateGrowth();
       onClose();
     } catch (err) {
@@ -122,7 +154,7 @@ export function VitalSignsDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-4" role="dialog" aria-modal="true" aria-labelledby="vital-signs-title">
+    <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/55 p-4" role="dialog" aria-modal="true" aria-labelledby="vital-signs-title">
       <form
         className="w-full max-w-2xl overflow-hidden rounded-xl bg-white shadow-2xl"
         onSubmit={(e) => {
@@ -152,6 +184,25 @@ export function VitalSignsDialog({
             <VitalInput id="vs-height" label="Chiều cao (cm)" value={fields.heightCm} onChange={(v) => set('heightCm', v)} step="0.1" hint={growthOn ? <GrowthZHint result={results?.LENGTH_HEIGHT_FOR_AGE} /> : undefined} />
             {showHead && <VitalInput id="vs-head" label="Vòng đầu (cm)" value={fields.headCm} onChange={(v) => set('headCm', v)} step="0.1" hint={growthOn ? <GrowthZHint result={results?.HEAD_CIRCUMFERENCE_FOR_AGE} /> : undefined} />}
           </div>
+          {showAntenatal && (
+            <fieldset className="mt-4 border-t border-slate-200 pt-3">
+              <legend className="sr-only">Khám thai</legend>
+              <p className="mb-2 text-sm font-semibold text-blue-700" aria-hidden="true">
+                Khám thai
+              </p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div>
+                  <label htmlFor="vs-protein" className="mb-1 block text-sm font-semibold text-slate-800">
+                    Protein niệu
+                  </label>
+                  <Combobox id="vs-protein" floating value={fields.urineProtein} options={optionsOf(URINE_PROTEIN_LABELS, 'Chưa thử')} onChange={(v) => set('urineProtein', v)} />
+                </div>
+                <VitalInput id="vs-fundal" label="Bề cao TC (cm)" value={fields.fundalCm} onChange={(v) => set('fundalCm', v)} step="0.1" />
+                <VitalInput id="vs-girth" label="Vòng bụng mẹ (cm)" value={fields.girthCm} onChange={(v) => set('girthCm', v)} step="0.1" />
+                <VitalInput id="vs-before" label="Cân trước thai (kg)" value={beforeKg ?? decimalText(savedBefore, 1000).replace(',', '.')} onChange={setBeforeKg} step="0.1" />
+              </div>
+            </fieldset>
+          )}
           {growthOn && <GrowthPreviewSummary evaluation={preview.data?.evaluation} />}
 
           {error && <p className="mt-3 text-xs font-medium text-rose-600">{error}</p>}

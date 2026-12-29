@@ -14,6 +14,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   care_episode: 'Hồ sơ thai kỳ',
   patient_obgyn_history: 'Tiền sử sản phụ khoa',
   gynecological_exam: 'Phiếu khám phụ khoa',
+  antenatal_exam: 'Phiếu khám thai',
   restricted_info: 'Thông tin hạn chế của bệnh nhân',
   patient_external_medication: 'Thuốc bệnh nhân đang dùng ngoài phòng khám',
   patient_document: 'Hình ảnh, tài liệu bệnh nhân',
@@ -74,6 +75,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   cashier_shift: 'Phiếu chốt ca',
   follow_up_reminder: 'Lần nhắc hẹn tái khám',
   follow_up: 'Danh sách hẹn tái khám',
+  antenatal_register: 'Sổ khám thai',
   // "Công nợ nhà cung cấp" (docs/DECISIONS.md #180/#182) — thêm nhãn NGAY từ đầu, tránh lặp lại lỗ
   // hổng "quên nhãn tiếng Việt" đã ghi chú nhiều lần ở permission-grouping.ts.
   supplier: 'Nhà cung cấp',

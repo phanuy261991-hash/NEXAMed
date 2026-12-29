@@ -82,6 +82,8 @@ export interface MedicalRecordParaclinicalResult {
   pdfCount?: number;
   /** Số tệp PDF đã được ghép vào các trang cuối bộ hồ sơ (chỉ "In bộ hồ sơ" một lượt khám; đọc/ghép lỗi thì thấp hơn `pdfCount`). Bỏ trống = 0. */
   pdfAttachedCount?: number;
+  /** Có phần hạn chế đã bị che (#362); người gọi dựa vào đây để hỏi quyền rồi đọc lại bản đủ. */
+  hasHidden?: boolean;
 }
 
 /**

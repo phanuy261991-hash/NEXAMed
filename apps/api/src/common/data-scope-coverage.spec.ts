@@ -40,6 +40,7 @@ const SCOPE_NOT_NEEDED: Record<string, string> = {
   'work-schedule-submission.submit': 'Luôn gửi bảng ca của chính người gọi.',
   'encounter.getPatientVitalTrend': 'Diễn biến theo người bệnh, gồm mọi lượt (ENC-01).',
   'encounter.recordPatientProgressPrint': 'Ghi nhật ký in diễn biến theo người bệnh.',
+  'antenatal-schedule.mark': 'Mốc thuộc hồ sơ thai kỳ dùng chung, bác sĩ nào cũng sửa được như care_episode.manage; không gắn lượt khám.',
   'growth.getPatientGrowth': 'Biểu đồ tăng trưởng theo người bệnh, gồm mọi lượt.',
   'growth.previewGrowth': 'Tính thử từ số đang nhập.',
   'growth.getReferenceCurve': 'Đường chuẩn WHO.',

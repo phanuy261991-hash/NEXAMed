@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CaretDown, PencilSimple, Plus, Warning } from '@phosphor-icons/react';
+import { CaretDown, ChartLineUp, PencilSimple, Plus, Warning } from '@phosphor-icons/react';
 import type { PatientAllergenItem } from '@nexamed/shared';
 import { useFrameCollapse } from './frame-collapse';
 
@@ -99,7 +99,7 @@ export function HistoryBoxCard({
   /** Không truyền thì không có nút (khung chỉ đọc). */
   onAdd?: () => void;
   /** "Thêm" (mặc định, có dấu +) hoặc "Sửa" (có bút chì) — khung đã có dữ liệu dùng "Sửa" (gói Nhi N1, Tiền sử sinh). */
-  actionLabel?: 'Thêm' | 'Sửa';
+  actionLabel?: 'Thêm' | 'Sửa' | 'Diễn biến';
   /** Có khoá + đang ở màn khám (có `FrameCollapseContext`) thì tiêu đề bấm được để thu gọn/xổ khung; lựa chọn được nhớ theo từng người. */
   frameKey?: string;
   children: React.ReactNode;
@@ -107,7 +107,7 @@ export function HistoryBoxCard({
   const frames = useFrameCollapse();
   const collapsible = frameKey !== undefined && frames !== null;
   const collapsed = collapsible && frames.isCollapsed(frameKey);
-  const ActionIcon = actionLabel === 'Sửa' ? PencilSimple : Plus;
+  const ActionIcon = { Thêm: Plus, Sửa: PencilSimple, 'Diễn biến': ChartLineUp }[actionLabel];
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm">
       <div className={`${collapsed ? '' : 'mb-2 '}flex items-center justify-between gap-2`}>

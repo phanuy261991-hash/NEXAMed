@@ -36,10 +36,10 @@ export function formatPhone(phone: string): string {
   return /^\d{10}$/.test(digits) ? `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}` : phone;
 }
 
-/** Đường dẫn mở trang Lịch hẹn với form Đặt lịch điền sẵn tên, SĐT, bác sĩ của lượt khám gốc và lý do "Tái khám"; ngày mở là ngày hẹn (đã qua thì là hôm nay). */
-export function bookingHref(item: Pick<FollowUpItem, 'patientName' | 'phone' | 'doctorId' | 'followUpDate'>, today: string): string {
+/** Đường dẫn mở trang Lịch hẹn với form Đặt lịch điền sẵn tên, SĐT, bác sĩ của lượt khám gốc và lý do (mặc định "Tái khám"); ngày mở là ngày hẹn (đã qua thì là hôm nay). */
+export function bookingHref(item: Pick<FollowUpItem, 'patientName' | 'phone' | 'doctorId' | 'followUpDate'>, today: string, reason = 'Tái khám'): string {
   const date = item.followUpDate < today ? today : item.followUpDate;
-  const params = new URLSearchParams({ date, book: '1', name: item.patientName, phone: item.phone, reason: 'Tái khám' });
+  const params = new URLSearchParams({ date, book: '1', name: item.patientName, phone: item.phone, reason });
   if (item.doctorId) params.set('doctorId', item.doctorId);
   return `/appointments?${params.toString()}`;
 }

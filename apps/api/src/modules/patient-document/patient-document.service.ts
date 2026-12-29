@@ -50,6 +50,7 @@ import { findScopesForUserPermission } from '../../infrastructure/persistence/pe
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { signFileToken } from '../../infrastructure/storage/signed-url';
 import { IdempotencyService } from '../idempotency/idempotency.service';
+import { PatientObgynHistoryService } from '../patient/patient-obgyn-history.service';
 import { PatientRepository } from '../patient/patient.repository';
 import { PatientDocumentReferenceRepository, type ResultImageContext } from './patient-document-reference.repository';
 import { PatientDocumentReferenceSync } from './patient-document-reference-sync.service';
@@ -111,6 +112,7 @@ export class PatientDocumentService {
     private readonly patientRepository: PatientRepository,
     private readonly configService: ConfigService,
     private readonly idempotency: IdempotencyService,
+    private readonly obgynHistoryService: PatientObgynHistoryService,
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfig: ClinicConfigReaderPort,
   ) {}
@@ -151,7 +153,7 @@ export class PatientDocumentService {
 
   // ---------------------------------------------------------------- danh sách
 
-  async list(tenantId: string, userId: string, branchId: string, patientId: string, query: ListPatientDocumentsQuery): Promise<ListPatientDocumentsResponse> {
+  async list(tenantId: string, userId: string, branchId: string, patientId: string, query: ListPatientDocumentsQuery, meta: RequestMeta): Promise<ListPatientDocumentsResponse> {
     await this.assertEnabled(tenantId);
     const encryptionKey = this.configService.getOrThrow<string>('ENCRYPTION_KEY');
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
@@ -168,11 +170,15 @@ export class PatientDocumentService {
         await this.referenceSync.sync(tx, tenantId, userId, { patientId, photoKey: patient.photoKey, updatedAt: patient.updatedAt, updatedBy: patient.updatedBy });
       }
 
+      // Ảnh, PDF của kết quả HIV, giang mai chỉ hiện với người được xem thông tin hạn chế của người bệnh này (#362).
+      const restrictedKeys = access.clinical.read ? await this.referenceRepository.restrictedResultFileKeys(tx, tenantId, patientId) : [];
+      const hiddenKeys = restrictedKeys.length > 0 && !(await this.obgynHistoryService.canViewRestricted(tx, { tenantId, userId, meta }, patientId, true)) ? restrictedKeys : [];
+
       const rows = await this.repository.listPage(
         tx,
         tenantId,
         patientId,
-        { categories, category: query.category, folderId: query.folderId, q: query.q, encounterId: query.encounterId, dateFrom: query.dateFrom, dateTo: query.dateTo },
+        { categories, category: query.category, folderId: query.folderId, q: query.q, encounterId: query.encounterId, dateFrom: query.dateFrom, dateTo: query.dateTo, hiddenKeys },
         query.limit + 1,
         decodeCursor(query.cursor),
       );
@@ -183,9 +189,9 @@ export class PatientDocumentService {
         this.repository.userNames(tx, tenantId, [...new Set(page.map((r) => r.createdBy))]),
         this.repository.branchNames(tx, tenantId, [...new Set(page.map((r) => r.branchId))]),
         this.encounterLabels(tx, tenantId, patientId, page.map((r) => r.encounterId).filter((id): id is string => id !== null)),
-        this.repository.aggregateByCategory(tx, tenantId, patientId, categories),
+        this.repository.aggregateByCategory(tx, tenantId, patientId, categories, hiddenKeys),
         this.repository.listFolders(tx, tenantId, patientId),
-        this.repository.aggregateByFolder(tx, tenantId, patientId, categories),
+        this.repository.aggregateByFolder(tx, tenantId, patientId, categories, hiddenKeys),
         this.repository.hasMultipleBranches(tx, tenantId),
         this.referenceRepository.resultImageContexts(tx, tenantId, page.filter((r) => r.sourceType === 'PARACLINICAL_IMAGE' && r.sourceId !== null).map((r) => r.sourceId as string)),
       ]);

@@ -33,7 +33,7 @@ export class PatientLabResultsController {
   @AuditView('patient', { paramName: 'patientId' })
   @UseInterceptors(AuditViewInterceptor)
   async list(@Param('patientId', ParseUUIDPipe) patientId: string, @Query() query: unknown, @Req() req: Request) {
-    return this.service.list(req.user!.tenantId, req.user!.userId, scopeFor('lab', req), patientId, listPatientParaclinicalResultsQuerySchema.parse(query));
+    return this.service.list(req.user!.tenantId, req.user!.userId, scopeFor('lab', req), patientId, listPatientParaclinicalResultsQuerySchema.parse(query), extractRequestMeta(req));
   }
 
   @Get('indicators')
@@ -41,7 +41,7 @@ export class PatientLabResultsController {
   @AuditView('patient', { paramName: 'patientId' })
   @UseInterceptors(AuditViewInterceptor)
   async indicators(@Param('patientId', ParseUUIDPipe) patientId: string, @Req() req: Request) {
-    return this.service.listIndicators(req.user!.tenantId, req.user!.userId, scopeFor('lab', req), patientId);
+    return this.service.listIndicators(req.user!.tenantId, req.user!.userId, scopeFor('lab', req), patientId, extractRequestMeta(req));
   }
 
   @Get('indicators/trend')
@@ -49,7 +49,7 @@ export class PatientLabResultsController {
   @AuditView('patient', { paramName: 'patientId' })
   @UseInterceptors(AuditViewInterceptor)
   async trend(@Param('patientId', ParseUUIDPipe) patientId: string, @Query() query: unknown, @Req() req: Request) {
-    return this.service.indicatorTrend(req.user!.tenantId, req.user!.userId, scopeFor('lab', req), patientId, patientIndicatorTrendQuerySchema.parse(query));
+    return this.service.indicatorTrend(req.user!.tenantId, req.user!.userId, scopeFor('lab', req), patientId, patientIndicatorTrendQuerySchema.parse(query), extractRequestMeta(req));
   }
 
   @Get('items/:itemId/result')
@@ -57,7 +57,7 @@ export class PatientLabResultsController {
   @AuditView('paraclinical_result', { paramName: 'itemId' })
   @UseInterceptors(AuditViewInterceptor)
   async getResult(@Param('patientId', ParseUUIDPipe) patientId: string, @Param('itemId', ParseUUIDPipe) itemId: string, @Req() req: Request) {
-    return { form: await this.service.getForm(req.user!.tenantId, req.user!.userId, scopeFor('lab', req), patientId, itemId) };
+    return { form: await this.service.getForm(req.user!.tenantId, req.user!.userId, scopeFor('lab', req), patientId, itemId, extractRequestMeta(req)) };
   }
 
   @Post('items/:itemId/result/print')
@@ -80,7 +80,7 @@ export class PatientImagingResultsController {
   @AuditView('patient', { paramName: 'patientId' })
   @UseInterceptors(AuditViewInterceptor)
   async list(@Param('patientId', ParseUUIDPipe) patientId: string, @Query() query: unknown, @Req() req: Request) {
-    return this.service.list(req.user!.tenantId, req.user!.userId, scopeFor('imaging', req), patientId, listPatientParaclinicalResultsQuerySchema.parse(query));
+    return this.service.list(req.user!.tenantId, req.user!.userId, scopeFor('imaging', req), patientId, listPatientParaclinicalResultsQuerySchema.parse(query), extractRequestMeta(req));
   }
 
   @Get('items/:itemId/result')
@@ -88,7 +88,7 @@ export class PatientImagingResultsController {
   @AuditView('paraclinical_result', { paramName: 'itemId' })
   @UseInterceptors(AuditViewInterceptor)
   async getResult(@Param('patientId', ParseUUIDPipe) patientId: string, @Param('itemId', ParseUUIDPipe) itemId: string, @Req() req: Request) {
-    return { form: await this.service.getForm(req.user!.tenantId, req.user!.userId, scopeFor('imaging', req), patientId, itemId) };
+    return { form: await this.service.getForm(req.user!.tenantId, req.user!.userId, scopeFor('imaging', req), patientId, itemId, extractRequestMeta(req)) };
   }
 
   @Post('items/:itemId/result/print')

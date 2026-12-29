@@ -11,6 +11,7 @@ import { TABLE_BODY_ROW_CLASS, TABLE_FRAME_CLASS, TABLE_HEAD_ROW_CLASS, bodyCell
 import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { lookupStatusBadge } from '../clinical-order/clinical-order-book-labels';
 import { formatDateStringVi, toVietnamDateString } from '../encounter/follow-up-date';
+import { RESTRICTED_INFO_NOTICE } from '../obgyn-history/obgyn-history-view';
 import type { ParaclinicalGroup } from '../paraclinical-result/paraclinical-group';
 
 interface ColumnDef {
@@ -178,14 +179,15 @@ function renderCell(
         </>
       );
     case 'abnormal':
-      return row.abnormals.length > 0 ? (
-        <div className="flex flex-wrap gap-1">
+      return row.abnormals.length > 0 || row.hasHidden ? (
+        <div className="flex flex-wrap items-center gap-1">
           {row.abnormals.map((a, i) => (
             <span key={i} className={`inline-flex max-w-full items-center gap-1 rounded-xl px-2 py-0.5 leading-snug [overflow-wrap:anywhere] text-[11.5px] font-semibold text-white ${a.flag === 'LOW' ? 'bg-amber-500' : 'bg-rose-600'}`}>
               {a.label} {a.valueText.replace('.', ',')}
               {a.unit ? ` ${a.unit}` : ''} {a.flag === 'HIGH' ? <FlagArrow direction="up" size={10} /> : a.flag === 'LOW' ? <FlagArrow direction="down" size={10} /> : '!'}
             </span>
           ))}
+          {row.hasHidden && <span className="text-xs font-semibold text-slate-600">{RESTRICTED_INFO_NOTICE}</span>}
         </div>
       ) : row.evaluatedCount > 0 ? (
         <span className="text-xs font-semibold text-emerald-600">Không có chỉ số bất thường</span>

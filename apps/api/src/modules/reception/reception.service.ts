@@ -10,6 +10,7 @@ import {
   type WorkShiftAssignmentReaderPort,
   PARACLINICAL_PROGRESS_READER_PORT,
   EncounterAlreadyExistsError,
+  AntenatalExamNotApplicableError,
   EncounterSpecialtyNotEnabledError,
   EncounterSpecialtyRequiredError,
   ageInYears,
@@ -43,6 +44,7 @@ import {
   type ReceptionListItem,
   type ReceptionListResponse,
   type RecordVitalSignRequest,
+  type UrineProtein,
   type RegisterReceptionRequest,
   type SpecialtyId,
   type StoredInsuranceSnapshot,
@@ -100,6 +102,9 @@ interface IntakeVitalSignFields {
   weightGram?: number;
   heightMm?: number;
   headCircumferenceMm?: number;
+  urineProtein?: UrineProtein;
+  fundalHeightMm?: number;
+  abdominalGirthMm?: number;
 }
 
 function hasAnyVitalSign(dto: IntakeVitalSignFields): boolean {
@@ -112,13 +117,17 @@ function hasAnyVitalSign(dto: IntakeVitalSignFields): boolean {
     dto.spo2 !== undefined ||
     dto.weightGram !== undefined ||
     dto.heightMm !== undefined ||
-    dto.headCircumferenceMm !== undefined
+    dto.headCircumferenceMm !== undefined ||
+    hasAntenatalMeasure(dto)
   );
 }
 
-/** Vòng đầu (gói Nhi N1, #330) chỉ nhận ở lượt khám loại Nhi — chuyên khoa đã đóng dấu vào lượt khám lúc tiếp nhận. Vi phạm → 409 `SPECIALTY_NOT_ENABLED`. */
-function assertHeadCircumferenceAllowed(encounterSpecialty: string, dto: IntakeVitalSignFields): void {
-  if (dto.headCircumferenceMm !== undefined && !specialtyCapabilities([encounterSpecialty]).headCircumference) {
+const hasAntenatalMeasure = (dto: IntakeVitalSignFields): boolean => dto.urineProtein !== undefined || dto.fundalHeightMm !== undefined || dto.abdominalGirthMm !== undefined;
+
+/** Số đo khám thai (#362) chỉ nhận ở lượt loại Sản phụ khoa. Vòng đầu (gói Nhi N1, #330) chỉ nhận ở lượt khám loại Nhi — chuyên khoa đã đóng dấu vào lượt khám lúc tiếp nhận. Vi phạm → 409 `SPECIALTY_NOT_ENABLED`. */
+function assertSpecialtyMeasuresAllowed(encounterSpecialty: string, dto: IntakeVitalSignFields): void {
+  const caps = specialtyCapabilities([encounterSpecialty]);
+  if ((dto.headCircumferenceMm !== undefined && !caps.headCircumference) || (hasAntenatalMeasure(dto) && !caps.pregnancyEpisode)) {
     throw new SpecialtyNotEnabledError();
   }
 }
@@ -259,7 +268,7 @@ export class ReceptionService {
       await this.encounterServiceItemRepository.createMany(tx, tenantId, actorId, created.id, mapServiceItems(dto.services));
       await this.createInvoiceForEncounter(tx, tenantId, actorId, created.id, dto.patientId, meta);
       if (hasAnyVitalSign(dto)) {
-        assertHeadCircumferenceAllowed(created.specialty, dto);
+        assertSpecialtyMeasuresAllowed(created.specialty, dto);
         await this.createIntakeVitalSign(tx, tenantId, actorId, created.id, dto, meta);
       }
       return toEncounterSummary(created);
@@ -329,7 +338,7 @@ export class ReceptionService {
       });
 
       if (hasAnyVitalSign(dto)) {
-        assertHeadCircumferenceAllowed(created.specialty, dto);
+        assertSpecialtyMeasuresAllowed(created.specialty, dto);
         await this.createIntakeVitalSign(tx, tenantId, actorId, created.id, dto, meta);
       }
 
@@ -362,6 +371,9 @@ export class ReceptionService {
       weightGram: dto.weightGram ?? null,
       heightMm: dto.heightMm ?? null,
       headCircumferenceMm: dto.headCircumferenceMm ?? null,
+      urineProtein: dto.urineProtein ?? null,
+      fundalHeightMm: dto.fundalHeightMm ?? null,
+      abdominalGirthMm: dto.abdominalGirthMm ?? null,
       measuredAt: new Date(),
     });
     await writeAuditLog(tx, tenantId, {
@@ -690,7 +702,7 @@ export class ReceptionService {
         throw new EncounterNotCheckedInError();
       }
 
-      assertHeadCircumferenceAllowed(encounter.specialty, dto);
+      assertSpecialtyMeasuresAllowed(encounter.specialty, dto);
       const temperatureDeciC = dto.temperatureC !== undefined ? Math.round(dto.temperatureC * TEMPERATURE_DECI_PER_CELSIUS) : null;
       const measuredAt = new Date();
 
@@ -705,6 +717,9 @@ export class ReceptionService {
         weightGram: dto.weightGram ?? null,
         heightMm: dto.heightMm ?? null,
         headCircumferenceMm: dto.headCircumferenceMm ?? null,
+        urineProtein: dto.urineProtein ?? null,
+        fundalHeightMm: dto.fundalHeightMm ?? null,
+        abdominalGirthMm: dto.abdominalGirthMm ?? null,
         measuredAt,
       });
 
@@ -716,6 +731,11 @@ export class ReceptionService {
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
+      // Cân nặng trước mang thai nằm ở hồ sơ thai kỳ; lượt chưa gắn hồ sơ thì không có chỗ lưu.
+      if (dto.prePregnancyWeightGram !== undefined) {
+        if (encounter.careEpisodeId === null) throw new AntenatalExamNotApplicableError();
+        await this.careEpisodeRepository.setPrePregnancyWeight(tx, tenantId, encounter.careEpisodeId, actorId, dto.prePregnancyWeightGram);
+      }
 
       const ageYears = calculateAgeYears(encounter.patient.dob.toISOString().slice(0, 10), measuredAt);
       const warnings = evaluateVitalSignWarnings(
@@ -749,6 +769,9 @@ export class ReceptionService {
       weightGram: vitalSign.weightGram,
       heightMm: vitalSign.heightMm,
       headCircumferenceMm: vitalSign.headCircumferenceMm,
+      urineProtein: vitalSign.urineProtein as VitalSignResponse['urineProtein'],
+      fundalHeightMm: vitalSign.fundalHeightMm,
+      abdominalGirthMm: vitalSign.abdominalGirthMm,
       measuredAt: vitalSign.measuredAt.toISOString(),
       warnings,
     };

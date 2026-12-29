@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { abdominalGirthSchema, fundalHeightSchema, prePregnancyWeightSchema, urineProteinSchema } from './antenatal-exam';
 import { invoiceStatusSchema } from './billing';
 import { patientAllergenItemSchema, patientConditionItemSchema, patientFamilyHistoryItemSchema } from './patient';
 import { prescriptionKindSchema } from './business-code';
@@ -37,6 +38,10 @@ const intakeVitalSignFieldsSchema = z.object({
   heightMm: z.number().int().min(0).max(2_500).optional(),
   // Vòng đầu (mm) — gói Nhi N1 (#330); máy chủ chỉ nhận ở chi nhánh loại Nhi.
   headCircumferenceMm: z.number().int().min(1).max(800).optional(),
+  // Khám thai (gói Sản phụ khoa S3, #362); máy chủ chỉ nhận ở lượt loại Sản phụ khoa.
+  urineProtein: urineProteinSchema.optional(),
+  fundalHeightMm: fundalHeightSchema.optional(),
+  abdominalGirthMm: abdominalGirthSchema.optional(),
 });
 
 /**
@@ -250,8 +255,8 @@ export type EncounterSummary = z.infer<typeof encounterSummarySchema>;
  * `intakeVitalSignFieldsSchema` nhưng bắt buộc có ÍT NHẤT một chỉ số (không cho lưu bản ghi rỗng)
  * — khác lúc tiếp nhận (cả biểu mẫu đã tuỳ chọn, không cần ràng buộc riêng cho phần sinh hiệu).
  */
-export const recordVitalSignRequestSchema = intakeVitalSignFieldsSchema.refine(
-  (data) => Object.values(data).some((v) => v !== undefined),
+export const recordVitalSignRequestSchema = intakeVitalSignFieldsSchema.extend({ /** Lưu ở hồ sơ thai kỳ lượt khám đang gắn. */ prePregnancyWeightGram: prePregnancyWeightSchema.optional() }).refine(
+  ({ prePregnancyWeightGram: _prePregnancy, ...vitals }) => Object.values(vitals).some((v) => v !== undefined),
   { message: 'Phải nhập ít nhất một chỉ số sinh hiệu.' },
 );
 export type RecordVitalSignRequest = z.infer<typeof recordVitalSignRequestSchema>;
@@ -281,6 +286,9 @@ export const vitalSignResponseSchema = z.object({
   weightGram: z.number().int().nullable(),
   heightMm: z.number().int().nullable(),
   headCircumferenceMm: z.number().int().nullable(),
+  urineProtein: urineProteinSchema.nullable(),
+  fundalHeightMm: z.number().int().nullable(),
+  abdominalGirthMm: z.number().int().nullable(),
   measuredAt: z.string(),
   warnings: z.array(vitalSignWarningSchema),
 });

@@ -316,6 +316,20 @@ import {
   obgynHistoryResponseSchema,
   saveObgynHistoryRequestSchema,
   gynecologicalExamResponseSchema,
+  antenatalExamResponseSchema,
+  antenatalVisitListResponseSchema,
+  antenatalScheduleResponseSchema,
+  saveAntenatalScheduleRequestSchema,
+  antenatalMilestoneListResponseSchema,
+  markAntenatalMilestoneRequestSchema,
+  antenatalRegisterQuerySchema,
+  antenatalRegisterResponseSchema,
+  listPregnancyFollowUpsQuerySchema,
+  listPregnancyFollowUpsResponseSchema,
+  listPregnancyContactsResponseSchema,
+  createPregnancyContactRequestSchema,
+  amendAntenatalExamRequestSchema,
+  saveAntenatalExamRequestSchema,
   saveGynecologicalExamRequestSchema,
   amendGynecologicalExamRequestSchema,
   getPatientGrowthQuerySchema,
@@ -4977,6 +4991,206 @@ registry.registerPath({
     403: errorResponse('Không có quyền gynecological_exam.update'),
     404: errorResponse('Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác)'),
     409: errorResponse('Lượt khám không dùng phiếu này (GYNECOLOGICAL_EXAM_NOT_APPLICABLE) hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/encounters/{id}/antenatal-exam',
+  tags: ['encounter'],
+  summary: 'Phiếu khám thai của lượt khám (#362)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(antenatalExamResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền antenatal_exam.read'),
+    404: errorResponse('Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác)'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/encounters/{id}/antenatal-exam',
+  tags: ['encounter'],
+  summary: 'Ghi phiếu khám thai lúc đang khám (#362)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: saveAntenatalExamRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Lưu thành công', envelope(antenatalExamResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (OBGYN_INVALID)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền antenatal_exam.update'),
+    404: errorResponse('Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác)'),
+    409: errorResponse('Lượt khám không dùng phiếu này (ANTENATAL_EXAM_NOT_APPLICABLE), chưa bắt đầu khám, đã ký, hoặc đã được người khác cập nhật'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/encounters/{id}/antenatal-exam/amend',
+  tags: ['encounter'],
+  summary: 'Đính chính phiếu khám thai sau khi hoàn tất khám (#362)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: amendAntenatalExamRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Lưu thành công', envelope(antenatalExamResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ (OBGYN_INVALID)'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền antenatal_exam.update'),
+    404: errorResponse('Không tìm thấy lượt khám (không tồn tại, thuộc công ty khác, hoặc ở chi nhánh khác)'),
+    409: errorResponse('Lượt khám không dùng phiếu này (ANTENATAL_EXAM_NOT_APPLICABLE) hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/patients/{patientId}/care-episodes/{id}/antenatal-visits',
+  tags: ['care-episode'],
+  summary: 'Diễn biến thai kỳ: các lần khám thai của một hồ sơ (#362)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid(), id: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(antenatalVisitListResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền antenatal_exam.read'),
+    404: errorResponse('Không tìm thấy hồ sơ thai kỳ (không tồn tại hoặc thuộc công ty khác)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/antenatal-schedule',
+  tags: ['encounter'],
+  summary: 'Danh mục mốc khám thai, lịch khám, dấu hiệu nguy hiểm (#362)',
+  security: [{ bearerAuth: [] }],
+  responses: {
+    200: jsonResponse('Thành công', envelope(antenatalScheduleResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền antenatal_exam.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/antenatal-schedule',
+  tags: ['encounter'],
+  summary: 'Sửa danh mục mốc khám thai (#362)',
+  security: [{ bearerAuth: [] }],
+  request: { body: { content: { 'application/json': { schema: saveAntenatalScheduleRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Lưu thành công', envelope(antenatalScheduleResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền reference_catalog.manage'),
+    400: errorResponse('Dữ liệu không hợp lệ (OBGYN_INVALID)'),
+    409: errorResponse('Người khác vừa cập nhật (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/patients/{patientId}/care-episodes/{id}/milestones',
+  tags: ['care-episode'],
+  summary: 'Mốc khám và sàng lọc của một thai kỳ (#362)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid(), id: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(antenatalMilestoneListResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền antenatal_exam.read'),
+    404: errorResponse('Không tìm thấy hồ sơ thai kỳ hoặc mốc (không tồn tại hoặc thuộc công ty khác)'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/patients/{patientId}/care-episodes/{id}/milestones/{key}',
+  tags: ['care-episode'],
+  summary: 'Đánh dấu tay một mốc: làm nơi khác, từ chối, bỏ dấu (#362)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid(), id: z.string().uuid(), key: z.string() }), body: { content: { 'application/json': { schema: markAntenatalMilestoneRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Lưu thành công', envelope(antenatalMilestoneListResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền antenatal_exam.update'),
+    400: errorResponse('Dữ liệu không hợp lệ (OBGYN_INVALID)'),
+    404: errorResponse('Không tìm thấy hồ sơ thai kỳ hoặc mốc (không tồn tại hoặc thuộc công ty khác)'),
+    409: errorResponse('Người khác vừa cập nhật (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/pregnancy-follow-ups',
+  tags: ['care-episode'],
+  summary: 'Danh sách theo dõi thai kỳ của chi nhánh: việc cần hẹn, cuộc gọi gần nhất (#362)',
+  security: [{ bearerAuth: [] }],
+  request: { query: listPregnancyFollowUpsQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(listPregnancyFollowUpsResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền pregnancy_follow_up.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/pregnancy-follow-ups/{id}/contacts',
+  tags: ['care-episode'],
+  summary: 'Nhật ký cuộc gọi của một thai kỳ (#362)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(listPregnancyContactsResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền pregnancy_follow_up.read'),
+    404: errorResponse('Không tìm thấy hồ sơ thai kỳ đang mở ở chi nhánh đang làm việc'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/pregnancy-follow-ups/{id}/contacts',
+  tags: ['care-episode'],
+  summary: 'Ghi một cuộc gọi cho thai phụ (#362)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: createPregnancyContactRequestSchema } } } },
+  responses: {
+    201: jsonResponse('Lưu thành công', envelope(listPregnancyContactsResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền pregnancy_follow_up.contact'),
+    400: errorResponse('Thiếu ngày gọi lại hoặc ngày gọi lại trước hôm nay (OBGYN_INVALID)'),
+    404: errorResponse('Không tìm thấy hồ sơ thai kỳ đang mở ở chi nhánh đang làm việc'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/antenatal-register',
+  tags: ['care-episode'],
+  summary: 'Sổ khám thai của chi nhánh theo mẫu A3/CSYT, 29 cột; phần hạn chế che theo người xem (#362)',
+  security: [{ bearerAuth: [] }],
+  request: { query: antenatalRegisterQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(antenatalRegisterResponseSchema)),
+    400: errorResponse('Khoảng ngày sai hoặc dài hơn 1 năm'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền antenatal_register.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/antenatal-register/export',
+  tags: ['care-episode'],
+  summary: 'Xuất Excel Sổ khám thai (tối đa 10.000 dòng, ghi nhật ký kiểm toán) (#362)',
+  security: [{ bearerAuth: [] }],
+  request: { query: antenatalRegisterQuerySchema },
+  responses: {
+    200: { description: 'Tệp .xlsx', content: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: { type: 'string', format: 'binary' } } } },
+    400: errorResponse('Khoảng ngày sai hoặc dài hơn 1 năm'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền antenatal_register.read'),
   },
 });
 

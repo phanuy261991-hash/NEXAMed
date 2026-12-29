@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { MagnifyingGlass, Plus, Trash, Warning } from '@phosphor-icons/react';
-import type { CreateLabIndicatorRequest, LabIndicatorDetail, LabIndicatorValueType, LabReferenceAgeUnit, LabReferenceSex, UpdateLabIndicatorRequest } from '@nexamed/shared';
+import type { AntenatalLabUse, CreateLabIndicatorRequest, LabIndicatorDetail, LabIndicatorValueType, LabReferenceAgeUnit, LabReferenceSex, UpdateLabIndicatorRequest } from '@nexamed/shared';
 import { BoxedSection } from '../../shared/ui/BoxedSection';
 import { Button } from '../../shared/ui/Button';
 import { Combobox, withLegacyValueOption } from '../../shared/ui/Combobox';
@@ -13,6 +13,7 @@ import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { makeDraftId } from '../../shared/make-draft-id';
 import { useHasPermission } from '../auth/usePermission';
+import { useCompanyHasSpecialty } from '../branch/specialty-capabilities';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
 import {
   useCreateLabIndicatorMutation,
@@ -31,6 +32,14 @@ const VALUE_TYPE_OPTIONS = [
   { value: 'NUMBER', label: 'Số' },
   { value: 'TEXT', label: 'Chữ' },
   { value: 'CHOICE', label: 'Chọn từ danh sách' },
+];
+
+const ANTENATAL_USE_OPTIONS: { value: '' | AntenatalLabUse; label: string }[] = [
+  { value: '', label: 'Không dùng' },
+  { value: 'HIV', label: 'HIV' },
+  { value: 'SYPHILIS', label: 'Giang mai' },
+  { value: 'HBSAG', label: 'Viêm gan B' },
+  { value: 'GLUCOSE', label: 'Đường huyết' },
 ];
 
 const SEX_LABELS: Record<LabReferenceSex, string> = { MALE: 'Nam', FEMALE: 'Nữ', ANY: 'Chung' };
@@ -205,6 +214,8 @@ function IndicatorForm({
   const [valueType, setValueType] = useState<LabIndicatorValueType>(detail?.valueType ?? 'NUMBER');
   const [decimals, setDecimals] = useState(detail?.decimals === null || detail?.decimals === undefined ? '' : String(detail.decimals));
   const [sortOrder, setSortOrder] = useState(detail?.sortOrder ?? 0);
+  const [antenatalUse, setAntenatalUse] = useState<'' | AntenatalLabUse>(detail?.antenatalUse ?? '');
+  const showAntenatalUse = useCompanyHasSpecialty('obstetric') || (detail?.antenatalUse ?? null) !== null;
   const [choices, setChoices] = useState((detail?.choiceOptions ?? []).join('; '));
   const isActive = detail?.isActive ?? true;
   const [rows, setRows] = useState<ReferenceRow[]>(
@@ -296,6 +307,7 @@ function IndicatorForm({
           valueType,
           isActive: active,
           sortOrder,
+          antenatalUse: antenatalUse || null,
           ...(abbreviation.trim() ? { abbreviation: abbreviation.trim() } : {}),
           ...(unit.trim() ? { unit: unit.trim() } : {}),
           ...(numeric && decimalsValue !== undefined ? { decimals: decimalsValue } : {}),
@@ -314,6 +326,7 @@ function IndicatorForm({
           choiceOptions: valueType === 'CHOICE' ? choiceList : null,
           isActive: active,
           sortOrder,
+          antenatalUse: antenatalUse || null,
           references: built.references,
         };
         await updateMutation.mutateAsync({ id: detail.id, body });
@@ -407,6 +420,15 @@ function IndicatorForm({
               </label>
               <input id="li-sort" type="number" min={0} value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value))} className={inputClassName} />
             </div>
+            {showAntenatalUse && (
+              <div className="col-span-2 flex flex-col gap-1.5">
+                <label htmlFor="li-antenatal" className={labelClassName}>
+                  Dùng cho sổ khám thai
+                </label>
+                <Combobox id="li-antenatal" value={antenatalUse} onChange={(v) => setAntenatalUse(v as '' | AntenatalLabUse)} options={ANTENATAL_USE_OPTIONS} disabled={locked} />
+                {(antenatalUse === 'HIV' || antenatalUse === 'SYPHILIS') && <span className="text-[13px] text-slate-600">Kết quả chỉ hiện với người được xem thông tin hạn chế.</span>}
+              </div>
+            )}
             {valueType === 'CHOICE' && (
               <div className="col-span-2 flex flex-col gap-1.5 sm:col-span-4">
                 <label htmlFor="li-choices" className={labelClassName}>

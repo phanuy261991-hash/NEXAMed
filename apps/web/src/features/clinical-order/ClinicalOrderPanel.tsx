@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle, Lock, MagnifyingGlass, Package, Plus, Trash, Warning } from '@phosphor-icons/react';
-import type { ClinicalOrderDetail, ClinicalOrderPerformance, SaveClinicalOrderRequest, TechnicalServiceItem } from '@nexamed/shared';
+import type { ClinicalOrderPerformance, TechnicalServiceItem } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
@@ -23,90 +23,8 @@ import { getServicePackage, resolvePrices } from '../pricing/pricing.api';
 import { useServicePackagesQuery } from '../pricing/pricing.queries';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { ClinicalOrderPrintView } from './ClinicalOrderPrintView';
+import { fromServer, toSaveRequest, type Draft, type DraftItem, type DraftPackage } from './clinical-order-draft';
 import { useClinicalOrderQuery, usePrintClinicalOrderMutation, useSaveClinicalOrderMutation } from './clinical-order.queries';
-
-/** 1 dịch vụ lẻ đang soạn. `id` có = đã lưu trên phiếu; `locked` = tiền đã thu/đã thực hiện nên không gỡ/đổi được. */
-interface DraftItem {
-  key: string;
-  id?: string;
-  performance: ClinicalOrderPerformance;
-  technicalServiceId?: string;
-  freeTextName?: string;
-  code: string | null;
-  name: string;
-  placeName: string | null;
-  quantity: number;
-  note: string;
-  /** Đơn giá xem trước (dòng chưa lưu) hoặc đã chốt (đã lưu) — `null` = không tính tiền. */
-  unitPrice: number | null;
-  locked: boolean;
-  /** Dòng đã huỷ theo lượt khám bị huỷ (docs/DECISIONS.md #219) — hiện nhãn "Đã huỷ", không tính vào tạm tính. */
-  cancelled: boolean;
-}
-
-interface DraftChild {
-  code: string | null;
-  name: string;
-  placeName: string | null;
-  quantity: number;
-}
-
-interface DraftPackage {
-  key: string;
-  id?: string;
-  servicePackageId: string;
-  code: string;
-  name: string;
-  unitPrice: number;
-  children: DraftChild[];
-  locked: boolean;
-}
-
-interface Draft {
-  items: DraftItem[];
-  packages: DraftPackage[];
-}
-
-/** Gói mà MỌI dịch vụ con đều do khách từ chối ở quầy (#280) — không còn thực hiện, không còn tính tiền, chỉ còn hiện ở khối "Đã huỷ — khách không làm". */
-function isDeadPackage(order: ClinicalOrderDetail, packageId: string): boolean {
-  const children = order.items.filter((i) => i.packageId === packageId);
-  return children.length > 0 && children.every((i) => i.declinedAt !== null);
-}
-
-function fromServer(order: ClinicalOrderDetail | null): Draft {
-  if (!order) return { items: [], packages: [] };
-  return {
-    items: order.items
-      .filter((i) => i.packageId === null && i.declinedAt === null)
-      .map((i) => ({
-        key: i.id,
-        id: i.id,
-        performance: i.performance,
-        technicalServiceId: i.technicalServiceId ?? undefined,
-        freeTextName: i.itemKind === 'FREE_TEXT' ? i.name : undefined,
-        code: i.code,
-        name: i.name,
-        placeName: i.placeName,
-        quantity: i.quantity,
-        note: i.note ?? '',
-        unitPrice: i.unitPrice,
-        locked: !i.editable,
-        cancelled: i.status === 'CANCELLED',
-      })),
-    packages: order.packages
-      .filter((p) => !isDeadPackage(order, p.id))
-      .map((p) => ({
-      key: p.id,
-      id: p.id,
-      servicePackageId: p.servicePackageId,
-      code: p.code,
-      name: p.name,
-      unitPrice: p.unitPrice,
-      children: order.items.filter((i) => i.packageId === p.id && i.declinedAt === null).map((i) => ({ code: i.code, name: i.name, placeName: i.placeName, quantity: i.quantity })),
-      locked: !p.editable,
-    })),
-  };
-}
 
 /** Chữ ký nội dung để biết có thay đổi chưa lưu (so với bản server). */
 function signature(draft: Draft): string {
@@ -270,24 +188,11 @@ export function ClinicalOrderPanel({
     setDraft((prev) => ({ ...prev, items: prev.items.map((i) => (i.key === key ? { ...i, ...patch } : i)) }));
   }
 
-  function buildRequest(): SaveClinicalOrderRequest {
-    return {
-      items: draft.items.map((i) => ({
-        ...(i.id ? { id: i.id } : {}),
-        performance: i.performance,
-        ...(i.technicalServiceId ? { technicalServiceId: i.technicalServiceId } : { freeTextName: i.freeTextName }),
-        quantity: i.quantity,
-        ...(i.performance === 'EXTERNAL' && i.note.trim() !== '' ? { note: i.note.trim() } : {}),
-      })),
-      packages: draft.packages.map((p) => ({ ...(p.id ? { id: p.id } : {}), servicePackageId: p.servicePackageId })),
-    };
-  }
-
   async function handleSave() {
     setLocalError(null);
     setSavedFlash(false);
     const ok = await run(async () => {
-      const res = await saveMutation.mutateAsync(buildRequest());
+      const res = await saveMutation.mutateAsync(toSaveRequest(draft));
       setDraft(fromServer(res.order));
       setLoadedFor(`${encounterId}:${res.order?.id ?? 'none'}:${res.order?.version ?? 0}`);
     });
