@@ -2,6 +2,10 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 29/12/2026 (phần 4) — Danh mục chuyên môn nạp sẵn
+
+- Công ty mới có sẵn 12 dịch vụ xét nghiệm (36 chỉ số), 4 dịch vụ hình ảnh và điện tim kèm mẫu kết quả, 5 mẫu lời dặn. Không có giá và khoảng tham chiếu (#365). Công ty đang chạy không đổi.
+
 ## 29/12/2026 (phần 3) — Gói Sản phụ khoa S5
 
 - **Cảnh báo thuốc cho thai phụ và người cho con bú** ở tab Kê đơn, theo từng giai đoạn thai, kèm lý do, thuốc thay và nguồn; kiểm cả thuốc đang dùng, có thể chặn ký (#364).

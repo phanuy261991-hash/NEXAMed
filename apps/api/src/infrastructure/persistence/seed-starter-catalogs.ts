@@ -14,6 +14,7 @@ import {
   type StarterFixedCodeItem,
 } from '@nexamed/core';
 import { insertMissing, seedByName } from './seed-reference-catalog';
+import { seedTenantStarterClinical } from './seed-starter-clinical';
 
 type SeedClient = Prisma.TransactionClient | PrismaClient;
 
@@ -43,4 +44,5 @@ export async function seedTenantStarterCatalogs(client: SeedClient, tenantId: st
   await seedByName(client, tenantId, actorId, 'STORAGE_LOCATION', byName(STARTER_STORAGE_LOCATION_NAMES));
   await seedByName(client, tenantId, actorId, 'COUNTRY_OF_ORIGIN', byName(STARTER_COUNTRY_OF_ORIGIN_NAMES));
   await seedByName(client, tenantId, actorId, 'MANUFACTURER', byName(STARTER_MANUFACTURER_NAMES));
+  await seedTenantStarterClinical(client, tenantId, actorId);
 }

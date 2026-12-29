@@ -487,3 +487,14 @@ Mockup đã duyệt: https://claude.ai/artifact/LSXYkkYLyfKqGZNbt2zaU7.
 - **Quyền**: dùng chung `drug_interaction.read`, `drug_interaction.manage`, công tắc theo `clinic_config.update`; không thêm quyền mới. Ngày dự sinh từ hồ sơ chỉ trả cho người có `care_episode.read`.
 - **Chi nhánh**: quy tắc và cấu hình chung cả công ty; câu trả lời theo lượt khám nên theo chi nhánh của lượt, lần trước được nhắc lại ở chi nhánh khác vì đi theo người bệnh. Dùng cho mọi loại phòng khám.
 - **Khác mockup**: hộp Nhập Excel dùng hộp nhiều bước chung của phần mềm.
+
+## 365 — Danh mục chuyên môn nạp sẵn cho công ty mới (29/12/2026, chủ dự án giao làm)
+
+- **Nạp lúc tạo công ty**, nối vào `seedTenantStarterCatalogs`; công ty đang chạy không bị thêm dòng nào. Chạy lại không trùng, không tạo lại dòng đã xoá. Mọi dòng phòng khám sửa, ẩn được. Dữ liệu ở `packages/core/src/reference-catalog/starter-clinical-data.ts`.
+- **Xét nghiệm**: 36 chỉ số, 12 dịch vụ. Không có giá: chưa khai giá thì máy chủ không cho chỉ định làm tại phòng khám. Không có khoảng tham chiếu: ngưỡng tuỳ máy và hoá chất, phòng khám tự khai; chưa khai thì phiếu không đánh dấu cao, thấp.
+- **Hình ảnh, điện tim**: 4 dịch vụ, mỗi dịch vụ một mẫu kết quả bình thường. Mẫu không đặt mặc định nên không tự điền vào phiếu.
+- **Lời dặn**: 5 mẫu, không nêu thuốc hay liều. "Dấu hiệu cần đưa trẻ đi khám ngay" theo danh sách IMCI trong Quyết định 4487/QĐ-BYT.
+- **Ô "đi khám ngay" ở mẫu in Phiếu hướng dẫn dùng thuốc vẫn để trống** (giữ #351): ô này in cho cả người lớn, còn danh sách có nguồn chỉ dành cho trẻ em.
+- Câu chữ mẫu kết quả và lời dặn do người viết mã soạn, **cần bác sĩ đọc lại trước khi phát hành**.
+- **Chi nhánh**: danh mục chung cả công ty.
+- **Liều trẻ em** làm riêng, đã chốt 8 câu (`docs/TASK.md`), chờ mockup.

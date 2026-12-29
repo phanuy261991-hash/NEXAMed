@@ -363,8 +363,8 @@ Menu: Quản trị
 |---|---|---|---|
 | DM-01 | Danh mục dùng chung (`/admin/catalog`) | Địa giới, dân tộc, nghề nghiệp, nguồn khách, loại tiếp nhận, hình thức thanh toán, loại thu chi, loại lịch hẹn... | "Cách sinh": có chi nhánh Nhi |
 | DM-02 | Tổ chức và Nhân sự (`/admin/catalog-organization`) | Khoa/phòng, học vị, chức danh, trạng thái và hình thức làm việc | |
-| DM-03 | Chuyên môn (`/admin/catalog-clinical`) | ICD-10, bệnh được kê trên 30 ngày, từ viết tắt chẩn đoán, dị nguyên, tương tác thuốc, thuốc cho thai phụ, dịch vụ khám, mẫu lời dặn | Vắc-xin, gói tiêm: Gói Tiêm chủng |
-| DM-04 | Cận lâm sàng (`/admin/catalog-paraclinical`) | Dịch vụ kỹ thuật, chỉ số xét nghiệm, gói dịch vụ, mẫu bệnh phẩm, mẫu kết quả | |
+| DM-03 | Chuyên môn (`/admin/catalog-clinical`) | ICD-10, bệnh được kê trên 30 ngày, từ viết tắt chẩn đoán, dị nguyên, tương tác thuốc, thuốc cho thai phụ, dịch vụ khám, mẫu lời dặn (công ty mới có sẵn 5 mẫu) | Vắc-xin, gói tiêm: Gói Tiêm chủng |
+| DM-04 | Cận lâm sàng (`/admin/catalog-paraclinical`) | Dịch vụ kỹ thuật, chỉ số xét nghiệm, gói dịch vụ, mẫu bệnh phẩm, mẫu kết quả. Công ty mới có sẵn 12 dịch vụ xét nghiệm, 4 dịch vụ hình ảnh và điện tim kèm mẫu kết quả, chưa có giá và khoảng tham chiếu | |
 | DM-05 | Danh mục kho (`/admin/catalog-warehouse`) | Kho, hoạt chất, nhóm dị ứng chéo, nhóm thuốc, đường dùng, hãng và nước sản xuất... | |
 | DM-06 | Nhập danh mục từ Excel | Thuốc, vật tư, dịch vụ kỹ thuật, hoạt chất, tương tác thuốc, thuốc cho thai phụ, giá đối tác xét nghiệm | |
 

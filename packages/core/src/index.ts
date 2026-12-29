@@ -6,6 +6,7 @@ export * from './vaccine/vaccination-refund';
 export * from './reference-catalog/data';
 export * from './reference-catalog/unit-seed-data';
 export * from './reference-catalog/starter-seed-data';
+export * from './reference-catalog/starter-clinical-data';
 export * from './reference-catalog/seed-types';
 export * from './reference-catalog/active-ingredient-seed.data';
 export * from './reference-catalog/cross-allergy-group-seed.data';

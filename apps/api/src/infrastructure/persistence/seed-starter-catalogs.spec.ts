@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { createTwoTenantFixture, SYSTEM_TEST_ACTOR, type TwoTenantFixture } from '../../testing/tenant-fixture';
 import { seedTenantDefaultCatalogs } from './seed-tenant-catalogs';
 import { seedTenantStarterCatalogs } from './seed-starter-catalogs';
+import { STARTER_ADVICE_TEMPLATES, STARTER_IMAGING_SERVICES, STARTER_LAB_INDICATORS, STARTER_LAB_SERVICES } from '@nexamed/core';
 
 /**
  * Dữ liệu mẫu ban đầu của danh mục nhỏ (chủ dự án chốt 03/12/2026): chỉ công ty MỚI nhận; `db:seed` (seedTenantDefaultCatalogs) KHÔNG thêm
@@ -62,6 +63,44 @@ describe('seedTenantStarterCatalogs — dữ liệu mẫu ban đầu', () => {
     expect(expenseTypes.filter((t) => t.direction === 'EXPENSE')).toHaveLength(7);
 
     expect(await privileged.referenceCatalog.count({ where: { tenantId: fixture.tenantB.id } })).toBe(fixtureRows);
+  });
+
+  it('danh mục chuyên môn: đủ chỉ số, dịch vụ, mẫu; không giá, không khoảng tham chiếu, không mẫu tự điền; công ty kia không có', async () => {
+    const tenantId = fixture.tenantA.id;
+    const services = await privileged.technicalService.findMany({ where: { tenantId }, include: { indicators: { include: { indicator: true }, orderBy: { sortOrder: 'asc' } }, templates: true, prices: true } });
+    expect(services).toHaveLength(STARTER_LAB_SERVICES.length + STARTER_IMAGING_SERVICES.length);
+    expect(services.flatMap((s) => s.prices)).toEqual([]);
+    for (const def of STARTER_LAB_SERVICES) {
+      const service = services.find((s) => s.name === def.name)!;
+      expect(service.indicators.map((l) => l.indicator.abbreviation)).toEqual(def.indicators);
+      expect(service.categoryCode).not.toBeNull();
+      expect(service.specimenTypeCode).not.toBeNull();
+    }
+    const templates = services.flatMap((s) => s.templates);
+    expect(templates).toHaveLength(STARTER_IMAGING_SERVICES.length);
+    expect(templates.every((t) => !t.isDefault)).toBe(true);
+    const units = new Set((await privileged.referenceCatalog.findMany({ where: { tenantId, category: 'LAB_RESULT_UNIT' } })).map((u) => u.name));
+    const indicators = await privileged.labIndicator.findMany({ where: { tenantId } });
+    expect(indicators).toHaveLength(STARTER_LAB_INDICATORS.length);
+    expect(indicators.filter((i) => i.unit !== null && !units.has(i.unit)).map((i) => i.name)).toEqual([]);
+    expect(await privileged.labIndicatorReference.count({ where: { tenantId } })).toBe(0);
+    expect(await privileged.adviceTemplate.count({ where: { tenantId } })).toBe(STARTER_ADVICE_TEMPLATES.length);
+    for (const other of [privileged.technicalService, privileged.labIndicator, privileged.adviceTemplate] as { count(a: object): Promise<number> }[]) {
+      expect(await other.count({ where: { tenantId: fixture.tenantB.id } })).toBe(0);
+    }
+  });
+
+  it('danh mục chuyên môn: chạy lại không trùng, không tạo lại dòng phòng khám đã xoá hay sửa', async () => {
+    const tenantId = fixture.tenantA.id;
+    const name = STARTER_ADVICE_TEMPLATES[0]!.name;
+    await privileged.adviceTemplate.updateMany({ where: { tenantId, name }, data: { deletedAt: new Date() } });
+    await privileged.technicalService.updateMany({ where: { tenantId, name: 'HBsAg' }, data: { isActive: false } });
+    const counts = () => Promise.all([privileged.technicalService.count({ where: { tenantId } }), privileged.labIndicator.count({ where: { tenantId } }), privileged.resultTemplate.count({ where: { tenantId } }), privileged.adviceTemplate.count({ where: { tenantId } })]);
+    const before = await counts();
+    await seedTenantStarterCatalogs(privileged, tenantId, SYSTEM_TEST_ACTOR);
+    expect(await counts()).toEqual(before);
+    expect(await privileged.adviceTemplate.count({ where: { tenantId, name, deletedAt: null } })).toBe(0);
+    expect((await privileged.technicalService.findFirstOrThrow({ where: { tenantId, name: 'HBsAg' } })).isActive).toBe(false);
   });
 
   it('chạy lại không tạo trùng và KHÔNG hồi sinh/ghi đè chỉnh sửa của công ty', async () => {
