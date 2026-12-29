@@ -64,6 +64,7 @@ const QUEUE_ITEM_INCLUDE = {
           status: true,
           doctorId: true,
           patient: { select: { id: true, fullName: true, patientCode: true, dob: true, gender: true, phone: true } },
+          careEpisode: { select: { id: true, kind: true, dueDate: true, datingMethod: true, fetusCount: true, fetusNames: true, closedOn: true } },
         },
       },
     },
@@ -286,6 +287,23 @@ export class ClinicalOrderRepository {
       where: { tenantId, clinicalOrderId, deletedAt: null, performance: 'IN_HOUSE', technicalServiceId: { not: null }, status: { not: 'CANCELLED' }, order: { encounter: branchId === null ? {} : { branchId } } },
       include: QUEUE_ITEM_INCLUDE,
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    });
+  }
+
+  /** Siêu âm thai chưa duyệt của một thai kỳ ở chi nhánh đang làm việc: dịch vụ nằm trong `technicalServiceIds` hoặc bản nháp đã chọn bộ ô số sản khoa (#363). */
+  listOpenScans(tx: Prisma.TransactionClient, tenantId: string, filter: { branchId: string; careEpisodeId: string; technicalServiceIds: string[]; measureKinds: string[]; departmentId?: string }) {
+    return tx.clinicalOrderItem.findMany({
+      where: {
+        tenantId,
+        deletedAt: null,
+        performance: 'IN_HOUSE',
+        status: { in: ['ORDERED', 'IN_PROGRESS', 'RESULTED'] },
+        technicalService: { serviceKind: { not: 'LAB' }, ...(filter.departmentId ? { departmentId: filter.departmentId } : {}) },
+        order: { deletedAt: null, encounter: { careEpisodeId: filter.careEpisodeId, branchId: filter.branchId, status: { not: 'CANCELLED' } } },
+        OR: [{ technicalServiceId: { in: filter.technicalServiceIds } }, { results: { some: { deletedAt: null, measurementKind: { in: filter.measureKinds } } } }],
+      },
+      select: { id: true, name: true, status: true, createdAt: true, order: { select: { encounterId: true } } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
   }
 

@@ -1,7 +1,8 @@
-import type { AntenatalMilestone, AntenatalSchedule, AntenatalVisit, CareEpisode, CurrentMedicationsResponse, ObgynHistory, PatientDetail } from '@nexamed/shared';
+import type { AntenatalMilestone, AntenatalSchedule, AntenatalVisit, CareEpisode, CurrentMedicationsResponse, ObgynHistory, PatientDetail, PregnancyUltrasoundListResponse } from '@nexamed/shared';
 import { PREGNANCY_RISK_LEVEL_LABELS, datingSourceText, formatDay, formatGestationalAge, gestationalDaysOn, riskReasonText } from '../care-episode/pregnancy-view';
 import { RESTRICTED_INFO_NOTICE, formatPara } from '../obgyn-history/obgyn-history-view';
 import { antenatalRows, bloodPressureText, decimalText, heartRateText, measuresOf, URINE_PROTEIN_LABELS } from './antenatal-view';
+import { scanTable } from '../ultrasound/scan-summary';
 import { milestoneOutcome } from './milestone-view';
 
 /** Mô hình thuần của ba giấy đưa mẹ (gói Sản phụ khoa S3, docs/DECISIONS.md #362): phiếu khám thai, tóm tắt thai kỳ, phiếu đếm cử động thai. */
@@ -19,6 +20,8 @@ export interface AntenatalPrintData {
   heightMm: number | null;
   gestationalDays: number | null;
   milestones: AntenatalMilestone[];
+  /** `null` khi người in không xem được kết quả siêu âm. */
+  ultrasounds: PregnancyUltrasoundListResponse | null;
   history: Pick<ObgynHistory, 'para' | 'hasHidden'> | null;
   medications: CurrentMedicationsResponse | null;
   dangerSigns: AntenatalSchedule['dangerSigns'];
@@ -79,6 +82,8 @@ export interface SummaryPaper {
   info: InfoRow[];
   /** Mốc, ngày, kết quả; chỉ mốc đã có kết quả hoặc đã đánh dấu. */
   milestones: [string, string, string][];
+  /** Ngày, tuổi thai, lưỡng đỉnh, chu vi đầu, chu vi bụng, xương đùi, cân nặng; cũ nhất trước. */
+  scans: string[][];
   /** Ngày, tuổi thai, cân nặng, huyết áp, protein niệu, bề cao TC, tim thai; cũ nhất trước. */
   visits: string[][];
   medications: string;
@@ -106,6 +111,7 @@ export function summaryPaper(data: AntenatalPrintData, today: string): SummaryPa
     milestones: data.milestones
       .filter((m) => m.status === 'DONE' || m.status === 'ELSEWHERE' || m.status === 'DECLINED')
       .map((m) => [m.name, m.doneOn ? formatDay(m.doneOn) : '', milestoneOutcome({ ...m, doneOn: null }, null) || (m.status === 'DECLINED' ? 'Người bệnh từ chối' : 'Đã làm')]),
+    scans: scanTable(data.ultrasounds),
     visits: [...data.visits].reverse().map((v) => {
       const m = measuresOf(v.exam, v.vitals, { gestationalDays: v.gestationalDays, fetusCount: data.fetusCount, prePregnancyWeightGram: data.prePregnancyWeightGram, heightMm: null });
       return [

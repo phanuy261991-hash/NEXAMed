@@ -80,6 +80,8 @@ export interface SectionToCheck {
   indicators: readonly IndicatorValueToCheck[];
   descriptionText: string | null | undefined;
   conclusionText: string | null | undefined;
+  /** Kết quả có ô số (siêu âm sản phụ khoa, #363): số đo thay phần mô tả nên mô tả không bắt buộc. */
+  hasMeasurements?: boolean;
 }
 
 const blank = (v: string | null | undefined): boolean => v === null || v === undefined || v.trim() === '';
@@ -107,7 +109,7 @@ export function checkParaclinicalSectionComplete(section: SectionToCheck): strin
     }
   }
   if (needsNarrative) {
-    if (blank(section.descriptionText)) errors.push(`"${section.serviceName}": chưa nhập mô tả.`);
+    if (!section.hasMeasurements && blank(section.descriptionText)) errors.push(`"${section.serviceName}": chưa nhập mô tả.`);
     if (blank(section.conclusionText)) errors.push(`"${section.serviceName}": chưa nhập kết luận.`);
   }
   return errors;

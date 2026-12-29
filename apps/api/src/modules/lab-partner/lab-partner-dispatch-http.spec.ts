@@ -533,6 +533,25 @@ describe('HTTP e2e — /api/v1/lab-partner-dispatch (Gửi mẫu đối tác)', 
     expect((await http().post(`${QUEUE}/items/${onlyA}/return`).set(authed(nurseToken)).send({ reason: 'Sai tệp' })).status).toBe(409);
   });
 
+  it('kết quả về thai (NIPT, lượt khám đang theo thai kỳ): phải xác nhận tệp không ghi giới tính thai; kết luận có chữ giới tính thì chặn', async () => {
+    const order = await collectedOrder([svcOnlyA]);
+    const itemId = order.items[0]!.id;
+    const encounter = await privileged.encounter.findUniqueOrThrow({ where: { id: order.encounterId } });
+    const by = { createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR };
+    const episode = await privileged.careEpisode.create({ data: { tenantId: fixture.tenantA.id, patientId: encounter.patientId, kind: 'PREGNANCY', title: 'Thai kỳ', openedOn: new Date(), ...by } });
+    await privileged.encounter.update({ where: { id: encounter.id }, data: { careEpisodeId: episode.id } });
+    expect((await send(adminToken, { supplierId: partnerA.id, itemIds: [itemId] })).status).toBe(200);
+    expect((await receive(nurseToken, [itemId])).status).toBe(200);
+    const awaiting = await http().get(`${QUEUE}/awaiting?encounterId=${order.encounterId}`).set(authed(doctorToken));
+    expect(awaiting.body.data.items).toMatchObject([{ itemId, isFetal: true }]);
+    const approve = (body: Record<string, unknown>) => http().post(`${QUEUE}/items/${itemId}/approve`).set(authed(doctorToken)).send(body);
+    expect((await approve({ conclusionText: 'Nguy cơ thấp' })).body.error.message).toMatch(/đánh dấu xác nhận/);
+    expect((await approve({ conclusionText: 'Nguy cơ thấp, bé gái', noFetalSexConfirmed: true })).body.error.message).toMatch(/Kết luận có chữ chỉ giới tính thai/);
+    const done = await approve({ conclusionText: 'Nguy cơ thấp', noFetalSexConfirmed: true });
+    expect(done.status, JSON.stringify(done.body)).toBe(200);
+    expect(await privileged.paraclinicalResult.findFirstOrThrow({ where: { clinicalOrderItemId: itemId, deletedAt: null } })).toMatchObject({ conclusionText: 'Nguy cơ thấp', noFetalSexConfirmedBy: doctorUserId });
+  });
+
   it('trả lại kỹ thuật viên (chưa duyệt): bỏ kết quả nháp, ĐẢO bút toán nợ, mẫu về "Đã gửi"; nhận lại được', async () => {
     const placed = await collectedOrder([svcOnlyA]);
     const onlyA = itemOf(placed, svcOnlyA).id;

@@ -167,11 +167,12 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
       });
       await click();
       await p.waitForFunction(() => window.__printed > 0);
+      const text = await p.locator('.print-area').last().textContent(); // Tờ in được gỡ ngay sau khi in.
       const bytes = await p.pdf({ preferCSSPageSize: true, printBackground: true });
       fs.writeFileSync(path.join(OUT, `${name}.pdf`), bytes);
       const pages = (await PDFDocument.load(bytes)).getPages();
       const mm = (v) => Math.round((v * 25.4) / 72);
-      return { pages: pages.length, size: `${mm(pages[0].getWidth())}x${mm(pages[0].getHeight())}`, text: await p.locator('.print-area').last().textContent() };
+      return { pages: pages.length, size: `${mm(pages[0].getWidth())}x${mm(pages[0].getHeight())}`, text };
     };
 
     // (1) Danh mục Chỉ số xét nghiệm: khai "Dùng cho sổ khám thai" rồi áp ngay cho kết quả cũ

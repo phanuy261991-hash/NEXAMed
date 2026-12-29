@@ -18,6 +18,9 @@ import { PregnancyRiskDialog } from '../care-episode/PregnancyRiskDialog';
 import { useCareEpisodesQuery } from '../care-episode/care-episode.queries';
 import { formatGestationalAge } from '../care-episode/pregnancy-view';
 import { CheckField, Field, InputField, optionsOf } from '../obgyn-history/fields';
+import { ScanFindings } from '../ultrasound/ScanFindings';
+import { fillFromScan, scanOfEncounter, usesScan } from '../ultrasound/scan-summary';
+import { usePregnancyUltrasoundsQuery } from '../ultrasound/ultrasound.queries';
 import {
   ANEMIA_LABELS,
   ANTENATAL_LIMITS,
@@ -111,6 +114,14 @@ export function AntenatalExamDialog({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [measuredAt, pregnancy.prePregnancyWeightGram]);
+
+  // Siêu âm của chính lượt này đã duyệt: điền tim thai, ngôi thai còn trống, không đè số bác sĩ đã gõ.
+  const scan = scanOfEncounter(usePregnancyUltrasoundsQuery(patient.id, pregnancy.careEpisodeId).data, encounterId);
+  const scanAt = scan?.resultedAt;
+  useEffect(() => {
+    if (scan && !amend) setDraft((d) => ({ ...d, fetuses: fillFromScan(d.fetuses, scan.measurements!) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi có kết quả siêu âm mới.
+  }, [scanAt]);
 
   const patch = (p: Partial<AntenatalDraft>) => setDraft((d) => ({ ...d, ...p }));
   const patchFetus = (index: number, p: Partial<AntenatalDraft['fetuses'][number]>) => setDraft((d) => ({ ...d, fetuses: d.fetuses.map((f, i) => (i === index ? { ...f, ...p } : f)) }));
@@ -257,6 +268,7 @@ export function AntenatalExamDialog({
                       <AlertHint text={hint('fetalHeartRate')} />
                     </>
                   )}
+                  {scan && <ScanFindings scan={scan} prefilled={usesScan(draft.fetuses, scan.measurements!)} />}
                 </div>
               </BoxedSection>
               <BoxedSection badge="Kết luận">

@@ -552,3 +552,17 @@ Mockup đã duyệt: https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs. Điểm 
 - **Sổ khám thai A3/CSYT**: 29 cột, theo chi nhánh, gồm lượt đã hoàn tất có phiếu khám thai. Máy chủ dựng và che từng ô nên màn hình, bản in và Excel giống nhau. Mở khẩn không áp dụng cho sổ, vì sổ là xem hàng loạt. Tối đa 366 ngày; màn hình và bản in 1.000 lượt, Excel 10.000 lượt. Xuất Excel có nhật ký.
 - **Quyền mới**: `antenatal_exam.read`, `antenatal_exam.update`, `pregnancy_follow_up.read`, `pregnancy_follow_up.contact`, `antenatal_register.read`. Lễ tân chỉ có hai quyền `pregnancy_follow_up`. Bác sĩ ghi phiếu khám thai của lượt mình khám, nhưng đánh dấu mốc được cho mọi thai kỳ, vì mốc thuộc hồ sơ dùng chung (#359).
 - **Chưa làm**: số đo thai và nước ối (S4); che mã bệnh nhạy cảm trong chẩn đoán và bệnh nền, nên bệnh nền vẫn hiện ở cột Tiền sử của sổ.
+
+## 363 — Gói Sản phụ khoa S4: siêu âm sản phụ khoa (29/12/2026, chủ dự án chốt 8 câu)
+
+Mockup đã duyệt: https://claude.ai/artifact/4ABvMq8dSHMK2bTHW6xLjX. Điểm chốt ở `docs/product/obgyn-pack-plan.md`, câu 45 đến 52.
+
+- **Số đo nhập một chỗ**, ở màn Nhập kết quả cận lâm sàng. Màn khám chỉ có khối "Siêu âm thai" tóm tắt và nút "Mở phiếu siêu âm" (chủ dự án đổi chữ so với mockup, để không hiểu nhầm là nhập ngay ở màn khám): gọi vào phòng rồi mở màn đó ở thẻ mới, để không mất phiếu khám đang nhập dở. Phiếu khám thai lấy tim thai, ngôi thai từ siêu âm đã duyệt của chính lượt, không đè số bác sĩ đã gõ.
+- **Sáu mẫu có ô số**: thai sớm, độ mờ da gáy, hình thái, tăng trưởng thai, phụ khoa, nang noãn. Nạp sẵn một lần khi công ty có chi nhánh Sản phụ khoa, dùng chung cả công ty, phòng khám chọn dịch vụ cho từng mẫu. Mẫu có ô số chỉ người có quyền `technical_service.update` sửa; mẫu chỉ có chữ vẫn theo `result_template.manage`. Câu mô tả, kết luận tự cập nhật theo số tới khi sửa tay; còn ô chưa điền thì không duyệt được.
+- **Không có ô giới tính thai.** Mô tả, kết luận, ghi chú, giá trị chỉ số có chữ chỉ giới tính thì máy chủ chặn duyệt, giao diện tô đỏ đúng chữ và khoá nút in. Có ảnh hoặc tệp thì người duyệt phải xác nhận đã kiểm; tải thêm ảnh thì phải xác nhận lại. Phần mềm không đọc được chữ trong ảnh. Áp cho cả kết quả đối tác gửi về (NIPT) và mọi xét nghiệm gửi đối tác của lượt đang theo thai kỳ.
+- **Bách phân vị và biểu đồ** theo WHO (Kiserud và cộng sự, PLoS Med 2017, e1002220, CC BY 4.0, có ghi nguồn), tuần 14 đến 40, năm đường 5, 10, 50, 90, 95. Cân nặng ước tính theo Hadlock, tuổi thai theo chiều dài đầu mông theo Robinson. Ngoài khoảng 10 đến 90 thì tô đỏ, gợi ý xem lại mức nguy cơ, không tự kết luận. **Công thức, ngưỡng và câu mẫu phải có bác sĩ sản thẩm định trước khi giao khách.**
+- **Gợi ý đổi ngày dự sinh** chỉ ở siêu âm thai sớm và độ mờ da gáy; mở hộp Cập nhật thai kỳ (#361) điền sẵn, bác sĩ ghi lý do rồi mới đổi.
+- **Số đo lưu trên bản kết quả** (`paraclinical_result`), nên ký, bất biến và đính chính như kết quả khác. Tuổi thai và ngày dự sinh chụp lại lúc duyệt.
+- **Chi nhánh**: kết quả theo chi nhánh của lượt khám; danh sách siêu âm của một thai kỳ xem được liên chi nhánh khi mở đúng hồ sơ. Mẫu chung cả công ty.
+- **Không thêm quyền mới.** Lễ tân không xem được số đo của thai kỳ. Khác mockup phân quyền: quản trị phòng khám vẫn nhập và duyệt được như trước, không gỡ quyền sẵn có.
+- **Đa thai**: mỗi thai một cột số đo; biểu đồ vẽ chung, có chú giải từng thai.

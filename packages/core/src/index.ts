@@ -139,6 +139,7 @@ export * from './report/quality-report-math';
 export * from './report/vaccination-report-math';
 export * from './vaccine/vaccine-plan';
 export * from './antenatal/milestones';
+export * from './ultrasound/fetal-result';
 export * from './antenatal/follow-up';
 export * from './antenatal/register';
 export * from './growth/growth-age';

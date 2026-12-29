@@ -22,6 +22,7 @@ const data: AntenatalPrintData = {
   history: { para: { term: 1, preterm: 0, abortion: 0, living: 1 }, hasHidden: false },
   medications: { fromPrescriptions: [{ drugName: 'Sắt và acid folic', prescriptionNo: null, signedDate: '2026-12-01', remainingDays: 5 }], external: [], canManage: false },
   dangerSigns: signs,
+  ultrasounds: null,
 };
 
 describe('giấy in khám thai', () => {

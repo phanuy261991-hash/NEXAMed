@@ -163,6 +163,8 @@ export type SaveLabPartnerIndicatorsRequest = z.infer<typeof saveLabPartnerIndic
 export const approveLabPartnerResultRequestSchema = z.object({
   conclusionText: z.string().trim().max(2000).optional(),
   values: z.array(labPartnerIndicatorValueInputSchema).max(200).optional(),
+  /** Bắt buộc `true` khi `isFetal` (#363). */
+  noFetalSexConfirmed: z.boolean().optional(),
 });
 export type ApproveLabPartnerResultRequest = z.infer<typeof approveLabPartnerResultRequestSchema>;
 
@@ -221,6 +223,8 @@ export const labPartnerDoneRowSchema = z.object({
   fileName: z.string(),
   /** Đường dẫn ký có hạn tới tệp PDF (60 phút). */
   fileUrl: z.string(),
+  /** Kết quả về thai (NIPT...): phải xác nhận tệp không ghi giới tính thai mới duyệt được (#363). */
+  isFetal: z.boolean(),
   /** Số chỉ số đã nhập từ PDF (xem `labPartnerIndicatorSummarySchema`). */
   indicators: labPartnerIndicatorSummarySchema,
 });

@@ -83,6 +83,15 @@ export class PatientImagingResultsController {
     return this.service.list(req.user!.tenantId, req.user!.userId, scopeFor('imaging', req), patientId, listPatientParaclinicalResultsQuerySchema.parse(query), extractRequestMeta(req));
   }
 
+  /** Siêu âm thai của một thai kỳ, cho khối "Siêu âm thai", biểu đồ tăng trưởng, phiếu khám thai và tóm tắt thai kỳ (#363). */
+  @Get('care-episodes/:careEpisodeId/ultrasounds')
+  @RequirePermission('imaging_result', 'read')
+  @AuditView('patient', { paramName: 'patientId' })
+  @UseInterceptors(AuditViewInterceptor)
+  async ultrasounds(@Param('patientId', ParseUUIDPipe) patientId: string, @Param('careEpisodeId', ParseUUIDPipe) careEpisodeId: string, @Req() req: Request) {
+    return this.service.listUltrasounds(req.user!.tenantId, req.user!.userId, scopeFor('imaging', req), patientId, careEpisodeId);
+  }
+
   @Get('items/:itemId/result')
   @RequirePermission('imaging_result', 'read')
   @AuditView('paraclinical_result', { paramName: 'itemId' })

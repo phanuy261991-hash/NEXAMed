@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { queueTubeSchema } from './specimen-tube';
 import { labIndicatorValueTypeSchema, technicalServiceKindSchema, technicalServiceResultTypeSchema } from './technical-service';
+import { ultrasoundContextSchema, ultrasoundMeasurementsSchema } from './ultrasound';
 
 /**
  * Cận lâm sàng GĐ4 đợt 1 — Hàng đợi & nhập/duyệt kết quả (docs/DECISIONS.md #212). Mỗi DỊCH VỤ được chỉ định tại phòng khám có đúng 1 kết quả
@@ -177,6 +178,14 @@ export const paraclinicalResultSectionSchema = z.object({
   images: z.array(paraclinicalResultImageSchema),
   /** Tệp DICOM gốc (chỉ chẩn đoán hình ảnh/thăm dò chức năng); thiếu nghĩa là rỗng. Luôn rỗng khi chưa đính tệp nào, kể cả lúc công tắc "Dùng tệp DICOM" tắt. */
   dicomFiles: z.array(paraclinicalResultDicomSchema).optional(),
+  /** Số đo siêu âm sản phụ khoa (#363); `null` khi chưa nhập hoặc dịch vụ không dùng mẫu có ô số. */
+  measurements: ultrasoundMeasurementsSchema.nullable(),
+  /** Chỉ có ở chẩn đoán hình ảnh. */
+  ultrasound: ultrasoundContextSchema.nullable(),
+  /** Kết quả về thai: chặn chữ chỉ giới tính, và ảnh, tệp phải được người duyệt xác nhận. */
+  isFetal: z.boolean(),
+  /** Người duyệt đã xác nhận ảnh và tệp không ghi giới tính thai. */
+  noFetalSexConfirmed: z.boolean(),
 });
 export type ParaclinicalResultSection = z.infer<typeof paraclinicalResultSectionSchema>;
 
@@ -195,6 +204,7 @@ export const paraclinicalResultFormSchema = z.object({
   orderNo: z.string(),
   encounterId: z.string().uuid(),
   encounterNo: z.string().nullable(),
+  patientId: z.string().uuid(),
   patientName: z.string(),
   patientCode: z.string(),
   patientGender: z.enum(['male', 'female', 'other']).nullable(),
@@ -233,6 +243,10 @@ export const paraclinicalSectionInputSchema = z.object({
   values: z.array(paraclinicalValueInputSchema).max(200).default([]),
   descriptionText: z.string().trim().max(8000).nullable().optional(),
   conclusionText: z.string().trim().max(4000).nullable().optional(),
+  /** Vắng hoặc `null` = không có ô số. */
+  measurements: ultrasoundMeasurementsSchema.nullable().optional(),
+  /** Chỉ có tác dụng với người có quyền Duyệt; vắng = giữ nguyên. */
+  noFetalSexConfirmed: z.boolean().optional(),
 });
 export type ParaclinicalSectionInput = z.infer<typeof paraclinicalSectionInputSchema>;
 

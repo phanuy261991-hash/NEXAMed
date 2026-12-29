@@ -190,6 +190,9 @@ Mở từ Hàng đợi khám (`/encounters/:id`)
 | KB-17 | Mốc khám thai | Nhắc mốc sàng lọc đang tới, đã qua; tự nhận khi có kết quả; đánh dấu làm nơi khác hoặc từ chối; thêm chỉ định, gợi ý ngày hẹn | Hồ sơ thai kỳ đang mở; danh mục "Mốc khám thai" |
 | KB-18 | Theo dõi thai kỳ | Danh sách đang mang thai, lỡ hẹn, sắp tới mốc, sắp sinh; ghi cuộc gọi. Lễ tân chỉ thấy tuổi thai và việc cần hẹn | Chi nhánh Sản phụ khoa |
 | KB-19 | Sổ khám thai | 29 cột theo mẫu A3/CSYT, in A3, xuất Excel; che HIV, giang mai, phá thai với người không có quyền | Chi nhánh Sản phụ khoa |
+| KB-20 | Siêu âm sản phụ khoa | Sáu mẫu có ô số: thai sớm, độ mờ da gáy, hình thái, tăng trưởng thai, phụ khoa, nang noãn. Tự tính tuổi thai, cân nặng ước tính, bách phân vị; câu mô tả, kết luận tự điền; gợi ý đổi ngày dự sinh ở thai sớm. Nhập ở màn Kết quả cận lâm sàng, mở nhanh được từ màn khám | Dịch vụ đã gắn mẫu ở DM-04 |
+| KB-21 | Biểu đồ tăng trưởng thai | Cân nặng ước tính, chu vi đầu, chu vi bụng, lưỡng đỉnh, xương đùi trên đường chuẩn WHO tuần 14 đến 40; đa thai vẽ từng thai; in riêng hoặc kèm phiếu siêu âm | Hồ sơ thai kỳ có siêu âm |
+| KB-22 | Chặn ghi giới tính thai | Chữ chỉ giới tính trong kết quả bị tô đỏ, không duyệt được; ảnh và tệp phải được người duyệt xác nhận. Phần mềm không đọc chữ trong ảnh | Tự áp cho kết quả về thai |
 
 ### KD. Kê đơn thuốc
 
@@ -222,10 +225,10 @@ Menu: Cận lâm sàng › Xét nghiệm (`/paraclinical/lab`), CĐHA & Thăm d�
 | CL-02 | Chỉ định làm bên ngoài | In phiếu, không tính tiền | |
 | CL-03 | Lấy mẫu và in tem | Chia ống theo loại mẫu, in tem mã vạch, quét ống, lấy lại mẫu hỏng | |
 | CL-04 | Nhập kết quả xét nghiệm | Tự đánh dấu cao thấp theo tuổi và giới | |
-| CL-05 | Nhập kết quả chẩn đoán hình ảnh, thăm dò | Mẫu mô tả sẵn, đính ảnh, in | |
+| CL-05 | Nhập kết quả chẩn đoán hình ảnh, thăm dò | Mẫu mô tả sẵn, đính ảnh, in. Siêu âm sản phụ khoa có ô số riêng, xem KB-20 | |
 | CL-06 | Tệp DICOM | Đính tệp gốc và xem ngay trên trình duyệt | Công tắc |
 | CL-07 | Duyệt và đính chính kết quả | Bác sĩ thấy ngay kết quả đã duyệt | |
-| CL-08 | Gửi mẫu cho đối tác | Lập đợt gửi, nhận tệp kết quả, duyệt, trả lại mẫu | Công tắc |
+| CL-08 | Gửi mẫu cho đối tác | Lập đợt gửi, nhận tệp kết quả, duyệt, trả lại mẫu. Kết quả về thai (NIPT) phải xác nhận tệp không ghi giới tính mới duyệt được | Công tắc |
 | CL-09 | Tra cứu phiếu chỉ định | Theo ngày, bệnh nhân, trạng thái | |
 | CL-10 | Tra cứu kết quả | Xem và in lại. Kết quả HIV, giang mai che với người không có quyền ở hồ sơ, màn khám và bản in | Che: khai ở Chỉ số xét nghiệm |
 
@@ -442,13 +445,13 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 | Gói Tiêm chủng & vắc-xin | Trình cài đặt, hoặc Khu quản trị nền tảng với SaaS | Cả nhóm TC, BC-06 |
 | Loại Đa khoa | Mặc định của chi nhánh | Không thêm |
 | Loại Nhi khoa | Cấu hình chi nhánh | BN-11, BN-12, vòng đầu ở TN-05, cân nặng nhập tới 10 g, báo cáo mùa bệnh và tỷ lệ quay lại mở sẵn "Dưới 16 tuổi" |
-| Loại Sản phụ khoa | Cấu hình chi nhánh | KB-12: mở hồ sơ thai kỳ, lượt khám mới tự gắn vào hồ sơ đang mở; KB-13 đến KB-19 |
+| Loại Sản phụ khoa | Cấu hình chi nhánh | KB-12: mở hồ sơ thai kỳ, lượt khám mới tự gắn vào hồ sơ đang mở; KB-13 đến KB-22 |
 
 ## 6. Giới hạn hiện tại
 
 **Mới có từ bản `0.11.0`, bản `0.10.3` trở về trước không có:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), TC-11 (liên thông tiêm chủng) và nhóm menu Liên thông, màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), tab "Tỷ lệ quay lại" (BC-04) và "Mùa bệnh" (BC-05), kiểu bảng danh sách mới.
 
-**Chưa có ở bản `0.11.0`:** KD-12, KD-13, TN-10, KB-12 đến KB-19 và loại Sản phụ khoa, che kết quả HIV và giang mai ở CL-10, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
+**Chưa có ở bản `0.11.0`:** KD-12, KD-13, TN-10, KB-12 đến KB-22 và loại Sản phụ khoa, che kết quả HIV và giang mai ở CL-10, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
 
 **Phần mềm chưa làm:**
 

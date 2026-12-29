@@ -344,3 +344,11 @@ Bốn migration `20270102100000_antenatal_exam`, `20270103100000_antenatal_miles
 - **`care_episode_contact`** (theo hồ sơ thai kỳ, chỉ thêm): `contacted_at`, `result` (`REACHED`, `NO_ANSWER`, `CALL_BACK`), `call_back_on` (khi và chỉ khi `CALL_BACK`), `note`.
 - **`lab_indicator.antenatal_use`**: `HIV`, `SYPHILIS`, `HBSAG`, `GLUCOSE` hoặc trống. `HIV` và `SYPHILIS` làm kết quả thành thông tin hạn chế.
 - Danh mục mốc, lịch khám, dấu hiệu nguy hiểm nằm ở `tenant_setting`, khoá `antenatal_schedule`.
+
+## Siêu âm sản phụ khoa — cột mới của `paraclinical_result`, `result_template` (v2.35, #363)
+
+Migration `20270106100000_ultrasound_measurements`, không có bảng mới.
+
+- **`paraclinical_result`** thêm `measurement_kind` (`EARLY_PREGNANCY`, `NUCHAL`, `MORPHOLOGY`, `FETAL_GROWTH`, `GYNECOLOGY`, `FOLLICLE`) và `measurements` JSONB, có cả hai hoặc không có cả hai. Nội dung kiểm bằng `packages/shared/src/ultrasound.ts`: mi-li-mét một số lẻ, cân nặng ước tính bằng gam, kèm tuổi thai và ngày dự sinh lúc duyệt.
+- **`paraclinical_result.no_fetal_sex_confirmed_at`, `no_fetal_sex_confirmed_by`**: người duyệt xác nhận ảnh và tệp không ghi giới tính thai. Trigger chặn sửa bản đã ký khoá luôn bốn cột này.
+- **`result_template`** thêm `measure_kind` (trống là mẫu chỉ có chữ). `technical_service_id` được trống, chỉ với mẫu có ô số chưa chọn dịch vụ và khi đó không làm mẫu mặc định.

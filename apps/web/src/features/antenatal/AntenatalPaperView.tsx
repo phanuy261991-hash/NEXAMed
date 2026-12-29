@@ -47,6 +47,12 @@ export function AntenatalPaperView({ job, at }: { job: AntenatalPaperJob; at: st
             <PaperTable head={['Mốc', 'Ngày', 'Kết quả']} rows={s.milestones} />
           </>
         )}
+        {s.scans.length > 0 && (
+          <>
+            <Heading>Các lần siêu âm</Heading>
+            <PaperTable head={['Ngày', 'Tuổi thai', 'Lưỡng đỉnh', 'Chu vi đầu', 'Chu vi bụng', 'Xương đùi', 'Cân nặng']} rows={s.scans} />
+          </>
+        )}
         {s.visits.length > 0 && (
           <>
             <Heading>Các lần khám</Heading>

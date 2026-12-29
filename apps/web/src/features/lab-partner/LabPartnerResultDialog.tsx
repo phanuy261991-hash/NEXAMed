@@ -12,6 +12,10 @@ import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { AmberNote } from '../care-episode/EpisodeDialog';
+import { CheckField } from '../obgyn-history/fields';
+import { FetalSexTextarea } from '../ultrasound/FetalSexTextarea';
+import { findFetalSexWords } from '../ultrasound/ultrasound-model';
 import { formatWaitDuration, previewFlag } from '../paraclinical-result/paraclinical-result-labels';
 import { buildIndicatorChanges, collectIndicatorErrors, initialIndicatorDrafts } from './lab-partner-indicators-model';
 import { useApproveLabPartnerResultMutation, useLabPartnerIndicatorsQuery, useReturnLabPartnerResultMutation, useSaveLabPartnerIndicatorsMutation } from './lab-partner.queries';
@@ -55,6 +59,10 @@ export function LabPartnerResultDialog({
   const [error, setError] = useState<string | null>(null);
   const [returning, setReturning] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
+  // Kết quả về thai (NIPT…): người duyệt phải mở tệp kiểm, luật cấm báo giới tính thai (#363).
+  const [fileChecked, setFileChecked] = useState(false);
+  const mustCheckFile = row.isFetal && pending && canApprove;
+  const blocked = mustCheckFile && (!fileChecked || findFetalSexWords(conclusion).length > 0);
   // "Phóng to PDF": PDF chiếm cả chiều ngang hộp, thông tin + nhận xét xuống dưới (đọc kết quả nhiều trang/chữ nhỏ).
   const [zoomed, setZoomed] = useState(false);
   // Số đang gõ (chữ nguyên văn) của dòng đang mở; nạp lần đầu khi bảng chỉ số về, KHÔNG nạp lại khi làm mới nền để không mất số đang gõ.
@@ -73,6 +81,7 @@ export function LabPartnerResultDialog({
 
   useEffect(() => {
     setConclusion(row.conclusionText ?? '');
+    setFileChecked(false);
     setError(null);
     setFieldErrors({});
   }, [row.itemId, row.conclusionText]);
@@ -130,11 +139,11 @@ export function LabPartnerResultDialog({
   }
 
   async function handleApprove(openNext: boolean) {
-    if (busy) return;
+    if (busy || blocked) return;
     setError(null);
     if (!validate()) return;
     try {
-      await approve.mutateAsync({ itemId: row.itemId, body: { conclusionText: conclusion.trim(), ...(canEditIndicators && changes.length > 0 ? { values: changes } : {}) } });
+      await approve.mutateAsync({ itemId: row.itemId, body: { conclusionText: conclusion.trim(), ...(mustCheckFile ? { noFetalSexConfirmed: fileChecked } : {}), ...(canEditIndicators && changes.length > 0 ? { values: changes } : {}) } });
       onApproved(openNext);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Không duyệt được kết quả. Nhận xét và số bạn nhập vẫn còn, thử lại sau.');
@@ -287,20 +296,25 @@ export function LabPartnerResultDialog({
             {infoRow('Gửi lúc', formatDateTimeVn(row.sentAt))}
             {infoRow('Nhận kết quả lúc', `${formatDateTimeVn(row.receivedAt)} (${formatWaitDuration(row.sentAt, new Date(row.receivedAt).getTime())})${row.late ? ' · quá hạn' : ''}`)}
             {row.approval === 'APPROVED' && infoRow('Duyệt bởi', `${row.approvedByName ?? '—'}${row.approvedAt ? ` · ${formatDateTimeVn(row.approvedAt)}` : ''}`)}
+            {mustCheckFile && (
+              <div className="mt-3 flex flex-col gap-2.5">
+                <AmberNote>Kiểm cả tệp: không được ghi giới tính thai.</AmberNote>
+                <CheckField id="lrd-no-sex" label="Đã kiểm, tệp không ghi giới tính thai" checked={fileChecked} onChange={setFileChecked} />
+                {canReturn && <p className="text-[13px] text-slate-600">Tệp có ghi giới tính thì bấm Trả lại kỹ thuật viên để xin bản khác.</p>}
+              </div>
+            )}
             {indicatorSection}
             <div className="mt-3">
-              <label htmlFor="lrd-conclusion" className="mb-1 block text-sm font-semibold text-slate-800">
-                Nhận xét / Kết luận
-              </label>
-              <textarea
+              <FetalSexTextarea
                 id="lrd-conclusion"
+                label="Nhận xét / Kết luận"
+                checked={row.isFetal}
                 value={conclusion}
-                onChange={(e) => setConclusion(e.target.value)}
+                onChange={setConclusion}
                 readOnly={!(pending && canApprove)}
                 maxLength={2000}
                 rows={4}
                 placeholder={pending && canApprove ? 'Ví dụ: Không có bất thường' : ''}
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 read-only:bg-slate-50 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
           </div>
@@ -332,11 +346,11 @@ export function LabPartnerResultDialog({
             {pending && canApprove && (
               <>
                 {hasNext && (
-                  <Button type="button" variant="secondary" disabled={busy} onClick={() => void handleApprove(true)}>
+                  <Button type="button" variant="secondary" disabled={busy || blocked} onClick={() => void handleApprove(true)}>
                     Duyệt & xem kết quả kế tiếp
                   </Button>
                 )}
-                <Button id="lrd-approve" type="button" loading={approve.isPending} disabled={saveIndicators.isPending} onClick={() => void handleApprove(false)}>
+                <Button id="lrd-approve" type="button" loading={approve.isPending} disabled={saveIndicators.isPending || blocked} onClick={() => void handleApprove(false)}>
                   Duyệt kết quả
                 </Button>
               </>

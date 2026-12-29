@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { examTypePriceInputSchema } from './reference-catalog';
+import { ULTRASOUND_KINDS } from './ultrasound-model';
 
 /**
  * Cận lâm sàng GĐ1 — Danh mục (docs/DECISIONS.md #212): Dịch vụ kỹ thuật (xét nghiệm / chẩn đoán hình ảnh /
@@ -357,7 +358,9 @@ export type ListLabIndicatorsResponse = z.infer<typeof listLabIndicatorsResponse
  */
 export const createResultTemplateRequestSchema = z
   .object({
-    technicalServiceId: z.string().uuid(),
+    /** `null` chỉ được với mẫu có ô số: mẫu chưa gắn dịch vụ. */
+    technicalServiceId: z.string().uuid().nullable(),
+    measureKind: z.enum(ULTRASOUND_KINDS).nullable().default(null),
     name: z.string().trim().min(1).max(200),
     descriptionText: z.string().max(10000).optional(),
     conclusionText: z.string().max(5000).optional(),
@@ -367,11 +370,14 @@ export const createResultTemplateRequestSchema = z
   .refine((v) => (v.descriptionText ?? '').trim() !== '' || (v.conclusionText ?? '').trim() !== '', {
     message: 'Mẫu phải có Mô tả hoặc Kết luận',
     path: ['conclusionText'],
-  });
+  })
+  .refine((v) => v.technicalServiceId !== null || v.measureKind !== null, { message: 'Chọn dịch vụ dùng mẫu', path: ['technicalServiceId'] });
 export type CreateResultTemplateRequest = z.infer<typeof createResultTemplateRequestSchema>;
 
 export const updateResultTemplateRequestSchema = z.object({
   version: z.number().int().positive(),
+  technicalServiceId: z.string().uuid().optional(),
+  measureKind: z.enum(ULTRASOUND_KINDS).nullable().optional(),
   name: z.string().trim().min(1).max(200).optional(),
   descriptionText: z.string().max(10000).nullable().optional(),
   conclusionText: z.string().max(5000).nullable().optional(),
@@ -391,7 +397,12 @@ export type ListResultTemplatesQuery = z.infer<typeof listResultTemplatesQuerySc
 
 export const resultTemplateItemSchema = z.object({
   id: z.string().uuid(),
-  technicalServiceId: z.string().uuid(),
+  /** `null` = mẫu nạp sẵn chưa gắn dịch vụ, chưa dùng ở đâu. */
+  technicalServiceId: z.string().uuid().nullable(),
+  /** Tên dịch vụ, kể cả dịch vụ đã ngừng dùng. */
+  technicalServiceName: z.string().nullable(),
+  /** Bộ ô số siêu âm (#363); `null` = mẫu chỉ có chữ. */
+  measureKind: z.enum(ULTRASOUND_KINDS).nullable(),
   name: z.string(),
   descriptionText: z.string().nullable(),
   conclusionText: z.string().nullable(),

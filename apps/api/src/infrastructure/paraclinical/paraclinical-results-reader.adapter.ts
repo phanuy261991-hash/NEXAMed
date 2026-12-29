@@ -1,13 +1,20 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { evaluateLabValue, formatLabReferenceText, type MedicalRecordDeclinedItem, type MedicalRecordParaclinicalResult, type MedicalRecordPdfFileRef, type ParaclinicalReadOptions, type ParaclinicalResultsReaderPort, type SignedServiceResult } from '@nexamed/core';
-import { RESTRICTED_INFO_NOTICE, type AntenatalLabUse, type ParaclinicalReference } from '@nexamed/shared';
+import { RESTRICTED_INFO_NOTICE, ultrasoundText, type AntenatalLabUse, type ParaclinicalReference } from '@nexamed/shared';
 import { UnitOfWorkService } from '../persistence/unit-of-work.service';
 import { ClinicalOrderRepository } from '../../modules/clinical-order/clinical-order.repository';
 import { ParaclinicalResultRepository } from '../../modules/paraclinical-result/paraclinical-result.repository';
 import { toReferenceRow } from '../../modules/paraclinical-result/paraclinical-result.service';
+import { scanDate, storedMeasurements } from '../../modules/paraclinical-result/ultrasound-scan';
 import { isRestrictedResult, isRestrictedValue, maskText } from '../../modules/paraclinical-result/restricted-result';
 
 const blank = (v: string | null | undefined): boolean => v === null || v === undefined || v.trim() === '';
+/** Mô tả in ra bệnh án: số đo siêu âm (nếu có) đứng trước lời mô tả. */
+function withMeasurements(r: { descriptionText: string | null; measurements: Prisma.JsonValue; resultedAt: Date | null; signedAt: Date | null }): string | null {
+  const m = storedMeasurements(r.measurements);
+  return [m && ultrasoundText(m, scanDate(r)), r.descriptionText?.trim()].filter(Boolean).join('\n') || null;
+}
 const isPdf = (contentType: string): boolean => contentType.toLowerCase() === 'application/pdf';
 
 /**
@@ -118,7 +125,7 @@ export class ParaclinicalResultsReaderAdapter implements ParaclinicalResultsRead
             abnormal: flag === 'HIGH' || flag === 'LOW' || flag === 'ABNORMAL',
           };
         }),
-        descriptionText: hidden ? maskText(r.descriptionText) : blank(r.descriptionText) ? null : (r.descriptionText as string).trim(),
+        descriptionText: hidden ? maskText(r.descriptionText) : withMeasurements(r),
         conclusionText: hidden ? maskText(r.conclusionText) : blank(r.conclusionText) ? null : (r.conclusionText as string).trim(),
         imageCount: hidden ? 0 : r.images.filter((i) => !isPdf(i.contentType)).length,
         pdfCount: hidden ? 0 : r.images.filter((i) => isPdf(i.contentType)).length,

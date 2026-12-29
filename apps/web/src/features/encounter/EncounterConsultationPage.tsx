@@ -55,6 +55,7 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { formatWeightKg } from '../../shared/format/weight';
 import { GynecologicalExamBlock } from '../gynecological-exam/GynecologicalExamBlock';
 import { AntenatalExamBlock, PreviousAntenatalCard } from '../antenatal/AntenatalExamBlock';
+import { UltrasoundEncounterBlock } from '../ultrasound/UltrasoundEncounterBlock';
 import { MilestoneBlock } from '../antenatal/MilestoneBlock';
 import { ObgynHistoryCard } from '../obgyn-history/ObgynHistoryCard';
 import { BirthHistoryConsultCard } from '../birth-history/BirthHistoryCard';
@@ -1336,6 +1337,10 @@ export function EncounterConsultationPage() {
 
                 {encounterCaps.pregnancyEpisode && encounter.careEpisodeId !== null && !isCompleted && !isCancelled && (
                   <MilestoneBlock patient={patient} careEpisodeId={encounter.careEpisodeId} encounterId={encounter.id} editable={encounter.status === 'IN_CONSULTATION'} />
+                )}
+
+                {encounterCaps.pregnancyEpisode && encounter.careEpisodeId !== null && !isCancelled && (
+                  <UltrasoundEncounterBlock patient={patient} careEpisodeId={encounter.careEpisodeId} encounterId={encounter.id} />
                 )}
 
                 {encounterCaps.pregnancyEpisode && encounter.careEpisodeId !== null && !isCancelled && (

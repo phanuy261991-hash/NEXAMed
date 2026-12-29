@@ -1,6 +1,6 @@
 # Kế hoạch gói Sản phụ khoa
 
-Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). S2 xong 28/12/2026 (#361; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8). S3 xong 29/12/2026 (#362; mockup https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs). Kế tiếp: mockup S4.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
+Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). S2 xong 28/12/2026 (#361; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8). S3 xong 29/12/2026 (#362; mockup https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs). S4 xong 29/12/2026 (#363; mockup https://claude.ai/artifact/4ABvMq8dSHMK2bTHW6xLjX). Bản đầu S0 đến S4 đã đủ.** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
 
 Căn cứ: tài liệu chức năng chủ dự án gửi (tham khảo, không bắt buộc theo hết), các văn bản ở mục 2, mã nguồn hiện có, và quyết định cũ: "Nhi trước, Sản sau" (#070), hồ sơ quản lý dài hạn làm cùng gói Sản (#349), cảnh báo thuốc thai kỳ làm riêng sau Đợt 2 kê đơn (#356).
 
@@ -90,7 +90,7 @@ Cỡ việc: S nhỏ, M vừa, L lớn.
 - In: phiếu khám thai cho mẹ, Sổ khám thai theo mẫu A3/CSYT (Excel và In).
 
 ### S4. Siêu âm sản phụ khoa (M–L)
-- **Chỉ nhập một lần (chủ dự án nêu 28/12/2026)**: ở phòng mạch ít người, bác sĩ khám cũng là người siêu âm, điều dưỡng gõ số theo lời bác sĩ đọc. Điều dưỡng nhập ở màn kết quả siêu âm, bác sĩ duyệt; phiếu khám thai tự lấy số đã duyệt của lượt đó (tim thai, ngôi thai điền sẵn và sửa được; số đo thai, nước ối chỉ hiện). Có nút "Nhập kết quả siêu âm" ngay ở màn khám.
+- **Chỉ nhập một lần (chủ dự án nêu 28/12/2026)**: ở phòng mạch ít người, bác sĩ khám cũng là người siêu âm, điều dưỡng gõ số theo lời bác sĩ đọc. Điều dưỡng nhập ở màn kết quả siêu âm, bác sĩ duyệt; phiếu khám thai tự lấy số đã duyệt của lượt đó (tim thai, ngôi thai điền sẵn và sửa được; số đo thai, nước ối chỉ hiện). Có nút "Mở phiếu siêu âm" ngay ở màn khám.
 - Mẫu kết quả có ô số: thai sớm, quý I có độ mờ da gáy, hình thái, quý III, phụ khoa, nang noãn. Tự tính tuổi thai theo số đo và cân nặng ước tính.
 - Biểu đồ số đo thai, **có đường chuẩn ngay bản đầu**:
   - Mỗi số đo một biểu đồ: đường kính lưỡng đỉnh, chu vi đầu, chu vi bụng, chiều dài xương đùi, cân nặng ước tính. Trục ngang là tuổi thai theo ngày dự sinh đã chốt, trục đứng là số đo.
@@ -209,6 +209,17 @@ Chốt cho S3 (28/12/2026; mockup https://claude.ai/artifact/9x7vMMXDjbpwomJMyXx
 42. Khác mockup, chốt lúc duyệt: nhãn "Vòng bụng mẹ" (sổ in giữ "Vòng bụng"); **bỏ ô Nước ối**, chuyển sang kết quả siêu âm ở S4; bề cao tử cung, vòng bụng mẹ ghi được ở hộp Sinh hiệu, không bắt buộc. Số đo thai (vòng đầu, chu vi bụng thai, xương đùi) do người siêu âm nhập, ở S4.
 43. Kết quả HIV, giang mai **che cả ở tab Kết quả CLS và phiếu kết quả in** với người không có quyền xem thông tin hạn chế; người nhập và duyệt xét nghiệm vẫn thấy.
 44. Khối mốc ở màn khám hiện **rút gọn**. Chỉ số nào là HIV, giang mai, viêm gan B, đường huyết khai ở ô **"Dùng cho sổ khám thai"** của danh mục Chỉ số xét nghiệm.
+
+Chốt cho S4 (29/12/2026; mockup https://claude.ai/artifact/4ABvMq8dSHMK2bTHW6xLjX, đã duyệt):
+
+45. Số đo nhập **một chỗ**, ở màn Kết quả CLS; màn khám có nút "Mở phiếu siêu âm" mở thẳng tới đó. Phiếu khám thai tự lấy số đã duyệt.
+46. Mẫu có ô số: thai sớm, độ mờ da gáy, hình thái, tăng trưởng thai, phụ khoa, **theo dõi nang noãn**. Mẫu được **nạp sẵn** cả câu mô tả và kết luận; phòng khám chọn dịch vụ cho từng mẫu.
+47. **Không nhập giới tính thai**: không có ô, gõ chữ chỉ giới tính vào mô tả, kết luận thì chặn duyệt.
+48. Ảnh và tệp (gồm NIPT, đi theo quy trình Gửi mẫu đối tác) phải được người duyệt **xác nhận không ghi giới tính** mới duyệt, in được.
+49. Biểu đồ dùng 5 đường WHO: 5, 10, 50, 90, 95. Bảng số tuần 14 đến 40 lấy từ bài báo (PLoS Med 2017, e1002220), giấy phép CC BY 4.0, phải ghi nguồn.
+50. Số đo ngoài khoảng 10 đến 90 thì tô đỏ, gợi ý xem lại mức nguy cơ, **không tự kết luận**.
+51. Chỉ gợi ý đổi ngày dự sinh ở siêu âm thai sớm (theo chiều dài đầu mông).
+52. In kèm phiếu: ảnh siêu âm, biểu đồ (chọn khi in); thêm bảng số đo vào Tóm tắt thai kỳ.
 
 **Cách chọn mẫu in theo chuyên khoa (chủ dự án chốt 28/12/2026):**
 - Một bảng "chuyên khoa → mã mẫu bệnh án" ở một chỗ, tra theo loại đã đóng dấu trên lượt khám (không theo loại hiện tại của chi nhánh). Người dùng không phải chọn mẫu lúc in.

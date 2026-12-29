@@ -17,7 +17,13 @@ export function usePrintJob<T>(delayMs = 300): { job: PrintJob<T> | null; print:
   useEffect(() => {
     if (!job) return;
     const timer = setTimeout(() => window.print(), delayMs);
-    return () => clearTimeout(timer);
+    // In xong thì gỡ tờ in, nếu không lần in chứng từ khác trên cùng màn sẽ in đè cả tờ này.
+    const clear = () => setJob(null);
+    window.addEventListener('afterprint', clear);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('afterprint', clear);
+    };
   }, [job, delayMs]);
   const print = useCallback((data: T) => setJob((cur) => ({ data, at: new Date().toISOString(), key: (cur?.key ?? 0) + 1 })), []);
   return { job, print };

@@ -322,6 +322,7 @@ import {
   saveAntenatalScheduleRequestSchema,
   antenatalMilestoneListResponseSchema,
   markAntenatalMilestoneRequestSchema,
+  pregnancyUltrasoundListResponseSchema,
   antenatalRegisterQuerySchema,
   antenatalRegisterResponseSchema,
   listPregnancyFollowUpsQuerySchema,
@@ -9501,14 +9502,14 @@ registry.registerPath({
   method: 'post',
   path: '/api/v1/result-templates',
   tags: ['technical-service'],
-  summary: 'Cận lâm sàng GĐ1 — tạo mẫu kết quả cho 1 dịch vụ (chỉ lời Mô tả/Kết luận, không giá trị chỉ số)',
+  summary: 'Cận lâm sàng GĐ1 — tạo mẫu kết quả (chỉ lời Mô tả/Kết luận). Mẫu siêu âm có ô số (`measureKind`, #363) được để trống dịch vụ',
   security: [{ bearerAuth: [] }],
   request: { body: { content: { 'application/json': { schema: createResultTemplateRequestSchema } } } },
   responses: {
     200: jsonResponse('Tạo thành công', envelope(resultTemplateItemSchema)),
-    400: errorResponse('Dịch vụ không tồn tại / mẫu rỗng'),
+    400: errorResponse('Dịch vụ không tồn tại / mẫu rỗng / câu mẫu về thai có chữ chỉ giới tính'),
     401: errorResponse('Thiếu hoặc sai access token'),
-    403: errorResponse('Không có quyền result_template.manage'),
+    403: errorResponse('Không có quyền result_template.manage; mẫu có ô số cần thêm technical_service.update'),
   },
 });
 
@@ -9524,9 +9525,9 @@ registry.registerPath({
   },
   responses: {
     200: jsonResponse('Sửa thành công', envelope(resultTemplateItemSchema)),
-    400: errorResponse('Mẫu rỗng sau khi sửa'),
+    400: errorResponse('Mẫu rỗng sau khi sửa / câu mẫu về thai có chữ chỉ giới tính'),
     401: errorResponse('Thiếu hoặc sai access token'),
-    403: errorResponse('Không có quyền result_template.manage'),
+    403: errorResponse('Không có quyền result_template.manage; mẫu có ô số cần thêm technical_service.update'),
     404: errorResponse('Không tìm thấy (không tồn tại hoặc thuộc tenant khác)'),
     409: errorResponse('version không khớp (CONCURRENT_MODIFICATION)'),
   },
@@ -10170,6 +10171,23 @@ for (const g of paraclinicalOpenApiGroups) {
       404: errorResponse('Không tìm thấy kết quả của bệnh nhân này'),
     },
   });
+
+  if (g.key === 'imaging') {
+    registry.registerPath({
+      method: 'get',
+      path: '/api/v1/paraclinical/imaging/patients/{patientId}/care-episodes/{careEpisodeId}/ultrasounds',
+      tags: ['paraclinical-result'],
+      summary: 'Siêu âm thai của một thai kỳ (#363): bản đã duyệt ở mọi chi nhánh kèm số đo, và chỉ định đang chờ ở chi nhánh đang làm việc; mới nhất trước. Tuổi thai theo ngày dự sinh đang dùng. Ghi audit "xem hồ sơ bệnh nhân"',
+      security: [{ bearerAuth: [] }],
+      request: { params: z.object({ patientId: z.string().uuid(), careEpisodeId: z.string().uuid() }) },
+      responses: {
+        200: jsonResponse('Thành công', envelope(pregnancyUltrasoundListResponseSchema)),
+        401: errorResponse('Thiếu hoặc sai access token'),
+        403: errorResponse('Không có quyền imaging_result.read, hoặc chỉ có quyền xem danh sách (lễ tân)'),
+        404: errorResponse('Không tìm thấy hồ sơ thai kỳ của bệnh nhân này'),
+      },
+    });
+  }
 
   if (g.key === 'lab') {
     registry.registerPath({

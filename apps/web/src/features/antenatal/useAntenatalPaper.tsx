@@ -8,6 +8,7 @@ import { listCareEpisodes } from '../care-episode/care-episode.api';
 import { getCurrentMedications } from '../current-medication/current-medication.api';
 import { getObgynHistory } from '../obgyn-history/obgyn-history.api';
 import { getPatient } from '../patient/patient.api';
+import { listPregnancyUltrasounds } from '../ultrasound/ultrasound.api';
 import { AntenatalPaperView, type AntenatalPaperJob } from './AntenatalPaperView';
 import { getAntenatalSchedule, listAntenatalMilestones, listAntenatalVisits } from './antenatal.api';
 import type { AntenatalPaper } from './print-model';
@@ -17,11 +18,12 @@ export function useAntenatalPaper({ patientId, careEpisodeId, encounterId, nextV
   const canReadEpisode = useHasPermission('care_episode', 'read');
   const canReadHistory = useHasPermission('patient_obgyn_history', 'read');
   const canReadMedications = useHasPermission('patient_external_medication', 'read');
+  const canReadImaging = useHasPermission('imaging_result', 'read');
   const signerName = useAuthStore((s) => s.user?.fullName ?? '');
   const { job, print } = usePrintJob<AntenatalPaperJob>();
   const load = useMutation({
     mutationFn: async (paper: AntenatalPaper): Promise<AntenatalPaperJob> => {
-      const [patient, episodes, visits, milestones, history, medications, schedule] = await Promise.all([
+      const [patient, episodes, visits, milestones, history, medications, schedule, ultrasounds] = await Promise.all([
         getPatient(patientId),
         canReadEpisode ? listCareEpisodes(patientId) : null,
         listAntenatalVisits(patientId, careEpisodeId),
@@ -29,6 +31,7 @@ export function useAntenatalPaper({ patientId, careEpisodeId, encounterId, nextV
         canReadHistory ? getObgynHistory(patientId) : null,
         canReadMedications ? getCurrentMedications(patientId) : null,
         getAntenatalSchedule(),
+        canReadImaging && paper === 'summary' ? listPregnancyUltrasounds(patientId, careEpisodeId) : null,
       ]);
       return {
         paper,
@@ -44,6 +47,7 @@ export function useAntenatalPaper({ patientId, careEpisodeId, encounterId, nextV
           heightMm: visits.heightMm,
           gestationalDays: milestones.gestationalDays,
           milestones: milestones.items,
+          ultrasounds,
           history: history?.item ?? null,
           medications,
           dangerSigns: schedule.schedule.dangerSigns,

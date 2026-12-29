@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -89,6 +90,11 @@ describe('gói Sản phụ khoa: web khớp shared', () => {
             }
     const fetus = { name: null, heartRate: 148, presentation: 'UNKNOWN', movement: 'NORMAL' } as const;
     expect(web.fetusSummary(fetus)).toBe(shared.fetusSummary(fetus));
+  });
+
+  it('siêu âm: web và shared dùng cùng một tệp số đo, đường chuẩn và chữ chỉ giới tính', () => {
+    const read = (path: string) => readFileSync(resolve(__dirname, '../../../../..', path), 'utf8').replace(/\r\n/g, '\n');
+    expect(read('apps/web/src/features/ultrasound/ultrasound-model.ts') === read('packages/shared/src/ultrasound-model.ts')).toBe(true);
   });
 
   it('PARA và câu tóm tắt từng lần mang thai', () => {

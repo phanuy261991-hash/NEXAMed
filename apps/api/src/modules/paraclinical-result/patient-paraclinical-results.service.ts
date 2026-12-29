@@ -4,6 +4,7 @@ import {
   countTrackableIndicators,
   evaluateLabValue,
   formatLabReferenceText,
+  getVietnamDateString,
   groupIndicatorMeasures,
   indicatorKey,
   isAbnormalFlag,
@@ -25,16 +26,22 @@ import type {
   PatientIndicatorTrendResponse,
   PatientParaclinicalAbnormal,
   PatientParaclinicalResultRow,
+  PregnancyUltrasound,
+  PregnancyUltrasoundListResponse,
 } from '@nexamed/shared';
 import type { RequestMeta } from '../../common/request-meta';
 import { findAllPermissionsForUser } from '../../infrastructure/persistence/permission-lookup.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
+import { CareEpisodeRepository } from '../care-episode/care-episode.repository';
+import { ClinicalOrderRepository } from '../clinical-order/clinical-order.repository';
 import { UserAccountRepository } from '../iam/user-account.repository';
 import { PatientObgynHistoryService } from '../patient/patient-obgyn-history.service';
 import { ReferenceCatalogRepository } from '../reference-catalog/reference-catalog.repository';
+import { ResultTemplateRepository } from '../technical-service/result-template.repository';
 import { ParaclinicalResultRepository } from './paraclinical-result.repository';
 import { ParaclinicalResultService, toReferenceRow, type ResultAccessScope } from './paraclinical-result.service';
 import { isRestrictedResult, isRestrictedValue, maskText } from './restricted-result';
+import { gestationalDaysAt, OBSTETRIC_KINDS, scanDate, storedMeasurements } from './ultrasound-scan';
 
 type SignedRow = Awaited<ReturnType<ParaclinicalResultRepository['listSignedForPatient']>>[number];
 
@@ -82,6 +89,9 @@ export class PatientParaclinicalResultsService {
     private readonly referenceCatalogRepository: ReferenceCatalogRepository,
     private readonly resultService: ParaclinicalResultService,
     private readonly obgynHistoryService: PatientObgynHistoryService,
+    private readonly careEpisodeRepository: CareEpisodeRepository,
+    private readonly orderRepository: ClinicalOrderRepository,
+    private readonly templateRepository: ResultTemplateRepository,
     @Inject(BRANCH_DIRECTORY_PORT) private readonly branchDirectory: BranchDirectoryPort,
   ) {}
 
@@ -181,6 +191,39 @@ export class PatientParaclinicalResultsService {
         };
       }),
     };
+  }
+
+  /**
+   * Siêu âm thai của một thai kỳ (#363): bản đã duyệt ở mọi chi nhánh và chỉ định đang chờ ở chi nhánh đang làm việc. Tuổi thai tính theo ngày dự sinh ĐANG DÙNG, nên biểu đồ
+   * đổi theo khi hồ sơ cập nhật ngày dự sinh; phiếu đã duyệt vẫn giữ tuổi thai lúc duyệt.
+   */
+  async listUltrasounds(tenantId: string, actorId: string, scope: ResultAccessScope, patientId: string, careEpisodeId: string): Promise<PregnancyUltrasoundListResponse> {
+    await this.assertCanSeeContent(tenantId, actorId, scope);
+    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      const episode = await this.careEpisodeRepository.findForPatient(tx, tenantId, patientId, careEpisodeId);
+      if (episode?.kind !== 'PREGNANCY') throw new NotFoundException();
+      const { fetusCount, fetusNames } = episode;
+      const departmentId = scope.dataScope === 'department' ? await this.userRepository.findDepartmentId(tx, tenantId, actorId) : undefined;
+      if (departmentId === null) return { fetusCount, fetusNames, items: [] };
+
+      const technicalServiceIds = await this.templateRepository.listServiceIdsByKinds(tx, tenantId, OBSTETRIC_KINDS);
+      const filter = { careEpisodeId, measureKinds: OBSTETRIC_KINDS, technicalServiceIds, departmentId };
+      const [signed, open] = await Promise.all([this.resultRepository.listSignedScans(tx, tenantId, filter), this.orderRepository.listOpenScans(tx, tenantId, { ...filter, branchId: scope.branchId })]);
+      const dueDate = episode.dueDate?.toISOString().slice(0, 10) ?? null;
+      const items: PregnancyUltrasound[] = [
+        ...open.map((i) => ({ itemId: i.id, encounterId: i.order.encounterId, serviceName: i.name, status: i.status as PregnancyUltrasound['status'], on: getVietnamDateString(i.createdAt), resultedAt: null, measurements: null })),
+        ...signed.map((r) => ({
+          itemId: r.clinicalOrderItemId,
+          encounterId: r.orderItem.order.encounterId,
+          serviceName: r.orderItem.name,
+          status: 'COMPLETED' as const,
+          on: scanDate(r),
+          resultedAt: (r.resultedAt ?? r.signedAt!).toISOString(),
+          measurements: storedMeasurements(r.measurements),
+        })),
+      ].map((item) => ({ ...item, gestationalDays: gestationalDaysAt(dueDate, item.on) }));
+      return { fetusCount, fetusNames, items };
+    });
   }
 
   /** Mở một kết quả (đã duyệt) của bệnh nhân này, ở bất kỳ chi nhánh nào. Dòng không thuộc bệnh nhân / chưa duyệt / ngoài nhóm quyền → 404. */

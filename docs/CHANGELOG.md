@@ -2,6 +2,17 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 29/12/2026 (phần 2) — Gói Sản phụ khoa S4
+
+- **Siêu âm có ô số**: thai sớm, độ mờ da gáy, hình thái, tăng trưởng thai, phụ khoa, nang noãn. Tự tính tuổi thai, cân nặng ước tính, bách phân vị; câu mô tả và kết luận tự điền theo số (#363).
+- **Biểu đồ tăng trưởng thai** trên đường chuẩn WHO, in được, in kèm phiếu kết quả cùng tối đa 4 ảnh.
+- **Chặn ghi giới tính thai**: chữ trong kết quả bị tô đỏ và không duyệt được; ảnh, tệp (gồm NIPT từ đối tác) phải được người duyệt xác nhận.
+- **Màn khám** có khối "Siêu âm thai" và nút mở thẳng màn nhập; phiếu khám thai lấy tim thai, ngôi thai, số đo từ siêu âm đã duyệt. Tóm tắt thai kỳ có bảng các lần siêu âm.
+- **Danh mục Mẫu kết quả** đổi sang dạng bảng, có hộp sửa riêng, tìm không dấu.
+- Màn Nhập kết quả: lời báo lỗi nằm ngay trên hàng nút nên không bị khuất; mẫu tải lỗi thì báo ra. In nhanh phiếu kết quả bị lỗi thì báo ra, trước đây im lặng.
+- Nâng cấp cần `pnpm db:deploy`. Không có quyền mới.
+- Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/ultrasound-check.cjs`, `ultrasound-encounter-check.cjs`.
+
 ## 29/12/2026 — Gói Sản phụ khoa S3
 
 - **Phiếu khám thai** ở màn khám: điều dưỡng ghi trước ở Sinh hiệu, bác sĩ ghi phần còn lại, chỉ số bất thường hiện đỏ, xem diễn biến và biểu đồ tăng cân, bề cao tử cung (#362).

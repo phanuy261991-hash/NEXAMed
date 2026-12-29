@@ -61,7 +61,7 @@ export function InputField({
           maxLength={maxLength}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className={`${inputClassName} ${suffix ? 'pr-12' : ''} ${error ? invalidClassName : ''}`}
+          className={`${inputClassName} ${suffix ? (suffix.length > 4 ? 'pr-20' : 'pr-12') : ''} ${error ? invalidClassName : ''}`}
         />
         {suffix && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">{suffix}</span>}
       </div>

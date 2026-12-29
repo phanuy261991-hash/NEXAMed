@@ -1,8 +1,8 @@
 import { computeAgeLabel } from '../patient/patient-form.utils';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowsClockwise, CheckCircle, FilePdf, Plus, Trash, Warning } from '@phosphor-icons/react';
 import { useNavigate, useParams } from 'react-router-dom';
-import type { ParaclinicalResultForm, ParaclinicalResultSection, SaveParaclinicalResultRequest } from '@nexamed/shared';
+import type { ParaclinicalResultForm, ParaclinicalResultSection, ResultTemplateItem, SaveParaclinicalResultRequest } from '@nexamed/shared';
 import { ApiError, resolveApiUrl } from '../../shared/api/client';
 import { formatClockTime } from '../../shared/format/time';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
@@ -12,27 +12,27 @@ import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { DateInput } from '../../shared/ui/DateInput';
 import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { Skeleton } from '../../shared/ui/Skeleton';
+import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { PrintButton } from '../../shared/print/PrintButton';
-import { Textarea } from '../../shared/ui/Textarea';
 import { TimeInput } from '../../shared/ui/TimeInput';
 import { useHasPermission } from '../auth/usePermission';
+import { CheckField } from '../obgyn-history/fields';
 import { useResultTemplatesQuery } from '../paraclinical/paraclinical.queries';
 import { OrderItemConsumption } from '../service-consumption/OrderItemConsumption';
+import { FetalSexTextarea } from '../ultrasound/FetalSexTextarea';
+import { UltrasoundPrintDialog, printableAttachments, type PrintAttachments } from '../ultrasound/UltrasoundPrintDialog';
+import { TemplatePicker, UltrasoundSection, pickTemplate, useTemplatesOnce } from '../ultrasound/UltrasoundSection';
+import { adoptTemplate, initialTemplate } from '../ultrasound/ultrasound-form';
 import { formatDateTimeVn, genderShort, previewFlag, RESULT_STATUS_META, SERVICE_KIND_LABELS } from './paraclinical-result-labels';
 import { PARACLINICAL_GROUP_META, type ParaclinicalGroup } from './paraclinical-group';
 import { AmendResultDialog, CancelAmendmentDialog } from './ParaclinicalAmendDialogs';
 import { ParaclinicalResultPrintView } from './ParaclinicalResultPrintView';
-import { splitAttachments } from './result-attachments';
+import { preloadImages, splitAttachments } from './result-attachments';
+import { draftMeasurements, fetalSexFields, hasFiles, hasScanErrors, initDrafts, isBlankSection, isFetalDraft, toSaveSection, type SectionDraft } from './section-draft';
 import { ResultDicomPanel } from './ResultDicomPanel';
 import { useDicomEnabledQuery } from '../clinic/clinic.queries';
 import { useAmendParaclinicalMutations, useApproveParaclinicalResultMutation, useParaclinicalImageMutations, useParaclinicalResultQuery, usePrintParaclinicalResultMutation, useSaveParaclinicalResultMutation } from './paraclinical-result.queries';
-
-interface SectionDraft {
-  values: Record<string, { valueText: string; note: string }>;
-  description: string;
-  conclusion: string;
-}
 
 /** Tách ISO → ngày + giờ theo giờ Việt Nam để đưa vào DateInput/TimeInput (UTC+7 cố định, không có giờ mùa hè). */
 function splitVn(iso: string): { date: string; time: string } {
@@ -42,19 +42,6 @@ function splitVn(iso: string): { date: string; time: string } {
 
 function joinVn(date: string, time: string): string {
   return new Date(`${date}T${time}:00+07:00`).toISOString();
-}
-
-function initDrafts(form: ParaclinicalResultForm): Record<string, SectionDraft> {
-  return Object.fromEntries(
-    form.sections.map((s) => [
-      s.itemId,
-      {
-        values: Object.fromEntries(s.indicators.map((i) => [i.indicatorId, { valueText: i.valueText ?? '', note: i.note ?? '' }])),
-        description: s.descriptionText ?? '',
-        conclusion: s.conclusionText ?? '',
-      },
-    ]),
-  );
 }
 
 /** Màn nhập/duyệt kết quả (`/paraclinical/<lab|imaging>/items/:itemId`) — mở từ hàng đợi của đúng nhóm menu; xét nghiệm cùng nhóm hiện chung 1 màn. */
@@ -98,43 +85,50 @@ function ResultForm({ group, itemId, form }: { group: ParaclinicalGroup; itemId:
   const [cancelAmendOpen, setCancelAmendOpen] = useState(false);
 
   const [drafts, setDrafts] = useState<Record<string, SectionDraft>>(() => initDrafts(form));
-  // Bản in lấy từ dữ liệu ĐÃ LƯU ở máy chủ — còn thay đổi chưa lưu thì khoá nút in để phiếu in không lệch màn hình.
-  const [savedJson, setSavedJson] = useState(() => JSON.stringify(initDrafts(form)));
-  const dirty = JSON.stringify(drafts) !== savedJson;
   const initial = useMemo(() => splitVn(form.resultedAt ?? new Date().toISOString()), [form.resultedAt]);
   const [resultDate, setResultDate] = useState(initial.date);
   const [resultTime, setResultTime] = useState(initial.time);
   const [approverId, setApproverId] = useState(form.approverId ?? '');
   const [error, setError] = useState<string | null>(null);
   const [savedFlash, setSavedFlash] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
+  const contentJson = (all: Record<string, SectionDraft>) => JSON.stringify(form.sections.map((s) => toSaveSection(s, all[s.itemId]!, resultDate)));
+  // Bản in lấy từ dữ liệu ĐÃ LƯU ở máy chủ — còn thay đổi chưa lưu thì khoá nút in để phiếu in không lệch màn hình.
+  const [savedJson, setSavedJson] = useState(() => contentJson(drafts));
+  const invalid = form.sections.some((s) => hasScanErrors(drafts[s.itemId]!));
+  const dirty = invalid || contentJson(drafts) !== savedJson;
+  const sexFields = [...new Set(form.sections.flatMap((s) => fetalSexFields(s, drafts[s.itemId]!, resultDate)))];
+  const [printOptions, setPrintOptions] = useState<ReturnType<typeof printableAttachments>>(null);
+  const [printing, setPrinting] = useState<{ attachments?: PrintAttachments } | null>(null);
+  useEffect(() => {
+    if (!printing) return;
+    const clear = () => setPrinting(null);
+    window.addEventListener('afterprint', clear);
+    return () => window.removeEventListener('afterprint', clear);
+  }, [printing]);
 
   const signed = form.bucket === 'COMPLETED';
   const editable = canEnter && !signed && (form.bucket === 'IN_PROGRESS' || form.bucket === 'PENDING_APPROVAL');
   const busy = saveMutation.isPending || approveMutation.isPending;
   const statusMeta = RESULT_STATUS_META[form.bucket];
 
+  // Đang sửa thì gỡ lời báo của lần bấm trước.
   function setValue(section: ParaclinicalResultSection, indicatorId: string, patch: Partial<{ valueText: string; note: string }>) {
+    setError(null);
     setDrafts((prev) => {
       const draft = prev[section.itemId]!;
       return { ...prev, [section.itemId]: { ...draft, values: { ...draft.values, [indicatorId]: { ...draft.values[indicatorId]!, ...patch } } } };
     });
   }
 
-  function patchSection(sectionItemId: string, patch: Partial<Pick<SectionDraft, 'description' | 'conclusion'>>) {
+  function patchSection(sectionItemId: string, patch: Partial<SectionDraft>) {
+    setError(null);
     setDrafts((prev) => ({ ...prev, [sectionItemId]: { ...prev[sectionItemId]!, ...patch } }));
   }
 
   function buildRequest(submit: boolean): SaveParaclinicalResultRequest {
     return {
-      sections: form.sections.map((s) => {
-        const d = drafts[s.itemId]!;
-        return {
-          itemId: s.itemId,
-          values: s.indicators.map((i) => ({ indicatorId: i.indicatorId, valueText: d.values[i.indicatorId]!.valueText.trim() || null, note: d.values[i.indicatorId]!.note.trim() || null })),
-          descriptionText: d.description.trim() || null,
-          conclusionText: d.conclusion.trim() || null,
-        };
-      }),
+      sections: form.sections.map((s) => toSaveSection(s, drafts[s.itemId]!, resultDate)),
       resultedAt: joinVn(resultDate, resultTime),
       approverId: approverId || null,
       submit,
@@ -144,7 +138,9 @@ function ResultForm({ group, itemId, form }: { group: ParaclinicalGroup; itemId:
   async function run(action: () => Promise<unknown>, flash: boolean) {
     setError(null);
     setSavedFlash(false);
-    const snapshot = JSON.stringify(drafts);
+    setShowErrors(true);
+    if (invalid) return setError('Sửa các ô báo đỏ rồi lưu lại.');
+    const snapshot = contentJson(drafts);
     try {
       await action();
       setSavedJson(snapshot);
@@ -157,19 +153,40 @@ function ResultForm({ group, itemId, form }: { group: ParaclinicalGroup; itemId:
     }
   }
 
-  async function handlePrint() {
-    await printMutation.mutateAsync();
+  async function print(attachments?: PrintAttachments) {
+    setError(null);
+    setPrintOptions(null);
+    try {
+      await printMutation.mutateAsync();
+    } catch (err) {
+      return setError(err instanceof ApiError ? err.message : 'Không in được phiếu. Thử lại sau.');
+    }
+    setPrinting({ attachments });
+    await preloadImages(form.sections.flatMap((s) => splitAttachments(s.images).images));
     setTimeout(() => window.print(), 100);
+  }
+  /** Phiếu siêu âm có ô số thì hỏi in kèm ảnh, biểu đồ nào trước. */
+  function handlePrint() {
+    const options = printableAttachments(form);
+    if (options) setPrintOptions(options);
+    else void print();
   }
 
   const saveDraft = () => run(() => saveMutation.mutateAsync(buildRequest(false)), true);
   const submitForApproval = () => run(() => saveMutation.mutateAsync(buildRequest(true)), true);
-  const approve = () => run(() => approveMutation.mutateAsync(buildRequest(true)), false);
+  const approve = () => {
+    const unconfirmed = form.sections.some((s) => isFetalDraft(s, drafts[s.itemId]!) && hasFiles(s) && !drafts[s.itemId]!.confirmed);
+    if (!invalid && unconfirmed) {
+      setSavedFlash(false);
+      return setError('Kiểm ảnh và tệp rồi đánh dấu "Ảnh và tệp không ghi giới tính thai".');
+    }
+    return run(() => approveMutation.mutateAsync(buildRequest(true)), false);
+  };
 
   /** Enter = bấm nút chính (đúng chuẩn form), nhưng trong bảng chỉ số Enter nhảy sang ô kết quả kế tiếp để nhập nhanh; ô cuối cùng thì Enter gửi form. */
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!editable || busy) return;
+    if (!editable || busy || sexFields.length > 0) return;
     void (canApprove ? approve() : form.bucket === 'IN_PROGRESS' ? submitForApproval() : Promise.resolve());
   }
 
@@ -199,6 +216,12 @@ function ResultForm({ group, itemId, form }: { group: ParaclinicalGroup; itemId:
       </div>
 
       <div className="scroll-hover flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-10 pt-4 [&>*]:flex-shrink-0">
+        {editable && sexFields.length > 0 && (
+          <div role="alert" className="flex items-center gap-2 rounded-md border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-sm font-semibold text-rose-700">
+            <Warning size={18} weight="fill" className="flex-none" aria-hidden="true" />
+            {`${sexFields.join(', ')} có chữ chỉ giới tính thai. Xoá chữ này rồi duyệt.`}
+          </div>
+        )}
         {form.amendment && !signed && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900">
             <div className="flex min-w-0 items-start gap-2">
@@ -242,6 +265,10 @@ function ResultForm({ group, itemId, form }: { group: ParaclinicalGroup; itemId:
             key={section.itemId}
             section={section}
             draft={drafts[section.itemId]!}
+            form={form}
+            on={resultDate}
+            showErrors={showErrors}
+            canConfirm={editable && canApprove}
             editable={editable}
             onValue={setValue}
             onPatch={patchSection}
@@ -250,6 +277,7 @@ function ResultForm({ group, itemId, form }: { group: ParaclinicalGroup; itemId:
               setError(null);
               try {
                 for (const file of files) await imageMutations.upload.mutateAsync({ itemId: section.itemId, file });
+                patchSection(section.itemId, { confirmed: false });
               } catch (err) {
                 setError(err instanceof ApiError ? err.message : 'Không tải được ảnh. Thử lại sau.');
               }
@@ -258,6 +286,7 @@ function ResultForm({ group, itemId, form }: { group: ParaclinicalGroup; itemId:
               setError(null);
               try {
                 for (const file of files) await imageMutations.uploadDicom.mutateAsync({ itemId: section.itemId, file });
+                patchSection(section.itemId, { confirmed: false });
               } catch (err) {
                 setError(err instanceof ApiError ? err.message : 'Không đính được tệp DICOM. Thử lại sau.');
               }
@@ -299,13 +328,15 @@ function ResultForm({ group, itemId, form }: { group: ParaclinicalGroup; itemId:
 
         <OrderItemConsumption encounterId={form.encounterId} itemIds={form.sections.map((s) => s.itemId)} />
 
-        {error && (
-          <div role="alert" className="flex items-start gap-2 rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-700">
-            <Warning size={15} weight="fill" className="mt-0.5 flex-none" aria-hidden="true" />
-            {error}
-          </div>
-        )}
       </div>
+
+      {/* Ngoài vùng cuộn để bấm nút là thấy ngay. */}
+      {error && (
+        <div role="alert" className="flex flex-shrink-0 items-start gap-2 border-t border-rose-300 bg-rose-50 px-6 py-2.5 text-sm font-semibold text-rose-700">
+          <Warning size={16} weight="fill" className="mt-0.5 flex-none" aria-hidden="true" />
+          {error}
+        </div>
+      )}
 
       <div className="flex flex-shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-6 py-3">
         <p className="text-[12.5px] text-slate-500">
@@ -320,7 +351,7 @@ function ResultForm({ group, itemId, form }: { group: ParaclinicalGroup; itemId:
           <Button type="button" variant="secondary" onClick={() => navigate(meta.basePath)}>
             {editable ? 'Về hàng đợi' : 'Đóng'}
           </Button>
-          <PrintButton documentType={group === 'lab' ? 'LAB_RESULT' : 'IMAGING_RESULT'} onPrint={() => void handlePrint()} loading={printMutation.isPending} disabled={busy || dirty}>
+          <PrintButton documentType={group === 'lab' ? 'LAB_RESULT' : 'IMAGING_RESULT'} onPrint={handlePrint} loading={printMutation.isPending} disabled={busy || dirty || sexFields.length > 0}>
             In phiếu kết quả
           </PrintButton>
           {signed && canEnter && (
@@ -335,18 +366,19 @@ function ResultForm({ group, itemId, form }: { group: ParaclinicalGroup; itemId:
             </Button>
           )}
           {editable && !canApprove && form.bucket === 'IN_PROGRESS' && (
-            <Button type="submit" loading={saveMutation.isPending} disabled={busy}>
+            <Button type="submit" loading={saveMutation.isPending} disabled={busy || sexFields.length > 0}>
               Gửi duyệt
             </Button>
           )}
           {showPrimary && canApprove && (
-            <Button type="submit" variant="success" loading={approveMutation.isPending} disabled={busy}>
+            <Button type="submit" variant="success" loading={approveMutation.isPending} disabled={busy || sexFields.length > 0}>
               Duyệt &amp; trả kết quả
             </Button>
           )}
         </div>
       </div>
-      <ParaclinicalResultPrintView form={form} />
+      {printing && <ParaclinicalResultPrintView form={form} attachments={printing.attachments} />}
+      {printOptions && <UltrasoundPrintDialog form={form} options={printOptions} onPrint={(attachments) => void print(attachments)} onClose={() => setPrintOptions(null)} />}
     </form>
     {amendOpen && (
       <AmendResultDialog
@@ -401,11 +433,11 @@ function PdfAttachmentsPanel({ pdfs }: { pdfs: ParaclinicalResultSection['images
  * Khối "Hình ảnh đính kèm" của kết quả chẩn đoán hình ảnh / thăm dò chức năng (mockup `NhapKetQuaCDHA`): lưới 2 cột ảnh nhỏ (bấm để xem cỡ đầy đủ ở tab mới), "+ Thêm ảnh" chọn nhiều
  * file JPG/PNG từ máy, nút xoá trên từng ảnh khi còn sửa được. Chưa kết nối PACS — ảnh do người dùng chọn từ máy hoặc chụp màn hình máy siêu âm.
  */
-function ImagesPanel({ images, editable, busy, onUpload, onRemove }: { images: ParaclinicalResultSection['images']; editable: boolean; busy: boolean; onUpload: (files: File[]) => Promise<void>; onRemove: (imageId: string) => void }) {
+function ImagesPanel({ images, editable, busy, wide = false, onUpload, onRemove }: { images: ParaclinicalResultSection['images']; /** Khối nằm dưới số đo: ảnh xếp hàng ngang. */ wide?: boolean; editable: boolean; busy: boolean; onUpload: (files: File[]) => Promise<void>; onRemove: (imageId: string) => void }) {
   return (
-    <aside aria-label="Hình ảnh đính kèm" className="w-full flex-shrink-0 lg:w-[300px]">
+    <aside aria-label="Hình ảnh đính kèm" className={`w-full flex-shrink-0 ${wide ? '' : 'lg:w-[300px]'}`}>
       <div className="mb-1.5 text-sm font-semibold text-slate-800">Hình ảnh đính kèm</div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className={`grid gap-2 ${wide ? 'grid-cols-[repeat(auto-fill,minmax(130px,1fr))]' : 'grid-cols-2'}`}>
         {images.map((img) => (
           <div key={img.id} className="group relative aspect-[4/3] overflow-hidden rounded-md border border-slate-200 bg-slate-900">
             <a href={resolveApiUrl(img.url)} target="_blank" rel="noreferrer" title={img.fileName} className="block h-full w-full">
@@ -479,6 +511,10 @@ function InfoBlock({ label, primary, secondary }: { label: string; primary: stri
 function SectionCard({
   section,
   draft,
+  form,
+  on,
+  showErrors,
+  canConfirm,
   editable,
   onValue,
   onPatch,
@@ -492,9 +528,15 @@ function SectionCard({
 }: {
   section: ParaclinicalResultSection;
   draft: SectionDraft;
+  form: ParaclinicalResultForm;
+  /** Ngày có kết quả đang chọn, để tính tuổi thai. */
+  on: string;
+  showErrors: boolean;
+  /** Người dùng duyệt được nên đặt được lời xác nhận ảnh, tệp. */
+  canConfirm: boolean;
   editable: boolean;
   onValue: (section: ParaclinicalResultSection, indicatorId: string, patch: Partial<{ valueText: string; note: string }>) => void;
-  onPatch: (itemId: string, patch: Partial<Pick<SectionDraft, 'description' | 'conclusion'>>) => void;
+  onPatch: (itemId: string, patch: Partial<SectionDraft>) => void;
   showName: boolean;
   onUploadImages: (files: File[]) => Promise<void>;
   onUploadDicom: (files: File[]) => Promise<void>;
@@ -509,6 +551,20 @@ function SectionCard({
   const wantsNarrative = section.resultType === 'NARRATIVE' || section.resultType === 'BOTH';
   const templatesQuery = useResultTemplatesQuery({ technicalServiceId: section.technicalServiceId });
   const templates = (templatesQuery.data?.items ?? []).filter((t) => t.isActive);
+  // Mẫu có ô số chỉ dùng được với dịch vụ hình ảnh, thăm dò có mô tả và kết luận.
+  const measured = wantsNarrative && section.serviceKind !== 'LAB' && (draft.scan !== null || templates.some((t) => t.measureKind !== null));
+  const isFetal = isFetalDraft(section, draft);
+  const measurements = editable ? draftMeasurements(section, draft, on) : section.measurements;
+  const pick = (t: ResultTemplateItem) => onPatch(section.itemId, pickTemplate(draft, t, section));
+  useTemplatesOnce(templatesQuery.data?.items, (all) => {
+    if (!editable) return;
+    const usable = all.filter((t) => t.isActive);
+    if (section.measurements) onPatch(section.itemId, adoptTemplate(draft, section.measurements, usable));
+    else if (isBlankSection(section) && draft.description === '' && draft.conclusion === '' && wantsNarrative && section.serviceKind !== 'LAB') {
+      const first = initialTemplate(usable);
+      if (first) pick(first);
+    }
+  });
 
   function insertTemplate(templateId: string) {
     const t = templates.find((x) => x.id === templateId);
@@ -520,7 +576,7 @@ function SectionCard({
   }
 
   const templatePicker =
-    editable && templates.length > 0 ? (
+    editable && templates.length > 0 && !measured ? (
       <div className="flex items-center gap-2.5">
         <span className="hidden text-xs text-slate-500 sm:inline">Chèn xong sửa lại được bình thường</span>
         <div className="w-64">
@@ -630,6 +686,39 @@ function SectionCard({
     },
   ];
 
+  const confirmBox = isFetal && canConfirm && hasFiles(section) && (
+    <div className="mt-2.5">
+      <CheckField id={`pr-no-sex-${section.itemId}`} label="Ảnh và tệp không ghi giới tính thai" checked={draft.confirmed} onChange={(confirmed) => onPatch(section.itemId, { confirmed })} />
+    </div>
+  );
+  const { images, pdfs } = splitAttachments(section.images);
+  const templatesError = editable && templatesQuery.isError && <ErrorBanner message="Không tải được mẫu kết quả." onRetry={() => void templatesQuery.refetch()} />;
+  const files = (wide: boolean) => (
+    <div className={`flex w-full flex-shrink-0 flex-col gap-4 ${wide ? '' : 'lg:w-[300px]'}`}>
+      <div>
+        <ImagesPanel images={images} editable={editable} busy={imageBusy} wide={wide} onUpload={onUploadImages} onRemove={onRemoveImage} />
+        {confirmBox}
+      </div>
+      {dicomEnabled && (
+        <ResultDicomPanel files={section.dicomFiles ?? []} hasImages={images.length > 0} editable={editable} busy={dicomBusy} recordName={recordName} onUpload={onUploadDicom} onRemove={onRemoveImage} />
+      )}
+    </div>
+  );
+
+  if (draft.scan !== null && measurements !== null) {
+    return (
+      <section aria-label={section.name} className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[15px] font-semibold text-slate-900">{section.name}</h2>
+          {editable && <TemplatePicker id={`pr-tpl-${section.itemId}`} templates={templates} draft={draft} onPick={pick} />}
+        </div>
+        {templatesError}
+        <UltrasoundSection form={form} section={section} draft={draft} scan={draft.scan} m={measurements} on={on} editable={editable} showErrors={showErrors} isFetal={isFetal} onChange={(patch) => onPatch(section.itemId, patch)} images={files} />
+        {pdfs.length > 0 && <PdfAttachmentsPanel pdfs={pdfs} />}
+      </section>
+    );
+  }
+
   return (
     <section aria-label={section.name} className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
@@ -657,13 +746,15 @@ function SectionCard({
 
       <div className={section.serviceKind === 'LAB' ? 'p-4' : 'flex flex-col gap-4 p-4 lg:flex-row'}>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
+        {templatesError}
         <FieldHeader label={wantsNarrative ? 'Mô tả hình ảnh / kết quả' : 'Nhận xét của người thực hiện'} required={wantsNarrative} htmlFor={wantsNarrative ? `pr-desc-${section.itemId}` : `pr-concl-${section.itemId}`}>
-          {templatePicker}
+          {measured && editable ? <TemplatePicker id={`pr-tpl-${section.itemId}`} templates={templates} draft={draft} onPick={pick} /> : templatePicker}
         </FieldHeader>
         {wantsNarrative && (
-          <Textarea id={`pr-desc-${section.itemId}`} label="Mô tả hình ảnh / kết quả" hideLabel required rows={wantsIndicators ? 4 : 9} value={draft.description} disabled={!editable} onChange={(e) => onPatch(section.itemId, { description: e.target.value })} />
+          <FetalSexTextarea id={`pr-desc-${section.itemId}`} label="Mô tả hình ảnh / kết quả" hideLabel required checked={isFetal} rows={wantsIndicators ? 4 : 9} value={draft.description} disabled={!editable} onChange={(description) => onPatch(section.itemId, { description })} />
         )}
-        <Textarea
+        <FetalSexTextarea
+          checked={isFetal}
           id={`pr-concl-${section.itemId}`}
           label={wantsNarrative ? 'Kết luận' : 'Nhận xét của người thực hiện'}
           hideLabel={!wantsNarrative}
@@ -671,18 +762,11 @@ function SectionCard({
           rows={wantsNarrative ? 3 : 2}
           value={draft.conclusion}
           disabled={!editable}
-          onChange={(e) => onPatch(section.itemId, { conclusion: e.target.value })}
+          onChange={(conclusion) => onPatch(section.itemId, { conclusion })}
         />
         </div>
-        {section.serviceKind !== 'LAB' && (
-          <div className="flex w-full flex-shrink-0 flex-col gap-4 lg:w-[300px]">
-            <ImagesPanel images={splitAttachments(section.images).images} editable={editable} busy={imageBusy} onUpload={onUploadImages} onRemove={onRemoveImage} />
-            {dicomEnabled && (
-              <ResultDicomPanel files={section.dicomFiles ?? []} hasImages={splitAttachments(section.images).images.length > 0} editable={editable} busy={dicomBusy} recordName={recordName} onUpload={onUploadDicom} onRemove={onRemoveImage} />
-            )}
-          </div>
-        )}
-        {splitAttachments(section.images).pdfs.length > 0 && <PdfAttachmentsPanel pdfs={splitAttachments(section.images).pdfs} />}
+        {section.serviceKind !== 'LAB' && files(false)}
+        {pdfs.length > 0 && <PdfAttachmentsPanel pdfs={pdfs} />}
       </div>
     </section>
   );

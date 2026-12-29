@@ -6,7 +6,7 @@ const ITEM_INCLUDE = {
     select: {
       id: true,
       orderNo: true,
-      encounter: { select: { id: true, branchId: true, patient: { select: { id: true, fullName: true, patientCode: true } } } },
+      encounter: { select: { id: true, branchId: true, careEpisode: { select: { kind: true } }, patient: { select: { id: true, fullName: true, patientCode: true } } } },
     },
   },
   technicalService: { select: { id: true, code: true, name: true, specimenTypeCode: true, turnaroundMinutes: true, sentToPartner: true, isPerformedInHouse: true, departmentId: true } },

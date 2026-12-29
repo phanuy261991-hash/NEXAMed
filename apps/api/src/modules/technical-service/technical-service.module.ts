@@ -37,6 +37,6 @@ import { TechnicalServiceService } from './technical-service.service';
     ResultTemplateService,
     ResultTemplateRepository,
   ],
-  exports: [TechnicalServiceRepository, LabIndicatorRepository],
+  exports: [TechnicalServiceRepository, LabIndicatorRepository, ResultTemplateRepository],
 })
 export class TechnicalServiceModule {}

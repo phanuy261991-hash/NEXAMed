@@ -91,6 +91,8 @@ export * from './technical-service-import';
 export * from './patient-import';
 export * from './pricing';
 export * from './clinical-order';
+export * from './ultrasound-model';
+export * from './ultrasound';
 export * from './paraclinical-result';
 export * from './patient-paraclinical';
 export * from './specimen-tube';

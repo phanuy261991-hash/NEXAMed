@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Prisma } from '@prisma/client';
-import { CLINIC_CONFIG_READER_PORT, LabPartnerDisabledError, STORAGE_PORT, type ClinicConfigReaderPort, type StoragePort } from '@nexamed/core';
+import { CLINIC_CONFIG_READER_PORT, FETAL_SEX_UNCONFIRMED_MESSAGE, fetalSexMessage, isFetalResult, LabPartnerDisabledError, ParaclinicalResultIncompleteError, STORAGE_PORT, type ClinicConfigReaderPort, type StoragePort } from '@nexamed/core';
 import {
   LAB_PARTNER_RESULT_MAX_BYTES,
   type ApproveLabPartnerResultRequest,
@@ -30,9 +30,11 @@ import { ClinicalOrderRepository } from '../clinical-order/clinical-order.reposi
 import { UserAccountRepository } from '../iam/user-account.repository';
 import { ParaclinicalResultRepository } from '../paraclinical-result/paraclinical-result.repository';
 import { ParaclinicalResultService } from '../paraclinical-result/paraclinical-result.service';
+import { fetalSexFieldsOf } from '../paraclinical-result/ultrasound-scan';
+import { ResultTemplateRepository } from '../technical-service/result-template.repository';
 import { TechnicalServiceRepository } from '../technical-service/technical-service.repository';
 import { SupplierDebtService } from '../supplier-debt/supplier-debt.service';
-import { LabPartnerDispatchRepository, type DoneItemRow } from './lab-partner-dispatch.repository';
+import { LabPartnerDispatchRepository, type DispatchableItemRow, type DoneItemRow } from './lab-partner-dispatch.repository';
 
 /** Đường dẫn ký có hạn 60 phút tới tệp PDF — cùng cơ chế ảnh kết quả cận lâm sàng. */
 const FILE_URL_TTL_SECONDS = 60 * 60;
@@ -57,6 +59,7 @@ export class LabPartnerResultService {
     private readonly resultRepository: ParaclinicalResultRepository,
     private readonly paraclinicalResults: ParaclinicalResultService,
     private readonly technicalServiceRepository: TechnicalServiceRepository,
+    private readonly templateRepository: ResultTemplateRepository,
     private readonly userRepository: UserAccountRepository,
     private readonly supplierDebt: SupplierDebtService,
     private readonly configService: ConfigService,
@@ -115,13 +118,14 @@ export class LabPartnerResultService {
     const userIds = [...new Set(rows.flatMap((r) => [r.receivedBy, resultByItem.get(r.clinicalOrderItemId)?.signedBy ?? null]).filter((id): id is string => !!id))];
     const names = userIds.length > 0 ? new Map((await this.userRepository.findFullNamesByIds(tx, tenantId, userIds)).map((u) => [u.id, u.fullName])) : new Map<string, string>();
     const totals = await this.technicalServiceRepository.countIndicatorsByService(tx, tenantId, [...new Set(rows.map((r) => r.orderItem.technicalService?.id).filter((id): id is string => !!id))]);
+    const fetal = await this.fetalItemIds(tx, tenantId, rows.map((r) => r.orderItem));
     return rows.map((row) => {
       const result = resultByItem.get(row.clinicalOrderItemId);
       const summary: LabPartnerIndicatorSummary = {
         total: totals.get(row.orderItem.technicalService?.id ?? '') ?? 0,
         filled: (result?.values ?? []).filter((v) => v.valueText !== null && v.valueText.trim() !== '').length,
       };
-      return this.toDoneRow(row, result, names, costVisible, tenantId, encryptionKey, summary);
+      return this.toDoneRow(row, result, names, costVisible, tenantId, encryptionKey, summary, fetal.has(row.clinicalOrderItemId));
     });
   }
 
@@ -133,6 +137,7 @@ export class LabPartnerResultService {
     tenantId: string,
     encryptionKey: string,
     indicators: LabPartnerIndicatorSummary,
+    isFetal: boolean,
   ): LabPartnerDoneRow {
     const item = row.orderItem;
     const exp = Math.floor(Date.now() / 1000) + FILE_URL_TTL_SECONDS;
@@ -161,8 +166,17 @@ export class LabPartnerResultService {
       conclusionText: result?.conclusionText ?? null,
       fileName: row.resultFile?.fileName ?? 'ket-qua.pdf',
       fileUrl: row.resultFile ? `/api/v1/files/${signFileToken({ tenantId, key: row.resultFile.storageKey, exp }, encryptionKey)}` : '',
+      isFetal,
       indicators,
     };
+  }
+
+  /** Dòng có kết quả về thai (NIPT, xét nghiệm trong thai kỳ): tệp của phòng xét nghiệm có thể in sẵn giới tính (#363). */
+  private async fetalItemIds(tx: Prisma.TransactionClient, tenantId: string, items: DispatchableItemRow[]): Promise<Set<string>> {
+    const kinds = await this.templateRepository.listMeasureKinds(tx, tenantId, items.flatMap((i) => i.technicalService?.id ?? []));
+    const isFetal = (i: DispatchableItemRow): boolean =>
+      isFetalResult({ measureKind: null, templateKinds: kinds.get(i.technicalService?.id ?? '') ?? [], inPregnancy: i.order.encounter.careEpisode?.kind === 'PREGNANCY', serviceName: i.technicalService?.name ?? i.name });
+    return new Set(items.filter(isFetal).map((i) => i.id));
   }
 
   // ---- Nhập chỉ số từ PDF (docs/DECISIONS.md #316) ----
@@ -325,6 +339,8 @@ export class LabPartnerResultService {
       const [result] = await this.resultRepository.findActiveByItemIds(tx, tenantId, [itemId]);
       if (!result) throw new ConflictException('Dịch vụ chưa có kết quả để duyệt.');
       if (result.signedAt) throw new ConflictException('Kết quả đã được duyệt.');
+      const isFetal = (await this.fetalItemIds(tx, tenantId, [row.orderItem])).has(itemId);
+      if (isFetal && !dto.noFetalSexConfirmed) throw new ParaclinicalResultIncompleteError(FETAL_SEX_UNCONFIRMED_MESSAGE);
       // Bác sĩ đối chiếu PDF và sửa số nếu lệch: ghi trước khi ký, cùng giao dịch (duyệt là ký cả PDF lẫn số).
       if (dto.values && dto.values.length > 0) {
         const saved = await this.paraclinicalResults.savePartnerIndicatorValues(tx, tenantId, actorId, branchId, itemId, dto.values);
@@ -338,15 +354,21 @@ export class LabPartnerResultService {
           userAgent: meta.userAgent,
         });
       }
-      if (dto.conclusionText !== undefined) {
+      if (dto.conclusionText !== undefined || isFetal) {
         const updated = await this.resultRepository.updateDraft(tx, tenantId, result.id, actorId, {
           descriptionText: result.descriptionText,
-          conclusionText: dto.conclusionText === '' ? null : dto.conclusionText,
+          conclusionText: dto.conclusionText === undefined ? result.conclusionText : dto.conclusionText || null,
           performedBy: result.performedBy ?? actorId,
           resultedAt: result.resultedAt,
           approverId: result.approverId,
+          noFetalSexConfirmed: isFetal ? true : undefined,
         });
         if (updated !== 1) throw new ConflictException('Kết quả vừa được người khác xử lý — tải lại danh sách.');
+      }
+      if (isFetal) {
+        const [current] = await this.resultRepository.findActiveByItemIds(tx, tenantId, [itemId]);
+        const fields = fetalSexFieldsOf({ conclusionText: current?.conclusionText, values: current?.values });
+        if (fields.length > 0) throw new ParaclinicalResultIncompleteError(fetalSexMessage(fields));
       }
       const signedAt = new Date();
       const signed = await this.resultRepository.sign(tx, tenantId, result.id, actorId, signedAt);

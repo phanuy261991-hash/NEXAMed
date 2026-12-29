@@ -37,10 +37,10 @@ export function FetusCountField({ id, label = 'Số thai', value, onChange }: { 
 }
 
 /** Cập nhật ngày dự sinh (kèm gợi ý khi siêu âm lệch), số thai, tên từng thai, ghi chú. Phần mềm chỉ gợi ý; ngày chỉ đổi khi bác sĩ chọn. */
-export function PregnancyUpdateDialog({ patient, episode, onClose }: { patient: EpisodePatient; episode: CareEpisode; onClose: () => void }) {
+export function PregnancyUpdateDialog({ patient, episode, initialDating, onClose }: { patient: EpisodePatient; episode: CareEpisode; /** Ngày theo siêu âm vừa đo, mở từ màn Nhập kết quả: điền và chọn sẵn, bác sĩ còn ghi lý do rồi mới lưu. */ initialDating?: DatingFormValues; onClose: () => void }) {
   const today = getVietnamTodayDateString();
-  const [dating, setDating] = useState<DatingFormValues>(() => emptyDating('ULTRASOUND'));
-  const [useNew, setUseNew] = useState(false);
+  const [dating, setDating] = useState<DatingFormValues>(() => initialDating ?? emptyDating('ULTRASOUND'));
+  const [useNew, setUseNew] = useState(initialDating !== undefined);
   const [reason, setReason] = useState('');
   const [fetusCount, setFetusCount] = useState(episode.fetusCount);
   const [names, setNames] = useState<string[]>(episode.fetusNames);

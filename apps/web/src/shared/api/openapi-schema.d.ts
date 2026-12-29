@@ -76884,6 +76884,7 @@ export interface paths {
                                     conclusionText: string | null;
                                     fileName: string;
                                     fileUrl: string;
+                                    isFetal: boolean;
                                     indicators: {
                                         total: number;
                                         filled: number;
@@ -76992,6 +76993,7 @@ export interface paths {
                                     conclusionText: string | null;
                                     fileName: string;
                                     fileUrl: string;
+                                    isFetal: boolean;
                                     indicators: {
                                         total: number;
                                         filled: number;
@@ -77602,6 +77604,7 @@ export interface paths {
                             indicatorId: string;
                             valueText: string | null;
                         }[];
+                        noFetalSexConfirmed?: boolean;
                     };
                 };
             };
@@ -79239,7 +79242,10 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string;
                                     /** Format: uuid */
-                                    technicalServiceId: string;
+                                    technicalServiceId: string | null;
+                                    technicalServiceName: string | null;
+                                    /** @enum {string|null} */
+                                    measureKind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE" | null;
                                     name: string;
                                     descriptionText: string | null;
                                     conclusionText: string | null;
@@ -79285,7 +79291,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Cận lâm sàng GĐ1 — tạo mẫu kết quả cho 1 dịch vụ (chỉ lời Mô tả/Kết luận, không giá trị chỉ số) */
+        /** Cận lâm sàng GĐ1 — tạo mẫu kết quả (chỉ lời Mô tả/Kết luận). Mẫu siêu âm có ô số (`measureKind`, #363) được để trống dịch vụ */
         post: {
             parameters: {
                 query?: never;
@@ -79297,7 +79303,12 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** Format: uuid */
-                        technicalServiceId: string;
+                        technicalServiceId: string | null;
+                        /**
+                         * @default null
+                         * @enum {string|null}
+                         */
+                        measureKind?: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE" | null;
                         name: string;
                         descriptionText?: string;
                         conclusionText?: string;
@@ -79320,7 +79331,10 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** Format: uuid */
-                                technicalServiceId: string;
+                                technicalServiceId: string | null;
+                                technicalServiceName: string | null;
+                                /** @enum {string|null} */
+                                measureKind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE" | null;
                                 name: string;
                                 descriptionText: string | null;
                                 conclusionText: string | null;
@@ -79332,7 +79346,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Dịch vụ không tồn tại / mẫu rỗng */
+                /** @description Dịch vụ không tồn tại / mẫu rỗng / câu mẫu về thai có chữ chỉ giới tính */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -79362,7 +79376,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Không có quyền result_template.manage */
+                /** @description Không có quyền result_template.manage; mẫu có ô số cần thêm technical_service.update */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -79412,6 +79426,10 @@ export interface paths {
                 content: {
                     "application/json": {
                         version: number;
+                        /** Format: uuid */
+                        technicalServiceId?: string;
+                        /** @enum {string|null} */
+                        measureKind?: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE" | null;
                         name?: string;
                         descriptionText?: string | null;
                         conclusionText?: string | null;
@@ -79432,7 +79450,10 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string;
                                 /** Format: uuid */
-                                technicalServiceId: string;
+                                technicalServiceId: string | null;
+                                technicalServiceName: string | null;
+                                /** @enum {string|null} */
+                                measureKind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE" | null;
                                 name: string;
                                 descriptionText: string | null;
                                 conclusionText: string | null;
@@ -79444,7 +79465,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Mẫu rỗng sau khi sửa */
+                /** @description Mẫu rỗng sau khi sửa / câu mẫu về thai có chữ chỉ giới tính */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -79474,7 +79495,7 @@ export interface paths {
                         };
                     };
                 };
-                /** @description Không có quyền result_template.manage */
+                /** @description Không có quyền result_template.manage; mẫu có ô số cần thêm technical_service.update */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -86166,6 +86187,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -86244,6 +86267,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -86655,6 +86906,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -86733,6 +86986,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -86845,6 +87326,75 @@ export interface paths {
                             }[];
                             descriptionText?: string | null;
                             conclusionText?: string | null;
+                            measurements?: {
+                                /** @enum {string} */
+                                kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                gestationalDays: number | null;
+                                dueDate: string | null;
+                                fetuses: {
+                                    name: string | null;
+                                    crl: number | null;
+                                    nt: number | null;
+                                    bpd: number | null;
+                                    hc: number | null;
+                                    ac: number | null;
+                                    fl: number | null;
+                                    efwGram: number | null;
+                                    heartRate: number | null;
+                                    /** @enum {string|null} */
+                                    presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                    /** @enum {string|null} */
+                                    nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                    survey: {
+                                        /** @enum {string} */
+                                        part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                        /** @enum {string} */
+                                        status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                        note: string;
+                                    }[];
+                                }[];
+                                sac: number | null;
+                                /** @enum {string|null} */
+                                sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                /** @enum {string|null} */
+                                adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                /** @enum {string|null} */
+                                placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                /** @enum {string|null} */
+                                amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                afiCm: number | null;
+                                cervix: number | null;
+                                /** @enum {string|null} */
+                                uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                uterusLength: number | null;
+                                uterusWidth: number | null;
+                                uterusDepth: number | null;
+                                endometrium: number | null;
+                                rightOvary: {
+                                    length: number;
+                                    width: number;
+                                } | null;
+                                leftOvary: {
+                                    length: number;
+                                    width: number;
+                                } | null;
+                                /** @enum {string|null} */
+                                freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                masses: {
+                                    location: string;
+                                    /** @enum {string} */
+                                    kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                    length: number;
+                                    width: number | null;
+                                    note: string;
+                                }[];
+                                cycleStartOn: string | null;
+                                /** @enum {string|null} */
+                                endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                rightFollicles: number[];
+                                leftFollicles: number[];
+                            } | null;
+                            noFetalSexConfirmed?: boolean;
                         }[];
                         /** Format: date-time */
                         resultedAt?: string;
@@ -86869,6 +87419,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -86947,6 +87499,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -87105,6 +87885,75 @@ export interface paths {
                             }[];
                             descriptionText?: string | null;
                             conclusionText?: string | null;
+                            measurements?: {
+                                /** @enum {string} */
+                                kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                gestationalDays: number | null;
+                                dueDate: string | null;
+                                fetuses: {
+                                    name: string | null;
+                                    crl: number | null;
+                                    nt: number | null;
+                                    bpd: number | null;
+                                    hc: number | null;
+                                    ac: number | null;
+                                    fl: number | null;
+                                    efwGram: number | null;
+                                    heartRate: number | null;
+                                    /** @enum {string|null} */
+                                    presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                    /** @enum {string|null} */
+                                    nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                    survey: {
+                                        /** @enum {string} */
+                                        part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                        /** @enum {string} */
+                                        status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                        note: string;
+                                    }[];
+                                }[];
+                                sac: number | null;
+                                /** @enum {string|null} */
+                                sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                /** @enum {string|null} */
+                                adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                /** @enum {string|null} */
+                                placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                /** @enum {string|null} */
+                                amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                afiCm: number | null;
+                                cervix: number | null;
+                                /** @enum {string|null} */
+                                uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                uterusLength: number | null;
+                                uterusWidth: number | null;
+                                uterusDepth: number | null;
+                                endometrium: number | null;
+                                rightOvary: {
+                                    length: number;
+                                    width: number;
+                                } | null;
+                                leftOvary: {
+                                    length: number;
+                                    width: number;
+                                } | null;
+                                /** @enum {string|null} */
+                                freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                masses: {
+                                    location: string;
+                                    /** @enum {string} */
+                                    kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                    length: number;
+                                    width: number | null;
+                                    note: string;
+                                }[];
+                                cycleStartOn: string | null;
+                                /** @enum {string|null} */
+                                endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                rightFollicles: number[];
+                                leftFollicles: number[];
+                            } | null;
+                            noFetalSexConfirmed?: boolean;
                         }[];
                         /** Format: date-time */
                         resultedAt?: string;
@@ -87129,6 +87978,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -87207,6 +88058,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -87370,6 +88449,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -87448,6 +88529,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -87590,6 +88899,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -87668,6 +88979,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -88330,6 +89869,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -88408,6 +89949,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -88578,6 +90347,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/paraclinical/imaging/patients/{patientId}/care-episodes/{careEpisodeId}/ultrasounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Siêu âm thai của một thai kỳ (#363): bản đã duyệt ở mọi chi nhánh kèm số đo, và chỉ định đang chờ ở chi nhánh đang làm việc; mới nhất trước. Tuổi thai theo ngày dự sinh đang dùng. Ghi audit "xem hồ sơ bệnh nhân" */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                    careEpisodeId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                fetusCount: number;
+                                fetusNames: string[];
+                                items: {
+                                    /** Format: uuid */
+                                    itemId: string;
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    serviceName: string;
+                                    /** @enum {string} */
+                                    status: "ORDERED" | "IN_PROGRESS" | "RESULTED" | "COMPLETED";
+                                    on: string;
+                                    resultedAt: string | null;
+                                    gestationalDays: number | null;
+                                    measurements: {
+                                        /** @enum {string} */
+                                        kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                        gestationalDays: number | null;
+                                        dueDate: string | null;
+                                        fetuses: {
+                                            name: string | null;
+                                            crl: number | null;
+                                            nt: number | null;
+                                            bpd: number | null;
+                                            hc: number | null;
+                                            ac: number | null;
+                                            fl: number | null;
+                                            efwGram: number | null;
+                                            heartRate: number | null;
+                                            /** @enum {string|null} */
+                                            presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                            /** @enum {string|null} */
+                                            nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                            survey: {
+                                                /** @enum {string} */
+                                                part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                /** @enum {string} */
+                                                status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                note: string;
+                                            }[];
+                                        }[];
+                                        sac: number | null;
+                                        /** @enum {string|null} */
+                                        sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                        /** @enum {string|null} */
+                                        adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                        /** @enum {string|null} */
+                                        placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                        /** @enum {string|null} */
+                                        amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                        afiCm: number | null;
+                                        cervix: number | null;
+                                        /** @enum {string|null} */
+                                        uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                        uterusLength: number | null;
+                                        uterusWidth: number | null;
+                                        uterusDepth: number | null;
+                                        endometrium: number | null;
+                                        rightOvary: {
+                                            length: number;
+                                            width: number;
+                                        } | null;
+                                        leftOvary: {
+                                            length: number;
+                                            width: number;
+                                        } | null;
+                                        /** @enum {string|null} */
+                                        freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                        masses: {
+                                            location: string;
+                                            /** @enum {string} */
+                                            kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                            length: number;
+                                            width: number | null;
+                                            note: string;
+                                        }[];
+                                        cycleStartOn: string | null;
+                                        /** @enum {string|null} */
+                                        endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                        rightFollicles: number[];
+                                        leftFollicles: number[];
+                                    } | null;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền imaging_result.read, hoặc chỉ có quyền xem danh sách (lễ tân) */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy hồ sơ thai kỳ của bệnh nhân này */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/paraclinical/imaging/start": {
         parameters: {
             query?: never;
@@ -88733,6 +90672,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -88811,6 +90752,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -88923,6 +91092,75 @@ export interface paths {
                             }[];
                             descriptionText?: string | null;
                             conclusionText?: string | null;
+                            measurements?: {
+                                /** @enum {string} */
+                                kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                gestationalDays: number | null;
+                                dueDate: string | null;
+                                fetuses: {
+                                    name: string | null;
+                                    crl: number | null;
+                                    nt: number | null;
+                                    bpd: number | null;
+                                    hc: number | null;
+                                    ac: number | null;
+                                    fl: number | null;
+                                    efwGram: number | null;
+                                    heartRate: number | null;
+                                    /** @enum {string|null} */
+                                    presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                    /** @enum {string|null} */
+                                    nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                    survey: {
+                                        /** @enum {string} */
+                                        part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                        /** @enum {string} */
+                                        status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                        note: string;
+                                    }[];
+                                }[];
+                                sac: number | null;
+                                /** @enum {string|null} */
+                                sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                /** @enum {string|null} */
+                                adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                /** @enum {string|null} */
+                                placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                /** @enum {string|null} */
+                                amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                afiCm: number | null;
+                                cervix: number | null;
+                                /** @enum {string|null} */
+                                uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                uterusLength: number | null;
+                                uterusWidth: number | null;
+                                uterusDepth: number | null;
+                                endometrium: number | null;
+                                rightOvary: {
+                                    length: number;
+                                    width: number;
+                                } | null;
+                                leftOvary: {
+                                    length: number;
+                                    width: number;
+                                } | null;
+                                /** @enum {string|null} */
+                                freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                masses: {
+                                    location: string;
+                                    /** @enum {string} */
+                                    kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                    length: number;
+                                    width: number | null;
+                                    note: string;
+                                }[];
+                                cycleStartOn: string | null;
+                                /** @enum {string|null} */
+                                endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                rightFollicles: number[];
+                                leftFollicles: number[];
+                            } | null;
+                            noFetalSexConfirmed?: boolean;
                         }[];
                         /** Format: date-time */
                         resultedAt?: string;
@@ -88947,6 +91185,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -89025,6 +91265,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -89183,6 +91651,75 @@ export interface paths {
                             }[];
                             descriptionText?: string | null;
                             conclusionText?: string | null;
+                            measurements?: {
+                                /** @enum {string} */
+                                kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                gestationalDays: number | null;
+                                dueDate: string | null;
+                                fetuses: {
+                                    name: string | null;
+                                    crl: number | null;
+                                    nt: number | null;
+                                    bpd: number | null;
+                                    hc: number | null;
+                                    ac: number | null;
+                                    fl: number | null;
+                                    efwGram: number | null;
+                                    heartRate: number | null;
+                                    /** @enum {string|null} */
+                                    presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                    /** @enum {string|null} */
+                                    nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                    survey: {
+                                        /** @enum {string} */
+                                        part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                        /** @enum {string} */
+                                        status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                        note: string;
+                                    }[];
+                                }[];
+                                sac: number | null;
+                                /** @enum {string|null} */
+                                sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                /** @enum {string|null} */
+                                adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                /** @enum {string|null} */
+                                placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                /** @enum {string|null} */
+                                amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                afiCm: number | null;
+                                cervix: number | null;
+                                /** @enum {string|null} */
+                                uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                uterusLength: number | null;
+                                uterusWidth: number | null;
+                                uterusDepth: number | null;
+                                endometrium: number | null;
+                                rightOvary: {
+                                    length: number;
+                                    width: number;
+                                } | null;
+                                leftOvary: {
+                                    length: number;
+                                    width: number;
+                                } | null;
+                                /** @enum {string|null} */
+                                freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                masses: {
+                                    location: string;
+                                    /** @enum {string} */
+                                    kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                    length: number;
+                                    width: number | null;
+                                    note: string;
+                                }[];
+                                cycleStartOn: string | null;
+                                /** @enum {string|null} */
+                                endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                rightFollicles: number[];
+                                leftFollicles: number[];
+                            } | null;
+                            noFetalSexConfirmed?: boolean;
                         }[];
                         /** Format: date-time */
                         resultedAt?: string;
@@ -89207,6 +91744,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -89285,6 +91824,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -89448,6 +92215,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -89526,6 +92295,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -89668,6 +92665,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -89746,6 +92745,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -89976,6 +93203,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -90054,6 +93283,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -90196,6 +93653,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -90274,6 +93733,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -90417,6 +94104,8 @@ export interface paths {
                                     /** Format: uuid */
                                     encounterId: string;
                                     encounterNo: string | null;
+                                    /** Format: uuid */
+                                    patientId: string;
                                     patientName: string;
                                     patientCode: string;
                                     /** @enum {string|null} */
@@ -90495,6 +94184,234 @@ export interface paths {
                                             sizeBytes: number;
                                             url: string;
                                         }[];
+                                        measurements: {
+                                            /** @enum {string} */
+                                            kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                            gestationalDays: number | null;
+                                            dueDate: string | null;
+                                            fetuses: {
+                                                name: string | null;
+                                                crl: number | null;
+                                                nt: number | null;
+                                                bpd: number | null;
+                                                hc: number | null;
+                                                ac: number | null;
+                                                fl: number | null;
+                                                efwGram: number | null;
+                                                heartRate: number | null;
+                                                /** @enum {string|null} */
+                                                presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                /** @enum {string|null} */
+                                                nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                survey: {
+                                                    /** @enum {string} */
+                                                    part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                    /** @enum {string} */
+                                                    status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                    note: string;
+                                                }[];
+                                            }[];
+                                            sac: number | null;
+                                            /** @enum {string|null} */
+                                            sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                            /** @enum {string|null} */
+                                            adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                            /** @enum {string|null} */
+                                            amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                            afiCm: number | null;
+                                            cervix: number | null;
+                                            /** @enum {string|null} */
+                                            uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                            uterusLength: number | null;
+                                            uterusWidth: number | null;
+                                            uterusDepth: number | null;
+                                            endometrium: number | null;
+                                            rightOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            leftOvary: {
+                                                length: number;
+                                                width: number;
+                                            } | null;
+                                            /** @enum {string|null} */
+                                            freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                            masses: {
+                                                location: string;
+                                                /** @enum {string} */
+                                                kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                length: number;
+                                                width: number | null;
+                                                note: string;
+                                            }[];
+                                            cycleStartOn: string | null;
+                                            /** @enum {string|null} */
+                                            endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                            rightFollicles: number[];
+                                            leftFollicles: number[];
+                                        } | null;
+                                        ultrasound: {
+                                            pregnancy: {
+                                                /** Format: uuid */
+                                                careEpisodeId: string;
+                                                dueDate: string | null;
+                                                /** @enum {string} */
+                                                datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                                fetusCount: number;
+                                                fetusNames: string[];
+                                                isClosed: boolean;
+                                            } | null;
+                                            previous: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            } | null;
+                                            follicleScans: {
+                                                /** Format: uuid */
+                                                itemId: string;
+                                                on: string;
+                                                measurements: {
+                                                    /** @enum {string} */
+                                                    kind: "EARLY_PREGNANCY" | "NUCHAL" | "MORPHOLOGY" | "FETAL_GROWTH" | "GYNECOLOGY" | "FOLLICLE";
+                                                    gestationalDays: number | null;
+                                                    dueDate: string | null;
+                                                    fetuses: {
+                                                        name: string | null;
+                                                        crl: number | null;
+                                                        nt: number | null;
+                                                        bpd: number | null;
+                                                        hc: number | null;
+                                                        ac: number | null;
+                                                        fl: number | null;
+                                                        efwGram: number | null;
+                                                        heartRate: number | null;
+                                                        /** @enum {string|null} */
+                                                        presentation: "UNKNOWN" | "CEPHALIC" | "BREECH" | "TRANSVERSE" | null;
+                                                        /** @enum {string|null} */
+                                                        nasalBone: "SEEN" | "HYPOPLASTIC" | "ABSENT" | "NOT_ASSESSED" | null;
+                                                        survey: {
+                                                            /** @enum {string} */
+                                                            part: "BRAIN" | "FACE" | "SPINE" | "HEART" | "CHEST" | "ABDOMEN" | "KIDNEYS" | "LIMBS";
+                                                            /** @enum {string} */
+                                                            status: "NORMAL" | "ABNORMAL" | "NOT_SEEN";
+                                                            note: string;
+                                                        }[];
+                                                    }[];
+                                                    sac: number | null;
+                                                    /** @enum {string|null} */
+                                                    sacLocation: "INTRAUTERINE" | "LOW" | "SCAR" | "ECTOPIC" | "NOT_SEEN" | null;
+                                                    /** @enum {string|null} */
+                                                    adnexa: "NORMAL" | "RIGHT_CYST" | "LEFT_CYST" | "OTHER" | null;
+                                                    /** @enum {string|null} */
+                                                    placenta: "ANTERIOR" | "POSTERIOR" | "ANTERIOR_HIGH" | "POSTERIOR_HIGH" | "FUNDAL" | "LATERAL" | "LOW" | "PREVIA" | null;
+                                                    /** @enum {string|null} */
+                                                    amniotic: "NORMAL" | "LOW" | "HIGH" | "NONE" | null;
+                                                    afiCm: number | null;
+                                                    cervix: number | null;
+                                                    /** @enum {string|null} */
+                                                    uterusPosition: "ANTEVERTED" | "RETROVERTED" | "MIDLINE" | "REMOVED" | null;
+                                                    uterusLength: number | null;
+                                                    uterusWidth: number | null;
+                                                    uterusDepth: number | null;
+                                                    endometrium: number | null;
+                                                    rightOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    leftOvary: {
+                                                        length: number;
+                                                        width: number;
+                                                    } | null;
+                                                    /** @enum {string|null} */
+                                                    freeFluid: "NONE" | "MILD" | "MODERATE" | "LARGE" | null;
+                                                    masses: {
+                                                        location: string;
+                                                        /** @enum {string} */
+                                                        kind: "FIBROID" | "ADENOMYOSIS" | "OVARIAN_CYST" | "ENDOMETRIOMA" | "POLYP" | "OTHER";
+                                                        length: number;
+                                                        width: number | null;
+                                                        note: string;
+                                                    }[];
+                                                    cycleStartOn: string | null;
+                                                    /** @enum {string|null} */
+                                                    endometriumPattern: "TRILAMINAR" | "INTERMEDIATE" | "HOMOGENEOUS" | null;
+                                                    rightFollicles: number[];
+                                                    leftFollicles: number[];
+                                                };
+                                            }[];
+                                        } | null;
+                                        isFetal: boolean;
+                                        noFetalSexConfirmed: boolean;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;

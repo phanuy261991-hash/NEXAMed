@@ -5857,7 +5857,10 @@ model TechnicalServiceIndicator {
 model ResultTemplate {
   id                 String  @id @default(dbgenerated("uuidv7()")) @db.Uuid
   tenantId           String  @map("tenant_id") @db.Uuid
-  technicalServiceId String  @map("technical_service_id") @db.Uuid
+  /// `null` = mẫu có ô số nạp sẵn, chưa gắn dịch vụ (#363).
+  technicalServiceId String? @map("technical_service_id") @db.Uuid
+  /// Bộ ô số siêu âm; `null` = mẫu chỉ có chữ.
+  measureKind        String? @map("measure_kind")
   name               String
   descriptionText    String? @map("description_text")
   conclusionText     String? @map("conclusion_text")
@@ -5876,7 +5879,7 @@ model ResultTemplate {
   updatedBy     String    @map("updated_by") @db.Uuid
 
   tenant  Tenant           @relation(fields: [tenantId], references: [id])
-  service TechnicalService @relation(fields: [tenantId, technicalServiceId], references: [tenantId, id])
+  service TechnicalService? @relation(fields: [tenantId, technicalServiceId], references: [tenantId, id])
 
   @@unique([tenantId, id])
   @@map("result_template")
@@ -6258,6 +6261,12 @@ model ParaclinicalResult {
   clinicalOrderItemId String    @map("clinical_order_item_id") @db.Uuid
   descriptionText     String?   @map("description_text")
   conclusionText      String?   @map("conclusion_text")
+  /// Số đo siêu âm sản phụ khoa (#363), kiểm bằng `ultrasoundMeasurementsSchema`; `measurementKind` lặp lại `measurements.kind` để lọc.
+  measurementKind     String?   @map("measurement_kind")
+  measurements        Json?
+  /// Người duyệt đã kiểm ảnh và tệp, không ghi giới tính thai.
+  noFetalSexConfirmedAt DateTime? @map("no_fetal_sex_confirmed_at") @db.Timestamptz(6)
+  noFetalSexConfirmedBy String?   @map("no_fetal_sex_confirmed_by") @db.Uuid
   /// Người thực hiện (kỹ thuật viên/bác sĩ nhập) và thời gian có kết quả.
   performedBy         String?   @map("performed_by") @db.Uuid
   resultedAt          DateTime? @map("resulted_at") @db.Timestamptz(6)

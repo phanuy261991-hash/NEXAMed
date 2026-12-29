@@ -4,6 +4,9 @@ import { resolveApiUrl } from '../../shared/api/client';
 import { formatDobDisplay } from '../../shared/format/date';
 import { formatPrintDate } from '../../shared/format/print-date';
 import { PrintDocument } from '../../shared/print/PrintDocument';
+import { formatDay } from '../care-episode/pregnancy-view';
+import { MeasurementsPaper, PaperImages, UltrasoundAttachmentsPaper, UltrasoundResultBody, ultrasoundTitle } from '../ultrasound/UltrasoundPaper';
+import { scanDay, type PrintAttachments } from '../ultrasound/UltrasoundPrintDialog';
 import { formatDateTimeVn, genderShort } from './paraclinical-result-labels';
 import { splitAttachments } from './result-attachments';
 
@@ -25,8 +28,62 @@ function documentTypeOf(sections: ParaclinicalResultSection[]): 'LAB_RESULT' | '
  * Thông tin bệnh nhân và tiêu đề cột nằm trong `<thead>` nên trình duyệt LẶP lại ở mọi trang in. Chỉ số vượt khoảng tham chiếu in ĐẬM + GẠCH CHÂN (cờ do API tính,
  * bản đã duyệt dùng khoảng tham chiếu đã chụp lại). Nhận dữ liệu qua props, không tự gọi API.
  */
-export function ParaclinicalResultPrintView({ form, display = 'print' }: { form: ParaclinicalResultForm; display?: 'print' | 'screen' }) {
+export function ParaclinicalResultPrintView({ form, display = 'print', attachments }: { form: ParaclinicalResultForm; display?: 'print' | 'screen'; /** Ảnh và biểu đồ in kèm phiếu siêu âm có ô số; vắng thì xem mọi ảnh ngay trong phiếu. */ attachments?: PrintAttachments }) {
+  if (form.sections.length === 1 && form.sections[0]!.measurements) return <UltrasoundPrintView form={form} display={display} attachments={attachments} />;
+  return <ResultPrintView form={form} display={display} />;
+}
+
+function UltrasoundPrintView({ form, display, attachments }: { form: ParaclinicalResultForm; display: 'print' | 'screen'; attachments?: PrintAttachments }) {
+  const section = form.sections[0]!;
+  const m = section.measurements!;
+  const on = scanDay(form);
+  const { images, pdfs } = splitAttachments(section.images);
+  const paper = (
+    <PrintDocument
+      documentType="IMAGING_RESULT"
+      title={ultrasoundTitle(m.kind)}
+      fixedTitle
+      subtitle={form.resultedAt ? formatDateTimeVn(form.resultedAt) : undefined}
+      signatures={[{ label: 'Bác sĩ duyệt kết quả', name: form.signedByName }]}
+      signatureDateText={form.signedAt ? formatPrintDate(form.signedAt) : undefined}
+      display={display}
+    >
+      <ResultNotices form={form} />
+      <UltrasoundResultBody form={form} section={section} m={m} on={on}>
+        {pdfs.length > 0 && <p className="mt-3 italic">Kèm tệp PDF kết quả (xem trên hệ thống).</p>}
+        {attachments === undefined && images.length > 0 && (
+          <div className="mt-4">
+            <PaperImages images={images} />
+          </div>
+        )}
+      </UltrasoundResultBody>
+    </PrintDocument>
+  );
+  const picked = images.filter((i) => attachments?.imageIds.includes(i.id));
+  if (!attachments || picked.length + attachments.scans.length === 0) return paper;
+  return (
+    <div className="print-stack hidden print:block">
+      {paper}
+      <UltrasoundAttachmentsPaper subtitle={[form.patientName, form.patientCode, formatDay(on)].join(' · ')} images={picked} scans={attachments.scans} />
+    </div>
+  );
+}
+
+function ResultNotices({ form }: { form: ParaclinicalResultForm }) {
   const signed = form.signedAt !== null;
+  return (
+    <>
+      {!signed && <p className="mt-2 text-center text-xs font-bold uppercase text-slate-600">Bản nháp — kết quả chưa được duyệt</p>}
+      {signed && form.amendment && (
+        <p className="mt-2 text-center text-xs font-bold text-slate-700">
+          Bản đính chính{form.amendment.originalSignedAt ? ` — thay thế bản đã duyệt lúc ${formatDateTimeVn(form.amendment.originalSignedAt)}` : ''}. Lý do: {form.amendment.reason}
+        </p>
+      )}
+    </>
+  );
+}
+
+function ResultPrintView({ form, display }: { form: ParaclinicalResultForm; display: 'print' | 'screen' }) {
   const hasLab = form.sections.some((s) => s.serviceKind === 'LAB');
   /** Phiếu chỉ có mô tả + kết luận (siêu âm, X-quang...) không cần bảng 4 cột của xét nghiệm. */
   const hasIndicators = form.sections.some((s) => s.indicators.length > 0);
@@ -47,12 +104,7 @@ export function ParaclinicalResultPrintView({ form, display = 'print' }: { form:
       display={display}
     >
       <div>
-        {!signed && <p className="mt-2 text-center text-xs font-bold uppercase text-slate-600">Bản nháp — kết quả chưa được duyệt</p>}
-        {signed && form.amendment && (
-          <p className="mt-2 text-center text-xs font-bold text-slate-700">
-            Bản đính chính{form.amendment.originalSignedAt ? ` — thay thế bản đã duyệt lúc ${formatDateTimeVn(form.amendment.originalSignedAt)}` : ''}. Lý do: {form.amendment.reason}
-          </p>
-        )}
+        <ResultNotices form={form} />
         <table className="mt-3 w-full border-collapse text-[0.92em]">
           <thead className="table-header-group">
             <tr>
@@ -105,7 +157,7 @@ export function ParaclinicalResultPrintView({ form, display = 'print' }: { form:
               const showCategory = section.categoryName !== lastCategory && section.categoryName !== null;
               lastCategory = section.categoryName;
               return (
-                <SectionRows key={section.itemId} section={section} categoryHeader={showCategory ? section.categoryName : null} />
+                <SectionRows key={section.itemId} section={section} on={scanDay(form)} categoryHeader={showCategory ? section.categoryName : null} />
               );
             })}
           </tbody>
@@ -115,7 +167,7 @@ export function ParaclinicalResultPrintView({ form, display = 'print' }: { form:
   );
 }
 
-function SectionRows({ section, categoryHeader }: { section: ParaclinicalResultSection; categoryHeader: string | null }) {
+function SectionRows({ section, on, categoryHeader }: { section: ParaclinicalResultSection; /** Ngày có kết quả, cho số đo siêu âm. */ on: string; categoryHeader: string | null }) {
   const meta = [section.specimenTypeName, section.departmentName].filter(Boolean).join(' · ');
   /** Dịch vụ chỉ có mô tả + kết luận (siêu âm, X-quang, điện tim...): trình bày dạng khối, không đóng bảng 4 cột. */
   const narrativeOnly = section.indicators.length === 0;
@@ -167,6 +219,13 @@ function SectionRows({ section, categoryHeader }: { section: ParaclinicalResultS
         );
       })}
 
+      {section.measurements && (
+        <tr>
+          <td colSpan={4} className="px-2 pb-1">
+            <MeasurementsPaper m={section.measurements} on={on} />
+          </td>
+        </tr>
+      )}
       {narrativeOnly ? (
         <>
           {section.descriptionText && (

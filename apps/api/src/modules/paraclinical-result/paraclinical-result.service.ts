@@ -12,6 +12,8 @@ import {
   STORAGE_PORT,
   type StoragePort,
   checkParaclinicalSectionComplete,
+  FETAL_SEX_UNCONFIRMED_MESSAGE,
+  fetalSexMessage,
   deriveQueueBucket,
   evaluateLabValue,
   formatLabReferenceText,
@@ -53,6 +55,7 @@ import {
   type StartParaclinicalItemsRequest,
   type StartParaclinicalItemsResponse,
 } from '@nexamed/shared';
+import { ResultTemplateRepository } from '../technical-service/result-template.repository';
 import { userBranchWhere } from '../../infrastructure/persistence/branch-membership.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
@@ -67,6 +70,7 @@ import { TechnicalServiceRepository, type IndicatorLinkFullRow } from '../techni
 import { asCapColor, enrich, toGender, type EnrichedItem, type Gender } from './paraclinical-item.helpers';
 import { ParaclinicalResultRepository, type ResultValueData, type ResultWithValues } from './paraclinical-result.repository';
 import { isRestrictedResult, isRestrictedValue, maskText } from './restricted-result';
+import { fetalSexFieldsOf, isFetalItem, MAX_FOLLICLE_SCANS, measurementProblems, OBSTETRIC_KINDS, pregnancyOf, snapshotMeasurements, storedMeasurements, toUltrasoundContext } from './ultrasound-scan';
 
 /**
  * Phạm vi của MỘT lần gọi (docs/DECISIONS.md #215): `dataScope` của quyền thuộc nhóm menu (`lab_result.*` hoặc `imaging_result.*`) + các loại dịch vụ mà nhóm đó phục vụ.
@@ -84,6 +88,13 @@ export interface ResultAccessScope {
    * bệnh nhân này và đã được duyệt (`COMPLETED`) — ngoài ra 404. Không đặt ở mọi đường khác.
    */
   crossBranchPatientId?: string;
+}
+
+interface PersistedSection {
+  id: string;
+  isFetal: boolean;
+  /** Ảnh, tệp đã được xác nhận không ghi giới tính thai. */
+  confirmed: boolean;
 }
 
 const blank = (v: string | null | undefined): boolean => v === null || v === undefined || v.trim() === '';
@@ -127,6 +138,7 @@ export class ParaclinicalResultService {
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
     private readonly configService: ConfigService,
     private readonly obgynHistoryService: PatientObgynHistoryService,
+    private readonly templateRepository: ResultTemplateRepository,
   ) {}
 
   // ---------------------------------------------------------------------------------------------
@@ -321,7 +333,7 @@ export class ParaclinicalResultService {
       await this.lockOrder(tx, tenantId, group[0]!.clinicalOrderId);
       this.assertEditable(group);
 
-      const results = await this.persistSections(tx, tenantId, actorId, group, dto, dto.submit);
+      const results = await this.persistSections(tx, tenantId, actorId, group, dto, { strict: dto.submit, canConfirm: `${scope.permissionModule}.approve` in (await findAllPermissionsForUser(tx, tenantId, actorId)) });
       const ids = group.map((g) => g.id);
       if (dto.submit) {
         await this.orderRepository.transitionStatus(tx, tenantId, ids, ['IN_PROGRESS', 'RESULTED'], 'RESULTED', actorId);
@@ -349,7 +361,8 @@ export class ParaclinicalResultService {
       await this.lockOrder(tx, tenantId, group[0]!.clinicalOrderId);
       this.assertEditable(group);
 
-      const results = await this.persistSections(tx, tenantId, actorId, group, dto, true);
+      const results = await this.persistSections(tx, tenantId, actorId, group, dto, { strict: true, canConfirm: true });
+      await this.assertFilesConfirmed(tx, tenantId, results);
       const supersededBy = new Map((await this.resultRepository.findActiveByItemIds(tx, tenantId, group.map((g) => g.id))).filter((r) => r.supersedesId !== null).map((r) => [r.id, r.supersedesId as string]));
       const signedAt = new Date();
       for (const r of results) {
@@ -453,6 +466,7 @@ export class ParaclinicalResultService {
           sizeBytes: file.buffer.byteLength,
           sortOrder: count,
         });
+        await this.resultRepository.clearFetalSexConfirmation(tx, tenantId, result.id, actorId);
         await writeAuditLog(tx, tenantId, { actorId, action: opts.auditAction, entityType: 'paraclinical_result', entityId: result.id, afterJson: { imageId: image.id }, ip: meta.ip, userAgent: meta.userAgent });
       } catch (err) {
         await this.storage.delete(tenantId, key); // ghi DB lỗi thì dọn file vừa lưu, không để rác không ai trỏ tới
@@ -484,6 +498,7 @@ export class ParaclinicalResultService {
       if (group[0]!.status === 'ORDERED') throw new ParaclinicalItemInvalidStateError('Chưa có kết quả để in.');
       const results = await this.resultRepository.findActiveByItemIds(tx, tenantId, group.map((g) => g.id));
       if (results.length === 0) throw new NotFoundException();
+      await this.assertDraftPrintable(tx, tenantId, group, results.filter((r) => r.signedAt === null));
       for (const r of results) {
         await writeAuditLog(tx, tenantId, {
           actorId,
@@ -496,6 +511,25 @@ export class ParaclinicalResultService {
         });
       }
     });
+  }
+
+  /** Kết quả về thai có ảnh hoặc tệp (kể cả DICOM, PDF): người duyệt phải xác nhận đã kiểm, không ghi giới tính thai (#363). */
+  private async assertFilesConfirmed(tx: Prisma.TransactionClient, tenantId: string, results: readonly PersistedSection[]): Promise<void> {
+    const unconfirmed = results.filter((r) => r.isFetal && !r.confirmed);
+    if ((await this.resultRepository.listImages(tx, tenantId, unconfirmed.map((r) => r.id))).length > 0) throw new ParaclinicalResultIncompleteError(FETAL_SEX_UNCONFIRMED_MESSAGE);
+  }
+
+  /** Bản CHƯA duyệt về thai cũng không được in khi còn chữ chỉ giới tính hoặc tệp chưa kiểm. */
+  private async assertDraftPrintable(tx: Prisma.TransactionClient, tenantId: string, group: EnrichedItem[], drafts: ResultWithValues[]): Promise<void> {
+    if (drafts.length === 0) return;
+    const kinds = await this.templateRepository.listMeasureKinds(tx, tenantId, group.map((g) => g.row.technicalServiceId!));
+    const fetal = drafts.filter((r) => {
+      const item = group.find((g) => g.id === r.clinicalOrderItemId)!;
+      return isFetalItem(item, r.measurementKind, kinds.get(item.row.technicalServiceId!) ?? []);
+    });
+    const fields = fetal.flatMap((r) => fetalSexFieldsOf({ ...r, measurements: storedMeasurements(r.measurements) }));
+    if (fields.length > 0) throw new ParaclinicalResultIncompleteError(fetalSexMessage([...new Set(fields)]));
+    await this.assertFilesConfirmed(tx, tenantId, fetal.map((r) => ({ id: r.id, isFetal: true, confirmed: r.noFetalSexConfirmedAt !== null })));
   }
 
   /**
@@ -721,6 +755,7 @@ export class ParaclinicalResultService {
     }
     const resultByItem = new Map(results.map((r) => [r.clinicalOrderItemId, r]));
     const images = await this.resultRepository.listImages(tx, tenantId, results.map((r) => r.id));
+    const measureKinds = await this.templateRepository.listMeasureKinds(tx, tenantId, serviceIds);
     const encryptionKey = this.configService.getOrThrow<string>('ENCRYPTION_KEY');
     const restrictedItems = new Set(
       group.filter((g) => isRestrictedResult(resultByItem.get(g.id)?.values ?? [], { indicators: (linksByService.get(g.row.technicalServiceId!) ?? []).filter(isRestrictedValue) })).map((g) => g.id),
@@ -751,6 +786,10 @@ export class ParaclinicalResultService {
         conclusionText: hidden ? maskText(result?.conclusionText) : (result?.conclusionText ?? null),
         images: files.filter((img) => img.contentType !== DOCUMENT_CONTENT_TYPE.dcm).map((img) => ({ id: img.id, fileName: img.fileName, contentType: img.contentType, url: this.signImageUrl(tenantId, img.storageKey, encryptionKey) })),
         dicomFiles: files.filter((img) => img.contentType === DOCUMENT_CONTENT_TYPE.dcm).map((img) => ({ id: img.id, fileName: img.fileName, sizeBytes: img.sizeBytes, url: this.signImageUrl(tenantId, img.storageKey, encryptionKey) })),
+        measurements: storedMeasurements(result?.measurements),
+        ultrasound: item.serviceKind === 'LAB' ? null : await this.loadUltrasoundContext(tx, tenantId, item),
+        isFetal: isFetalItem(item, result?.measurementKind, measureKinds.get(service.id) ?? []),
+        noFetalSexConfirmed: result?.noFetalSexConfirmedAt != null,
       });
     }
 
@@ -768,6 +807,7 @@ export class ParaclinicalResultService {
       orderNo: first.row.order.orderNo,
       encounterId: first.row.order.encounter.id,
       encounterNo: first.row.order.encounter.encounterNo,
+      patientId: patient.id,
       patientName: patient.fullName,
       patientCode: patient.patientCode,
       patientGender: ctx.gender,
@@ -790,6 +830,15 @@ export class ParaclinicalResultService {
         ? { reason: (anyHidden ? maskText(amended.amendmentReason) : amended.amendmentReason) ?? '', originalSignedAt: original?.signedAt?.toISOString() ?? null, originalSignedByName: original?.signedBy ? (names.get(original.signedBy) ?? null) : null }
         : null,
     };
+  }
+
+  /** Lần siêu âm thai trước của thai kỳ và các lần đo nang noãn của người bệnh. */
+  private async loadUltrasoundContext(tx: Prisma.TransactionClient, tenantId: string, item: EnrichedItem) {
+    const careEpisodeId = pregnancyOf(item)?.id;
+    const scans = careEpisodeId ? await this.resultRepository.listSignedScans(tx, tenantId, { careEpisodeId, measureKinds: OBSTETRIC_KINDS, exceptItemId: item.id, take: 1 }) : [];
+    const patientId = item.row.order.encounter.patient.id;
+    const follicles = await this.resultRepository.listSignedScans(tx, tenantId, { patientId, measureKinds: ['FOLLICLE'], exceptItemId: item.id, take: MAX_FOLLICLE_SCANS });
+    return toUltrasoundContext(item, scans, follicles);
   }
 
   /**
@@ -878,7 +927,7 @@ export class ParaclinicalResultService {
 
   /**
    * Ghi nội dung các mục gửi lên vào `paraclinical_result` (+ giá trị chỉ số). `strict` = gửi duyệt/duyệt: kiểm kết quả đã ĐỦ (mọi dịch vụ của nhóm phải có mặt
-   * trong request). Trả danh sách kết quả của cả nhóm (đã tạo nếu chưa có).
+   * trong request) và kết quả về thai không có chữ chỉ giới tính. `canConfirm` = người gọi có quyền Duyệt nên đặt được lời xác nhận ảnh, tệp. Trả danh sách kết quả của cả nhóm (đã tạo nếu chưa có).
    */
   private async persistSections(
     tx: Prisma.TransactionClient,
@@ -886,8 +935,8 @@ export class ParaclinicalResultService {
     actorId: string,
     group: EnrichedItem[],
     dto: SaveParaclinicalResultRequest,
-    strict: boolean,
-  ): Promise<{ id: string }[]> {
+    { strict, canConfirm }: { strict: boolean; canConfirm: boolean },
+  ): Promise<PersistedSection[]> {
     const byItem = new Map(group.map((g) => [g.id, g]));
     const seen = new Set<string>();
     for (const section of dto.sections) {
@@ -906,10 +955,11 @@ export class ParaclinicalResultService {
       linksByService.set(link.technicalServiceId, list);
     }
     const existing = new Map((await this.resultRepository.findActiveByItemIds(tx, tenantId, group.map((g) => g.id))).map((r) => [r.clinicalOrderItemId, r]));
+    const measureKinds = await this.templateRepository.listMeasureKinds(tx, tenantId, serviceIds);
     const resultedAt = dto.resultedAt ? new Date(dto.resultedAt) : new Date();
     const approverId = dto.approverId ?? null;
 
-    const out: { id: string }[] = [];
+    const out: PersistedSection[] = [];
     const problems: string[] = [];
     for (const section of dto.sections) {
       const item = byItem.get(section.itemId)!;
@@ -928,6 +978,8 @@ export class ParaclinicalResultService {
       const descriptionText = wantsNarrative ? normalizeText(section.descriptionText) : null;
       // Nhận xét/kết luận của người thực hiện lưu ở MỌI loại dịch vụ (xét nghiệm cũng có "Nhận xét"); chỉ NARRATIVE/BOTH mới BẮT BUỘC (xem checkParaclinicalSectionComplete).
       const conclusionText = normalizeText(section.conclusionText);
+      const measurements = wantsNarrative && service.serviceKind !== 'LAB' && section.measurements ? snapshotMeasurements(section.measurements, item, resultedAt) : null;
+      const isFetal = isFetalItem(item, measurements?.kind, measureKinds.get(service.id) ?? []);
 
       if (strict) {
         problems.push(
@@ -937,8 +989,12 @@ export class ParaclinicalResultService {
             indicators: serviceLinks.map((l, i) => ({ name: l.indicator.name, valueType: l.indicator.valueType, choiceOptions: choiceOptionsOf(l.indicator.choiceOptions), valueText: valueData[i]!.valueText })),
             descriptionText,
             conclusionText,
+            hasMeasurements: measurements !== null,
           }),
         );
+        if (measurements) problems.push(...measurementProblems(item.row.name, measurements, { descriptionText, conclusionText }));
+        const sexFields = isFetal ? fetalSexFieldsOf({ descriptionText, conclusionText, measurements, values: valueData }) : [];
+        if (sexFields.length > 0) problems.push(fetalSexMessage(sexFields));
       } else {
         // Bản nháp vẫn không được lưu giá trị SỐ sai định dạng (tránh dữ liệu rác) — chỉ báo lỗi, không bắt phải đủ.
         for (const v of valueData) {
@@ -947,7 +1003,8 @@ export class ParaclinicalResultService {
       }
 
       const current = existing.get(item.id);
-      const base = { descriptionText, conclusionText, performedBy: actorId, resultedAt, approverId };
+      const confirmed = canConfirm ? section.noFetalSexConfirmed : undefined;
+      const base = { descriptionText, conclusionText, performedBy: actorId, resultedAt, approverId, measurements, noFetalSexConfirmed: confirmed };
       let resultId: string;
       if (current) {
         if (current.signedAt !== null) throw new ParaclinicalItemInvalidStateError('Kết quả đã duyệt là bản ký — không sửa trực tiếp được.');
@@ -960,7 +1017,7 @@ export class ParaclinicalResultService {
         resultId = created.id;
         if (problems.length === 0) await this.resultRepository.upsertValues(tx, tenantId, actorId, resultId, [], valueData);
       }
-      out.push({ id: resultId });
+      out.push({ id: resultId, isFetal, confirmed: confirmed ?? current?.noFetalSexConfirmedAt != null });
     }
 
     if (problems.length > 0) throw new ParaclinicalResultIncompleteError(problems.join(' '));

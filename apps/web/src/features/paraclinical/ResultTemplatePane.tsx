@@ -1,298 +1,252 @@
-import { useMemo, useState } from 'react';
-import { MagnifyingGlass, Plus } from '@phosphor-icons/react';
-import type { ResultTemplateItem, TechnicalServiceItem } from '@nexamed/shared';
-import { Button } from '../../shared/ui/Button';
-import { EmptyState } from '../../shared/ui/EmptyState';
-import { ErrorBanner } from '../../shared/ui/ErrorBanner';
-import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
-import { Skeleton } from '../../shared/ui/Skeleton';
-import { TABLE_HEAD_ROW_CLASS } from '../../shared/ui/table-style';
-import { Textarea } from '../../shared/ui/Textarea';
-import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
+import { useRef, useState } from 'react';
+import { ListChecks, Plus } from '@phosphor-icons/react';
+import type { ResultTemplateItem, UltrasoundKind } from '@nexamed/shared';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
+import { Button } from '../../shared/ui/Button';
+import { Combobox } from '../../shared/ui/Combobox';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
+import { ErrorBanner } from '../../shared/ui/ErrorBanner';
+import { ModalHeader } from '../../shared/ui/ModalHeader';
+import { SaveErrorBanner } from '../../shared/ui/SaveErrorBanner';
+import { Skeleton } from '../../shared/ui/Skeleton';
+import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { useHasPermission } from '../auth/usePermission';
-import { TECHNICAL_SERVICE_KIND_LABELS } from './paraclinical-labels';
-import {
-  useCreateResultTemplateMutation,
-  useResultTemplatesQuery,
-  useTechnicalServicesQuery,
-  useUpdateResultTemplateMutation,
-} from './paraclinical.queries';
+import { CheckField, Field, InputField } from '../obgyn-history/fields';
+import { FetalSexTextarea } from '../ultrasound/FetalSexTextarea';
+import { ULTRASOUND_FIELDS, ULTRASOUND_KINDS, ULTRASOUND_KIND_LABELS, ULTRASOUND_KIND_TOKENS, ULTRASOUND_TOKENS, findFetalSexWords, isObstetricKind } from '../ultrasound/ultrasound-model';
+import { useCreateResultTemplateMutation, useResultTemplatesQuery, useTechnicalServicesQuery, useUpdateResultTemplateMutation } from './paraclinical.queries';
 
-const inputClassName =
-  'w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50';
+const normalize = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+const statusOf = (t: ResultTemplateItem) =>
+  !t.isActive ? ({ tone: 'neutral', label: 'Đã ẩn' } as const) : t.technicalServiceId === null ? ({ tone: 'dark', label: 'Chưa dùng' } as const) : ({ tone: 'success', label: 'Đang dùng' } as const);
+const upperFirst = (s: string): string => s.charAt(0).toLocaleUpperCase('vi-VN') + s.slice(1);
 
-type TemplateSelection = { kind: 'none' } | { kind: 'new' } | { kind: 'existing'; id: string };
-
-/**
- * Pill "Mẫu kết quả" (Cận lâm sàng GĐ1, docs/DECISIONS.md #212, mockup màn 3b) — 3 cột: dịch vụ | mẫu của dịch vụ | soạn
- * mẫu. Mẫu dùng CHUNG toàn phòng khám (đúng khuôn "Đơn thuốc mẫu"), chỉ chứa lời Mô tả/Kết luận — KHÔNG điền giá trị chỉ
- * số, và chèn vào phiếu xong vẫn sửa được tự do.
- */
+/** Pill "Mẫu kết quả" (docs/DECISIONS.md #212, bố cục bảng ở #363): mẫu dùng chung toàn công ty. Mẫu siêu âm có thêm bộ ô số, chỉ quản trị sửa; mẫu chỉ có chữ thì bác sĩ sửa được. */
 export function ResultTemplatePane() {
   const canManage = useHasPermission('result_template', 'manage');
-  const [searchText, setSearchText] = useState('');
-  const search = useDebouncedValue(searchText.trim(), 300);
-  const [serviceId, setServiceId] = useState<string | null>(null);
-  const [selection, setSelection] = useState<TemplateSelection>({ kind: 'none' });
+  const canManageMeasures = useHasPermission('technical_service', 'update');
+  const query = useResultTemplatesQuery({ includeInactive: true });
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState<ResultTemplateItem | 'new' | null>(null);
+  const canEdit = (t: ResultTemplateItem) => canManage && (t.measureKind === null || canManageMeasures);
+  const needle = normalize(search.trim());
+  const rows = (query.data?.items ?? [])
+    .filter((t) => normalize([t.name, t.technicalServiceName, t.measureKind && ULTRASOUND_KIND_LABELS[t.measureKind]].filter(Boolean).join(' ')).includes(needle))
+    .sort((a, b) => Number(b.isActive) - Number(a.isActive) || Number(b.measureKind !== null) - Number(a.measureKind !== null));
 
-  const servicesQuery = useTechnicalServicesQuery({ search: search === '' ? undefined : search, inHouse: true, includeInactive: false });
-  const templatesQuery = useResultTemplatesQuery({ includeInactive: true });
-  const services = servicesQuery.data?.items ?? [];
-  const allTemplates = useMemo(() => templatesQuery.data?.items ?? [], [templatesQuery.data]);
-
-  const countByService = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const t of allTemplates) if (t.isActive) map.set(t.technicalServiceId, (map.get(t.technicalServiceId) ?? 0) + 1);
-    return map;
-  }, [allTemplates]);
-
-  const selectedService = services.find((s) => s.id === serviceId) ?? null;
-  const serviceTemplates = allTemplates.filter((t) => t.technicalServiceId === serviceId);
-  const selectedTemplate = selection.kind === 'existing' ? (serviceTemplates.find((t) => t.id === selection.id) ?? null) : null;
+  const columns: DataTableColumn<ResultTemplateItem>[] = [
+    {
+      key: 'name',
+      header: 'Tên mẫu',
+      cell: (t) => (
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-slate-900">{t.name}</span>
+          {t.isDefault && <StatusBadge tone="info">Mặc định</StatusBadge>}
+        </span>
+      ),
+    },
+    { key: 'kind', header: 'Bộ ô số', nowrap: true, cell: (t) => (t.measureKind ? ULTRASOUND_KIND_LABELS[t.measureKind] : 'Không có') },
+    {
+      key: 'service',
+      header: 'Dịch vụ dùng mẫu',
+      cell: (t) =>
+        t.technicalServiceName ?? (
+          <span className="flex flex-wrap items-center gap-2.5">
+            <span className="font-semibold text-orange-800">Chưa gắn</span>
+            {canEdit(t) && (
+              <Button type="button" variant="info" className="px-2.5 py-1 text-[13px]" aria-label={`Chọn dịch vụ cho mẫu ${t.name}`} onClick={() => setEditing(t)}>
+                Chọn dịch vụ
+              </Button>
+            )}
+          </span>
+        ),
+    },
+    { key: 'status', header: 'Trạng thái', nowrap: true, cell: (t) => <StatusBadge tone={statusOf(t).tone}>{statusOf(t).label}</StatusBadge> },
+    {
+      key: 'actions',
+      header: <span className="sr-only">Thao tác</span>,
+      align: 'right',
+      nowrap: true,
+      cell: (t) => (
+        <Button type="button" variant="secondary" className="px-3 py-1 text-[13px]" aria-label={`${canEdit(t) ? 'Sửa' : 'Xem'} mẫu ${t.name}`} onClick={() => setEditing(t)}>
+          {canEdit(t) ? 'Sửa' : 'Xem'}
+        </Button>
+      ),
+    },
+  ];
 
   return (
-    <div className="flex h-full min-h-0 gap-3.5">
-      <section className="flex w-[274px] flex-shrink-0 flex-col gap-2.5" aria-label="Dịch vụ kỹ thuật">
-        <div className="relative">
-          <MagnifyingGlass size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-          <input
-            type="search"
-            aria-label="Tìm dịch vụ"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Tìm dịch vụ…"
-            className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-          />
-        </div>
-        {servicesQuery.isError && <ErrorBanner message="Không tải được danh sách dịch vụ." onRetry={() => servicesQuery.refetch()} />}
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className={`flex-shrink-0 px-3 py-2.5 ${TABLE_HEAD_ROW_CLASS}`}>Dịch vụ kỹ thuật</div>
-          <div className="scroll-hover min-h-0 flex-1 overflow-y-auto">
-            {servicesQuery.isLoading && (
-              <div className="space-y-2 p-3">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <Skeleton key={i} className="h-10 w-full" />
-                ))}
-              </div>
-            )}
-            {!servicesQuery.isLoading && services.length === 0 && <p className="px-4 py-8 text-center text-sm italic text-slate-400">Chưa có dịch vụ nào</p>}
-            {services.map((s) => (
-              <ServiceButton
-                key={s.id}
-                service={s}
-                active={s.id === serviceId}
-                count={countByService.get(s.id) ?? 0}
-                onClick={() => {
-                  setServiceId(s.id);
-                  setSelection({ kind: 'none' });
-                }}
-              />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="flex w-[286px] flex-shrink-0 flex-col gap-2.5" aria-label="Mẫu của dịch vụ">
+    <div className="flex h-full min-h-0 flex-col gap-3.5">
+      <div className="flex items-end gap-3">
+        <InputField id="rt-search" label="Tìm mẫu" className="flex-1" value={search} onChange={setSearch} />
         {canManage && (
-          <Button type="button" disabled={!selectedService} onClick={() => setSelection({ kind: 'new' })}>
+          <Button type="button" className="mb-0.5" onClick={() => setEditing('new')}>
             <Plus size={15} weight="bold" aria-hidden="true" />
-            Thêm mẫu cho dịch vụ này
+            Thêm mẫu
           </Button>
         )}
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className={`flex-shrink-0 truncate px-3 py-2.5 ${TABLE_HEAD_ROW_CLASS}`}>
-            {selectedService ? `Mẫu của ${selectedService.name}` : 'Mẫu của dịch vụ'}
-          </div>
-          <div className="scroll-hover min-h-0 flex-1 overflow-y-auto">
-            {!selectedService && <p className="px-4 py-8 text-center text-sm italic text-slate-400">Chọn một dịch vụ ở cột bên trái</p>}
-            {selectedService && serviceTemplates.length === 0 && <p className="px-4 py-8 text-center text-sm italic text-slate-400">Dịch vụ này chưa có mẫu nào</p>}
-            {serviceTemplates.map((t) => {
-              const active = selection.kind === 'existing' && selection.id === t.id;
-              const preview = t.conclusionText ?? t.descriptionText ?? '';
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setSelection({ kind: 'existing', id: t.id })}
-                  className={`block w-full border-b border-slate-100 px-3 py-2.5 text-left ${active ? 'bg-blue-50' : 'hover:bg-slate-50'} ${t.isActive ? '' : 'opacity-50'}`}
-                >
-                  <span className="flex items-center gap-2">
-                    <span className={`min-w-0 truncate text-[13px] ${active ? 'font-semibold text-blue-700' : 'font-medium text-slate-900'}`}>{t.name}</span>
-                    {t.isDefault && <span className="flex-shrink-0 rounded-md bg-emerald-500 px-1.5 py-0.5 text-[11px] font-semibold text-white">Mặc định</span>}
-                    {!t.isActive && <span className="flex-shrink-0 rounded-md bg-slate-300 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">Đã ẩn</span>}
-                  </span>
-                  <span className="mt-0.5 block truncate text-[11.5px] text-slate-400">{preview}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white" aria-label="Soạn mẫu kết quả">
-        {(selection.kind === 'none' || !selectedService) && (
-          <div className="p-6">
-            <EmptyState icon={MagnifyingGlass} title="Chọn hoặc tạo một mẫu" description="Chọn dịch vụ rồi chọn một mẫu để xem/sửa, hoặc bấm “Thêm mẫu cho dịch vụ này”." />
-          </div>
-        )}
-        {selection.kind === 'new' && selectedService && (
-          <TemplateEditor key={`new-${selectedService.id}`} service={selectedService} template={null} canManage={canManage} onSaved={(t) => setSelection({ kind: 'existing', id: t.id })} />
-        )}
-        {selection.kind === 'existing' && selectedService && selectedTemplate && (
-          <TemplateEditor
-            key={`${selectedTemplate.id}-${selectedTemplate.version}`}
-            service={selectedService}
-            template={selectedTemplate}
-            canManage={canManage}
-            onSaved={(t) => setSelection({ kind: 'existing', id: t.id })}
-          />
-        )}
-      </section>
+      </div>
+      {query.isError && <ErrorBanner message="Không tải được danh sách mẫu kết quả." onRetry={() => void query.refetch()} />}
+      {query.isPending && <Skeleton className="h-72 w-full rounded-lg" />}
+      {query.data && <DataTable fill ariaLabel="Mẫu kết quả" columns={columns} rows={rows} getRowKey={(t) => t.id} minWidth={820} empty={<p className="py-6 text-center text-sm text-slate-600">{needle ? 'Không có mẫu nào khớp.' : 'Chưa có mẫu nào.'}</p>} />}
+      {editing && <TemplateDialog template={editing === 'new' ? null : editing} readOnly={editing !== 'new' && !canEdit(editing)} canManageMeasures={canManageMeasures} onReload={() => void query.refetch()} onClose={() => setEditing(null)} />}
     </div>
   );
 }
 
-function ServiceButton({ service, active, count, onClick }: { service: TechnicalServiceItem; active: boolean; count: number; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`flex w-full items-center justify-between gap-2 border-b border-slate-100 px-3 py-2.5 text-left ${active ? 'bg-blue-50' : 'hover:bg-slate-50'}`}
-    >
-      <span className="min-w-0">
-        <span className={`block truncate text-[13px] ${active ? 'font-semibold text-blue-700' : 'font-medium text-slate-900'}`}>{service.name}</span>
-        <span className="block text-[11px] text-slate-400">
-          {service.code} · {TECHNICAL_SERVICE_KIND_LABELS[service.serviceKind]}
-        </span>
-      </span>
-      <span className={`flex-shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-semibold ${count === 0 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}`}>{count}</span>
-    </button>
-  );
-}
-
-function TemplateEditor({
-  service,
-  template,
-  canManage,
-  onSaved,
-}: {
-  service: TechnicalServiceItem;
-  template: ResultTemplateItem | null;
-  canManage: boolean;
-  onSaved: (template: ResultTemplateItem) => void;
-}) {
+function TemplateDialog({ template, readOnly, canManageMeasures, onReload, onClose }: { template: ResultTemplateItem | null; readOnly: boolean; canManageMeasures: boolean; onReload: () => void; onClose: () => void }) {
+  const create = useCreateResultTemplateMutation();
+  const update = useUpdateResultTemplateMutation();
   const { saveError, run } = useSaveAttempt();
-  const createMutation = useCreateResultTemplateMutation();
-  const updateMutation = useUpdateResultTemplateMutation();
-  const submitting = createMutation.isPending || updateMutation.isPending;
-
-  // Xét nghiệm chỉ có một ô "Nhận xét / Kết luận" (kết quả đi theo chỉ số); CĐHA/thăm dò có thêm "Mô tả hình ảnh".
-  const hasDescription = service.serviceKind !== 'LAB';
+  const servicesQuery = useTechnicalServicesQuery({ inHouse: true, includeInactive: false });
   const [name, setName] = useState(template?.name ?? '');
-  const [isDefault, setIsDefault] = useState(template?.isDefault ?? false);
+  const [kind, setKind] = useState<UltrasoundKind | ''>(template?.measureKind ?? '');
+  const [serviceId, setServiceId] = useState(template?.technicalServiceId ?? '');
   const [description, setDescription] = useState(template?.descriptionText ?? '');
   const [conclusion, setConclusion] = useState(template?.conclusionText ?? '');
-  const [formError, setFormError] = useState<string | null>(null);
+  const [isDefault, setIsDefault] = useState(template?.isDefault ?? false);
+  const [showErrors, setShowErrors] = useState(false);
+  // Ô chữ gõ gần nhất, để nút "Chèn ô tự điền" chèn đúng chỗ con trỏ.
+  const lastField = useRef<'rt-desc' | 'rt-concl'>('rt-concl');
+  const pending = create.isPending || update.isPending;
 
-  const invalid = name.trim() === '';
+  const services = (servicesQuery.data?.items ?? []).filter((s) => kind === '' || (s.serviceKind !== 'LAB' && s.resultType !== 'INDICATORS'));
+  const service = servicesQuery.data?.items.find((s) => s.id === serviceId);
+  const serviceOptions = [
+    ...(serviceId === '' ? [{ value: '', label: 'Chọn dịch vụ' }] : []),
+    // Dịch vụ đã ngừng dùng không còn trong danh sách nhưng mẫu vẫn gắn với nó.
+    ...(serviceId !== '' && servicesQuery.data && !services.some((s) => s.id === serviceId) ? [{ value: serviceId, label: service?.name ?? template?.technicalServiceName ?? '' }] : []),
+    ...services.map((s) => ({ value: s.id, label: s.name })),
+  ];
+  const hasDescription = kind === '' ? service?.serviceKind !== 'LAB' : ULTRASOUND_FIELDS[kind].description;
+  const fetal = kind !== '' && isObstetricKind(kind);
+  const texts = { description: hasDescription ? description.trim() : '', conclusion: conclusion.trim() };
+  const errors = {
+    name: name.trim() === '' ? 'Nhập tên mẫu.' : undefined,
+    service: serviceId === '' ? 'Chọn dịch vụ dùng mẫu.' : undefined,
+    text: texts.description === '' && texts.conclusion === '' ? 'Nhập mô tả hoặc kết luận.' : undefined,
+  };
+  const blocked = Object.values(errors).some(Boolean) || (fetal && findFetalSexWords(`${texts.description}\n${texts.conclusion}`).length > 0);
 
-  async function save(patch?: { isActive?: boolean }) {
-    if (!canManage || invalid) return;
-    setFormError(null);
-    if (description.trim() === '' && conclusion.trim() === '') {
-      setFormError(hasDescription ? 'Mẫu phải có Mô tả hoặc Kết luận.' : 'Mẫu phải có nội dung Nhận xét / Kết luận.');
-      return;
-    }
-    let saved: ResultTemplateItem | null = null;
-    const ok = await run(async () => {
-      if (template === null) {
-        saved = await createMutation.mutateAsync({
-          technicalServiceId: service.id,
-          name: name.trim(),
-          isDefault,
-          isActive: true,
-          ...(description.trim() ? { descriptionText: description } : {}),
-          ...(conclusion.trim() ? { conclusionText: conclusion } : {}),
-        });
-      } else {
-        saved = await updateMutation.mutateAsync({
-          id: template.id,
-          body: {
-            version: template.version,
-            name: name.trim(),
-            isDefault,
-            descriptionText: description.trim() ? description : null,
-            conclusionText: conclusion.trim() ? conclusion : null,
-            ...(patch?.isActive !== undefined ? { isActive: patch.isActive } : {}),
-          },
-        });
-      }
-    });
-    if (ok && saved) onSaved(saved);
+  async function save(patch: { isActive?: boolean } = {}) {
+    setShowErrors(true);
+    if (readOnly || blocked || pending) return;
+    const body = { name: name.trim(), measureKind: kind || null, technicalServiceId: serviceId, isDefault };
+    const ok = await run(() =>
+      template === null
+        ? create.mutateAsync({ ...body, isActive: true, ...(texts.description ? { descriptionText: texts.description } : {}), ...(texts.conclusion ? { conclusionText: texts.conclusion } : {}) })
+        : update.mutateAsync({ id: template.id, body: { ...body, version: template.version, descriptionText: texts.description || null, conclusionText: texts.conclusion || null, ...patch } }),
+    );
+    if (ok) onClose();
   }
 
+  function insertToken(token: string) {
+    const id = hasDescription ? lastField.current : 'rt-concl';
+    const field = document.getElementById(id) as HTMLTextAreaElement | null;
+    if (!field) return;
+    const [start, end] = [field.selectionStart, field.selectionEnd];
+    const next = `${field.value.slice(0, start)}[${token}]${field.value.slice(end)}`;
+    (id === 'rt-desc' ? setDescription : setConclusion)(next);
+    requestAnimationFrame(() => {
+      field.focus();
+      field.setSelectionRange(start + token.length + 2, start + token.length + 2);
+    });
+  }
+
+  const title = template === null ? 'Thêm mẫu' : readOnly ? 'Mẫu kết quả' : 'Sửa mẫu';
   return (
-    <form
-      className="flex min-h-0 flex-1 flex-col"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void save();
-      }}
-    >
-      <div className="flex flex-shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5">
-        <div className="min-w-0">
-          <h2 className="truncate text-[15.5px] font-semibold text-slate-900">{template ? template.name : 'Mẫu mới'}</h2>
-          <p className="mt-0.5 text-xs text-slate-500">
-            {service.name} ({service.code}) · dùng chung toàn phòng khám
-          </p>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-label={title}>
+      <form
+        noValidate
+        className="flex max-h-[94vh] w-full max-w-[704px] flex-col rounded-lg bg-white shadow-xl"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <div className="px-6 pt-6">
+          <ModalHeader icon={ListChecks} title={title} subtitle={readOnly ? 'Mẫu siêu âm có ô số do quản trị phòng khám giữ' : 'Mẫu kết quả'} onClose={onClose} />
         </div>
-        {canManage && (
-          <div className="flex flex-shrink-0 gap-2">
-            {template && (
-              <Button type="button" variant="dangerGhost" disabled={submitting} onClick={() => void save({ isActive: !template.isActive })}>
-                {template.isActive ? 'Xoá mẫu' : 'Khôi phục mẫu'}
+        <div className="scroll-hover min-h-0 flex-1 overflow-y-auto px-6 pb-2">
+          {saveError && (
+            <SaveErrorBanner
+              message={saveError.message}
+              onReload={
+                saveError.conflict
+                  ? () => {
+                      onReload();
+                      onClose();
+                    }
+                  : undefined
+              }
+            />
+          )}
+          <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-4 border-0">
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_215px]">
+              <InputField id="rt-name" label="Tên mẫu" required autoFocus maxLength={200} value={name} onChange={setName} error={showErrors ? errors.name : undefined} />
+              <Field id="rt-kind" label="Bộ ô số">
+                <Combobox
+                  id="rt-kind"
+                  floating
+                  disabled={readOnly || !canManageMeasures}
+                  value={kind}
+                  onChange={(v) => setKind(v as UltrasoundKind | '')}
+                  options={[{ value: '', label: 'Không có' }, ...ULTRASOUND_KINDS.map((k) => ({ value: k, label: ULTRASOUND_KIND_LABELS[k] }))]}
+                />
+              </Field>
+            </div>
+            <Field id="rt-service" label="Dịch vụ dùng mẫu" required error={showErrors ? errors.service : undefined}>
+              <Combobox id="rt-service" floating disabled={readOnly || servicesQuery.isPending} value={serviceId} onChange={setServiceId} options={serviceOptions} />
+            </Field>
+            {servicesQuery.isError && <ErrorBanner message="Không tải được danh sách dịch vụ." onRetry={() => void servicesQuery.refetch()} />}
+            {hasDescription && (
+              <div onFocus={() => (lastField.current = 'rt-desc')}>
+                <FetalSexTextarea id="rt-desc" label="Mô tả" rows={4} checked={fetal} disabled={readOnly} maxLength={10000} value={description} onChange={setDescription} />
+              </div>
+            )}
+            <div onFocus={() => (lastField.current = 'rt-concl')}>
+              <FetalSexTextarea id="rt-concl" label={service?.serviceKind === 'LAB' ? 'Nhận xét' : 'Kết luận'} rows={4} checked={fetal} disabled={readOnly} maxLength={5000} value={conclusion} onChange={setConclusion} />
+              {showErrors && errors.text && (
+                <p role="alert" className="mt-1 text-xs font-medium text-rose-600">
+                  {errors.text}
+                </p>
+              )}
+            </div>
+            {kind !== '' && !readOnly && (
+              <div>
+                <p className="mb-2 text-sm font-semibold text-slate-800">Chèn ô tự điền</p>
+                <div className="flex flex-wrap gap-2">
+                  {ULTRASOUND_KIND_TOKENS[kind].map((token) => (
+                    <Button key={token} type="button" variant="secondary" className="px-2.5 py-1 text-[13px]" onClick={() => insertToken(ULTRASOUND_TOKENS[token])}>
+                      {upperFirst(ULTRASOUND_TOKENS[token])}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <CheckField id="rt-default" label="Mẫu mặc định của dịch vụ" checked={isDefault} disabled={readOnly || template?.isActive === false} onChange={setIsDefault} />
+          </fieldset>
+        </div>
+        <div className="flex items-center justify-between gap-2.5 px-6 py-4">
+          {template && !readOnly ? (
+            <Button type="button" variant="dangerGhost" disabled={pending} onClick={() => void save({ isActive: !template.isActive })}>
+              {template.isActive ? 'Ẩn mẫu' : 'Dùng lại mẫu'}
+            </Button>
+          ) : (
+            <span />
+          )}
+          <div className="flex gap-2.5">
+            <Button type="button" variant="secondary" onClick={onClose}>
+              {readOnly ? 'Đóng' : 'Huỷ'}
+            </Button>
+            {!readOnly && (
+              <Button type="submit" loading={pending}>
+                Lưu
               </Button>
             )}
-            <Button type="submit" loading={submitting} disabled={invalid}>
-              Lưu mẫu
-            </Button>
           </div>
-        )}
-      </div>
-
-      <fieldset disabled={!canManage} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto border-0 p-4">
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="rt-name" className="text-sm font-semibold text-slate-800">
-              Tên mẫu <span className="text-rose-500">*</span>
-            </label>
-            <input id="rt-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} className={inputClassName} />
-          </div>
-          <label className="flex h-[42px] cursor-pointer items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3">
-            <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} className="h-4 w-4 accent-emerald-600" />
-            <span className="text-[13px] font-semibold text-emerald-900">Tự điền sẵn khi mở phiếu kết quả</span>
-          </label>
         </div>
-
-        {hasDescription && <Textarea id="rt-desc" label="Mô tả hình ảnh" rows={10} value={description} onChange={(e) => setDescription(e.target.value)} className="font-medium leading-relaxed" />}
-        <Textarea
-          id="rt-concl"
-          label={hasDescription ? 'Kết luận' : 'Nhận xét / Kết luận'}
-          rows={hasDescription ? 3 : 8}
-          value={conclusion}
-          onChange={(e) => setConclusion(e.target.value)}
-        />
-
-        {formError && (
-          <div role="alert" className="rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-700">
-            {formError}
-          </div>
-        )}
-        <RecordFormNotice saveError={saveError} />
-      </fieldset>
-    </form>
+      </form>
+    </div>
   );
 }
