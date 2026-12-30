@@ -23,7 +23,7 @@ Giống gói Nhi: thêm loại phòng khám **"Sản phụ khoa"** vào Cấu h�
 | [Quyết định 1359/QĐ-BYT](https://qlcl.net/sites/default/files/cong-van/2026-06/Quye%CC%82%CC%81t-%C4%91i%CC%A3nh-1359-Q%C4%90-BYT.pdf) (12/05/2026) | Kế hoạch hoá gia đình; phá thai an toàn: giới hạn tuổi thai theo phương pháp, cam kết tự nguyện, dưới 18 tuổi cần thêm cam kết | Một phần |
 | Mẫu bệnh án Phụ khoa, Sản khoa, Thông tư 32/2023/TT-BYT ([Phụ khoa](https://hsba.kcb.vn/rendered-reference-specifications/D32-BA-04.pdf), [Sản khoa](https://hsba.kcb.vn/rendered-reference-specifications/D32-BA-05.pdf)) | Danh sách trường PARA, kinh nguyệt | Đặc tả trường |
 | [Quyết định 2818/QĐ-BYT](https://vnpa.moh.gov.vn/wp-content/uploads/2026/09/Quyet-dinh-2818.pdf) (2026), chẩn đoán trước sinh | Ký 07/09/2026, thay Quyết định 1807/QĐ-BYT. Độ mờ da gáy và Double test: 11 đến 13 tuần 6 ngày; NIPT: từ tuần 10, sau khi siêu âm; bộ ba, bộ bốn: 14 đến 21 tuần, khi chưa sàng lọc 3 tháng đầu; Thalassemia: trước 14 tuần, muộn nhất trước 21 tuần | Có, phần trước sinh |
-| Quyết định 1154, 1470, 3792/QĐ-BYT (2024) | Tiền sản giật, đái tháo đường thai kỳ, ung thư cổ tử cung | **Chưa**; đọc trước khi làm S3, S7 |
+| Quyết định 1154, 1470, 3792/QĐ-BYT (2024) | Tiền sản giật, đái tháo đường thai kỳ, ung thư cổ tử cung | Quyết định 3792: **có**, phần sàng lọc và phác đồ (30/12/2026). Hai văn bản còn lại **chưa** |
 
 **Khác với tài liệu đã gửi:**
 1. Tài liệu không nhắc lệnh cấm tiết lộ giới tính thai. Đây là rủi ro pháp lý lớn nhất của gói, phải chặn ngay từ thiết kế (S4).
@@ -237,6 +237,21 @@ Chốt cho S6 (30/12/2026; mockup https://claude.ai/artifact/74VMxNjYWZrYQgREU9C
 62. Điều dưỡng, hộ sinh ghi phần **tư vấn và theo dõi**; bác sĩ ghi phương pháp, thực hiện, kết quả và ký.
 63. Hồ sơ thai kỳ đang mở đóng **khi bác sĩ xác nhận kết quả**, rồi tự ghi vào Tiền sử sản phụ khoa. Dùng thuốc thất bại thì hồ sơ vẫn mở.
 64. Khám lại: **điền sẵn sau 14 ngày**, sửa được; có danh sách quá hẹn chưa khám lại, chỉ người có quyền thấy lý do hẹn.
+
+Chốt cho S7 (30/12/2026; mockup https://claude.ai/artifact/TWfMFfrYhNntKy6jJgRzNC, chờ duyệt; đã đọc nguyên văn Quyết định 3792/QĐ-BYT ngày 17/12/2024 và phần tránh thai của Quyết định 1359/QĐ-BYT):
+
+65. Kết quả HPV, tế bào, soi, sinh thiết nhập ở **Kết quả cận lâm sàng**, có thêm ô phân loại; duyệt xong tự lên dòng thời gian tầm soát. Kết quả nơi khác do bác sĩ ghi tay.
+66. Phần mềm **gợi ý việc tiếp theo và ngày hẹn** theo Quyết định 3792, bác sĩ xác nhận, sửa được cho từng người; phòng khám không sửa bộ quy tắc.
+67. Người xem được bệnh án thì xem được kết quả tầm soát. Lễ tân chỉ thấy "Đến hạn khám phụ khoa" và ngày cần hẹn.
+68. Trang mới **"Theo dõi phụ khoa"**, hai tab Tầm soát và Tránh thai, ghi cuộc gọi; chỉ ở chi nhánh Sản phụ khoa.
+69. Vòng, que, thuốc tiêm **chọn mặt hàng và lô từ kho**, cho gõ tay khi đặt nơi khác. Trừ kho và tính tiền vẫn theo phiếu xuất kho.
+70. Các loại trong Quyết định 1359 **đi kèm phần mềm, không sửa được**; phòng khám thêm loại khác. Ngày hết hạn tự tính, bác sĩ sửa được.
+71. Tiêm trễ quá mức cho phép thì **cảnh báo và phải ghi cách loại trừ thai**.
+72. Điều dưỡng, hộ sinh ghi **mũi tiêm** và theo dõi sau thủ thuật; bác sĩ ghi phần còn lại và ký.
+73. Bốn nhóm thủ thuật: đặt, tháo vòng và que; soi, sinh thiết, nạo ống cổ tử cung; điều trị cổ tử cung (đốt điện, laser, áp lạnh, áp nhiệt, LEEP); thủ thuật khác.
+74. Thêm loại **"Thủ thuật"** vào dịch vụ kỹ thuật; chỉ định, giá, thu tiền, định mức vật tư dùng lại như cận lâm sàng.
+75. Giấy cam kết **một mẫu chung**, sửa được câu chữ; chưa tích đã ký thì nhắc, không chặn. Ảnh bản ký lưu ở "Hình ảnh & Tài liệu".
+76. Đang mang thai hoặc viêm âm đạo cấp thì **cảnh báo, làm tiếp phải ghi lý do**; riêng đặt vòng, cấy que khi đang mang thai thì chặn hẳn.
 
 **Cách chọn mẫu in theo chuyên khoa (chủ dự án chốt 28/12/2026):**
 - Một bảng "chuyên khoa → mã mẫu bệnh án" ở một chỗ, tra theo loại đã đóng dấu trên lượt khám (không theo loại hiện tại của chi nhánh). Người dùng không phải chọn mẫu lúc in.
