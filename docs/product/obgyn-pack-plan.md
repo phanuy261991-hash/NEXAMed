@@ -253,7 +253,7 @@ Chốt cho S7 (30/12/2026; mockup https://claude.ai/artifact/TWfMFfrYhNntKy6jJgR
 75. Giấy cam kết **một mẫu chung**, sửa được câu chữ; chưa tích đã ký thì nhắc, không chặn. Ảnh bản ký lưu ở "Hình ảnh & Tài liệu".
 76. Đang mang thai hoặc viêm âm đạo cấp thì **cảnh báo, làm tiếp phải ghi lý do**; riêng đặt vòng, cấy que khi đang mang thai thì chặn hẳn.
 
-Chốt cho S8 (30/12/2026; chưa có mockup, chưa viết mã):
+Chốt cho S8 (30/12/2026; mockup https://claude.ai/artifact/GPNT1zBgJvkebeeYrAWJU1, chờ duyệt, chưa viết mã):
 
 77. **Thu đủ một lần** thì gói mới dùng được. Muốn góp thì nạp dần vào ví tạm ứng rồi trừ ví.
 78. Gói gồm **dịch vụ khám và cận lâm sàng** (xét nghiệm, siêu âm, thăm dò, thủ thuật), mỗi dòng có số lượt. Thuốc và vắc-xin bán riêng.
