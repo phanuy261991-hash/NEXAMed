@@ -223,6 +223,21 @@ Chốt cho S4 (29/12/2026; mockup https://claude.ai/artifact/4ABvMq8dSHMK2bTHW6x
 
 Chốt cho S5 (29/12/2026; mockup https://claude.ai/artifact/LSXYkkYLyfKqGZNbt2zaU7, đã duyệt): ghi ở `docs/DECISIONS.md` #364.
 
+Chốt cho S6 (30/12/2026; mockup https://claude.ai/artifact/74VMxNjYWZrYQgREU9CtfV, đã duyệt; đã đọc nguyên văn phần Phá thai an toàn của Quyết định 1359, trang 70 trở đi):
+
+53. Chỉ hỗ trợ **đến hết 12 tuần 0 ngày**: hút chân không và thuốc. Thai lớn hơn thì ghi chuyển tuyến; thuốc trên 12 tuần phải nhập viện nên không làm.
+54. Tuổi thai quá giới hạn của phương pháp thì **chặn hẳn** bước thực hiện.
+55. Công tắc **theo từng chi nhánh**, mặc định tắt.
+56. Người xem **như thông tin hạn chế** (câu 19, 20): bác sĩ có lượt khám với người bệnh, người có quyền "Xem thông tin hạn chế", hoặc mở khẩn có lý do.
+57. **Dưới 18 tuổi**: chưa ghi bố, mẹ hoặc người giám hộ đi cùng và chưa xác nhận đơn cam kết của người này thì chặn bước thực hiện.
+58. **Giấy cam kết soạn sẵn 2 mẫu** (tự nguyện; người giám hộ), phòng khám sửa được câu chữ. Quyết định 1359 yêu cầu ký nhưng không kèm mẫu.
+59. Bắt buộc tích đã ký kèm ngày giờ; **ảnh bản ký không bắt buộc**, lưu vào tab "Hình ảnh & Tài liệu" của hồ sơ bệnh nhân, chỉ người xem được hồ sơ này mới thấy.
+60. Thuốc **kê ở đơn thuốc** (xuất kho, tính tiền như thường); hồ sơ chỉ ghi ngày giờ, liều, đường dùng của từng lần đã dùng.
+61. Dịch vụ có thêm **tên kín do phòng khám đặt**, dùng ở hàng đợi, thu ngân và giấy in; tên thật chỉ người có quyền thấy.
+62. Điều dưỡng, hộ sinh ghi phần **tư vấn và theo dõi**; bác sĩ ghi phương pháp, thực hiện, kết quả và ký.
+63. Hồ sơ thai kỳ đang mở đóng **khi bác sĩ xác nhận kết quả**, rồi tự ghi vào Tiền sử sản phụ khoa. Dùng thuốc thất bại thì hồ sơ vẫn mở.
+64. Khám lại: **điền sẵn sau 14 ngày**, sửa được; có danh sách quá hẹn chưa khám lại, chỉ người có quyền thấy lý do hẹn.
+
 **Cách chọn mẫu in theo chuyên khoa (chủ dự án chốt 28/12/2026):**
 - Một bảng "chuyên khoa → mã mẫu bệnh án" ở một chỗ, tra theo loại đã đóng dấu trên lượt khám (không theo loại hiện tại của chi nhánh). Người dùng không phải chọn mẫu lúc in.
 - Cả Đa khoa, Nhi khoa, Sản phụ khoa đều ra **MS 15/BV-01**, vì Phụ lục XXVIII chỉ có bốn mẫu ngoại trú (15 chung, 16 Răng Hàm Mặt, 19 Y học cổ truyền, 29 Phục hồi chức năng). MS 04 Phụ khoa, MS 05 Sản khoa là mẫu nội trú, không dùng.
