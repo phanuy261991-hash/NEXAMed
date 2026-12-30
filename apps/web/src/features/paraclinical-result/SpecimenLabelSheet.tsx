@@ -2,6 +2,7 @@ import { useContext } from 'react';
 import type { PrintPaperSize, ResolvedPrintTemplate } from '@nexamed/shared';
 import { formatShortDateTimeVn } from '../../shared/format/time';
 import { Code128Barcode } from '../../shared/print/Code128Barcode';
+import { PrintPortal } from '../../shared/print/PrintPortal';
 import { buildPageRule, usePrintPageStyle } from '../../shared/print/print-page-style';
 import { PrintPreviewContext } from '../../shared/print/print-preview.context';
 import { useResolvedPrintTemplate } from '../../shared/print/print-template.queries';
@@ -69,6 +70,7 @@ export function SpecimenLabelSheet({ labels, printedAt, display = 'print' }: { l
   usePrintPageStyle(buildPageRule(template.widthMm, heightMm, { topMm: 0, rightMm: 0, bottomMm: 0, leftMm: 0 }));
 
   return (
+    <PrintPortal active={!visibleOnScreen}>
     <div className={`print-area ${visibleOnScreen ? '' : 'hidden print:block'}`}>
       {labels.map((label) => {
         const infoParts = [genderShort(label.patientGender), label.patientBirthYear !== null ? String(label.patientBirthYear) : null].filter((p): p is string => p !== null && p !== '—');
@@ -127,5 +129,6 @@ export function SpecimenLabelSheet({ labels, printedAt, display = 'print' }: { l
         );
       })}
     </div>
+    </PrintPortal>
   );
 }

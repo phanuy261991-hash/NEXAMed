@@ -84,6 +84,7 @@ export const businessCodeTypeSchema = z.enum([
   'TECH_SERVICE_LAB',
   'TECH_SERVICE_IMAGING',
   'TECH_SERVICE_FUNCTIONAL',
+  'TECH_SERVICE_PROCEDURE',
   'LAB_INDICATOR',
   'SERVICE_PACKAGE',
   'PRICE_LIST',
@@ -166,6 +167,7 @@ export const BUSINESS_CODE_TYPE_REGISTRY: Record<BusinessCodeType, BusinessCodeT
   TECH_SERVICE_LAB: { label: 'Mã dịch vụ xét nghiệm', internalPrefix: 'XN' },
   TECH_SERVICE_IMAGING: { label: 'Mã dịch vụ chẩn đoán hình ảnh', internalPrefix: 'CD' },
   TECH_SERVICE_FUNCTIONAL: { label: 'Mã dịch vụ thăm dò chức năng', internalPrefix: 'TD' },
+  TECH_SERVICE_PROCEDURE: { label: 'Mã dịch vụ thủ thuật', internalPrefix: 'TT' },
   LAB_INDICATOR: { label: 'Mã chỉ số xét nghiệm', internalPrefix: 'CS' },
   // Cận lâm sàng GĐ2 (docs/DECISIONS.md #212) — gói dịch vụ (GOI) và bảng giá có thời hạn (BG). BG0000 dành riêng
   // cho "Bảng giá chung" (không lưu bản ghi, chỉ hiện ở danh sách) nên bộ đếm không bao giờ sinh ra mã 0.

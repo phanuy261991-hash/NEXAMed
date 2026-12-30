@@ -199,6 +199,17 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.labPartnerDispatch.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.labPartnerResultFile.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.paraclinicalResult.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      // Phụ khoa (#368) trỏ tới dòng chỉ định, lượt khám, thuốc, người bệnh; phiếu đính chính trỏ bản cũ nên xoá dần từ bản mới.
+      await prisma.gynecologicalContact.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.cervicalScreening.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.contraceptiveUse.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.contraceptiveType.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.procedureObservation.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      for (let i = 0; i < 20; i++) {
+        const referenced = await prisma.procedureRecord.findMany({ where: { tenantId: { in: tenantIds }, supersedesId: { not: null } }, select: { supersedesId: true } });
+        const deleted = await prisma.procedureRecord.deleteMany({ where: { tenantId: { in: tenantIds }, id: { notIn: referenced.map((r) => r.supersedesId!) } } });
+        if (deleted.count === 0) break;
+      }
       await prisma.clinicalOrderItem.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // Ống mẫu xét nghiệm (#220): trỏ vào phiếu chỉ định, và tự tham chiếu `replaces_tube_id` (RESTRICT tức thì) → gỡ liên kết thay thế trước khi xoá.
       await prisma.specimenTube.updateMany({ where: { tenantId: { in: tenantIds } }, data: { replacesTubeId: null } });

@@ -42,6 +42,8 @@ export function useSaveClinicalOrderMutation(encounterId: string) {
       queryClient.setQueryData(queryKey(tenantId, 'clinical-order', 'detail', encounterId), data);
       // Tiền chỉ định đã cộng/trừ vào hoá đơn — danh sách Thu ngân/chi tiết phiếu thu phải mới.
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'invoice') });
+      // Khối Thủ thuật ở màn khám liệt kê các dòng chỉ định.
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'gyn-care') });
     },
   });
 }

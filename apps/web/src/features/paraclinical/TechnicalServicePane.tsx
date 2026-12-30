@@ -13,7 +13,9 @@ import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { formatVnd } from '../../shared/format/currency';
 import { describeSaveError } from '../../shared/api/save-error';
+import { useAuthStore } from '../auth/auth.store';
 import { useHasPermission } from '../auth/usePermission';
+import { branchesHaveSpecialty } from '../branch/specialty-capabilities';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
 import { TECHNICAL_SERVICE_KIND_LABELS } from './paraclinical-labels';
 import { exportTechnicalServices } from './paraclinical.api';
@@ -26,6 +28,7 @@ const KIND_FILTERS: { key: TechnicalServiceKind | 'ALL'; label: string }[] = [
   { key: 'LAB', label: TECHNICAL_SERVICE_KIND_LABELS.LAB },
   { key: 'IMAGING', label: TECHNICAL_SERVICE_KIND_LABELS.IMAGING },
   { key: 'FUNCTIONAL', label: TECHNICAL_SERVICE_KIND_LABELS.FUNCTIONAL },
+  { key: 'PROCEDURE', label: TECHNICAL_SERVICE_KIND_LABELS.PROCEDURE },
 ];
 
 type DialogState = { mode: 'create' } | { mode: 'view' | 'edit'; id: string } | null;
@@ -39,6 +42,7 @@ type DialogState = { mode: 'create' } | { mode: 'view' | 'edit'; id: string } | 
 export function TechnicalServicePane() {
   const canCreate = useHasPermission('technical_service', 'create');
   const canUpdate = useHasPermission('technical_service', 'update');
+  const hasObstetric = useAuthStore((s) => branchesHaveSpecialty(s.user?.branches ?? [], 'obstetric'));
   const [kind, setKind] = useState<TechnicalServiceKind | 'ALL'>('ALL');
   const [categoryCode, setCategoryCode] = useState('');
   const [searchText, setSearchText] = useState('');
@@ -82,6 +86,7 @@ export function TechnicalServicePane() {
 
   const items = query.data?.items ?? [];
   const counts = query.data?.counts;
+  const kindFilters = KIND_FILTERS.filter((f) => f.key !== 'PROCEDURE' || hasObstetric || (counts?.PROCEDURE ?? 0) > 0);
   const countOf = (key: TechnicalServiceKind | 'ALL') => (counts === undefined ? undefined : key === 'ALL' ? counts.total : counts[key]);
 
   const columns: DataTableColumn<TechnicalServiceItem>[] = [
@@ -149,7 +154,7 @@ export function TechnicalServicePane() {
     <div className="flex h-full min-h-0 gap-3.5">
       <aside aria-label="Loại dịch vụ" className="flex w-52 flex-shrink-0 flex-col gap-0.5 rounded-lg border border-slate-200 bg-slate-50 p-2">
         <h2 className="px-2 pb-2 pt-1 text-[13px] font-semibold text-slate-700">Loại dịch vụ</h2>
-        {KIND_FILTERS.map((f) => {
+        {kindFilters.map((f) => {
           const active = kind === f.key;
           return (
             <button

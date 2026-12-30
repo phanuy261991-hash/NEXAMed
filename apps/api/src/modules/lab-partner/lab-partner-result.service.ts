@@ -194,6 +194,8 @@ export class LabPartnerResultService {
         serviceName: sheet.serviceName,
         editable: sheet.editable,
         indicators: sheet.indicators,
+        screeningKind: sheet.screeningKind,
+        screening: sheet.screening,
         enteredByName: names[0]?.fullName ?? null,
         enteredAt: sheet.enteredAt?.toISOString() ?? null,
       };
@@ -354,13 +356,15 @@ export class LabPartnerResultService {
           userAgent: meta.userAgent,
         });
       }
-      if (dto.conclusionText !== undefined || isFetal) {
+      const screening = await this.paraclinicalResults.resolvePartnerScreening(tx, tenantId, branchId, itemId, dto.screening);
+      if (dto.conclusionText !== undefined || isFetal || screening) {
         const updated = await this.resultRepository.updateDraft(tx, tenantId, result.id, actorId, {
           descriptionText: result.descriptionText,
           conclusionText: dto.conclusionText === undefined ? result.conclusionText : dto.conclusionText || null,
           performedBy: result.performedBy ?? actorId,
           resultedAt: result.resultedAt,
           approverId: result.approverId,
+          screening,
           noFetalSexConfirmed: isFetal ? true : undefined,
         });
         if (updated !== 1) throw new ConflictException('Kết quả vừa được người khác xử lý — tải lại danh sách.');
@@ -375,6 +379,7 @@ export class LabPartnerResultService {
       if (signed !== 1) throw new ConflictException('Kết quả vừa được người khác duyệt.');
       const moved = await this.orderRepository.transitionStatus(tx, tenantId, [itemId], ['RESULTED'], 'COMPLETED', actorId);
       if (moved !== 1) throw new ConflictException('Dịch vụ không còn ở trạng thái chờ duyệt — tải lại danh sách.');
+      await this.paraclinicalResults.syncPartnerScreening(tx, tenantId, actorId, branchId, itemId);
       await writeAuditLog(tx, tenantId, {
         actorId,
         action: 'lab_partner_dispatch.approved',

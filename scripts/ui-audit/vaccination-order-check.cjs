@@ -228,7 +228,7 @@ async function setup() {
     check('sau ký: khối phiếu đã ký + "Chờ thu" mũi lẻ + nút "Huỷ chỉ định" + khu phiếu bổ sung', /Đã ký/.test(signedText) && signedText.includes('Chờ thu') && signedText.includes('Huỷ chỉ định') && /Phiếu bổ sung/i.test(signedText), signedText.slice(0, 300));
     await shot('signed.png');
     // Khám trước tiêm 0 đ có thể không sinh hoá đơn khám → lấy mọi hoá đơn của lượt khám từ danh sách Thu ngân hôm nay.
-    const listed = (await api('GET', '/billing/invoices?limit=200', s.admin)).items.filter((i) => i.encounterId === s.encounterId);
+    const listed = (await api('GET', `/billing/invoices?limit=200&q=${encodeURIComponent(BABY)}`, s.admin)).items.filter((i) => i.encounterId === s.encounterId);
     const all = await Promise.all(listed.map((i) => api('GET', `/billing/invoices/${s.encounterId}?invoiceId=${i.invoiceId}`, s.admin)));
     const vLine = all.flatMap((i) => i.lines.map((l) => ({ ...l, invoiceType: i.invoiceType }))).find((l) => l.lineSource === 'VACCINATION');
     check('Thu ngân: có dòng tiêm lẻ (nguồn VACCINATION) mang số phiếu CĐT', !!vLine && /CĐT/.test(vLine.vaccinationOrderNo ?? ''), JSON.stringify(vLine ? { type: vLine.invoiceType, total: vLine.lineTotal, no: vLine.vaccinationOrderNo } : null));

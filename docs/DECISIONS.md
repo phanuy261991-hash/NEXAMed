@@ -531,3 +531,19 @@ Mockup đã duyệt: https://claude.ai/artifact/74VMxNjYWZrYQgREU9CtfV. Căn c�
 - **Câu chữ hai giấy cam kết và tờ hướng dẫn về nhà do người viết mã soạn theo Quyết định 1359, cần bác sĩ và pháp lý đọc trước khi dùng thật.**
 - **Khác mockup**: không tự tạo lịch hẹn ở quầy, chỉ có danh sách khám lại riêng; màn hút có thêm ô hẹn khám lại; ô siêu âm nhập được ngày, tuổi thai, kết quả; có thêm nút "Dừng hồ sơ" khi người bệnh đổi ý; thủ thuật phải lưu trước rồi mới ghi theo dõi và cho về; xem ảnh bản ký mở ở thẻ mới; danh sách khám lại nằm cạnh các tab của trang Theo dõi thai kỳ.
 - **Lỗi chung đã sửa**: hộp chọn khổ giấy đặt trong một biểu mẫu thì bấm In gửi luôn biểu mẫu đó (sự kiện React nổi qua portal). Chặn ở `PrintPaperDialog`.
+
+## 368 — Tầm soát cổ tử cung, tránh thai, thủ thuật, gói Sản phụ khoa S7 (30/12/2026, chủ dự án chốt 12 câu và duyệt mockup)
+
+Mockup đã duyệt: https://claude.ai/artifact/TWfMFfrYhNntKy6jJgRzNC. Căn cứ Quyết định 3792/QĐ-BYT (dự phòng ung thư cổ tử cung) và phần tránh thai của Quyết định 1359/QĐ-BYT. Câu chốt 65 đến 76 ở `docs/product/obgyn-pack-plan.md` mục 7.
+
+- **Tầm soát**: dịch vụ xét nghiệm khai loại tầm soát (HPV, tế bào, VIA, giải phẫu bệnh) thì màn Kết quả có ô phân loại; duyệt xong tự lên dòng thời gian. Soi và điều trị lên từ phiếu thủ thuật đã ký. Kết quả nơi khác bác sĩ ghi tay.
+- **Việc tiếp theo và ngày hẹn** gợi ý theo Quyết định 3792, bác sĩ phải xác nhận mới có hiệu lực, sửa được cho từng người. Phòng khám không sửa bộ quy tắc.
+- **Tránh thai**: loại của Bộ Y tế nằm trong mã (`contraception.ts`), chỉ xem; phòng khám thêm loại riêng ở danh mục. Vòng, que ghi từ phiếu thủ thuật đã ký; mũi tiêm ghi riêng, mũi sau khép mũi trước. Tiêm trễ quá mức thì phải ghi cách loại trừ thai.
+- **Thủ thuật là một loại dịch vụ kỹ thuật** (`PROCEDURE`): chỉ định, giá, thu tiền, định mức vật tư dùng lại nguyên. Năm mẫu phiếu: vòng, que, soi và sinh thiết, điều trị cổ tử cung, khác. Phiếu đã ký thì chỉ đính chính, có lý do.
+- **Đang mang thai thì chặn hẳn đặt vòng, cấy que**; các cảnh báo khác làm tiếp được khi ghi lý do. Chưa tích đã ký cam kết thì nhắc, không chặn.
+- **Kho**: chọn mặt hàng và lô chỉ để ghi nhận; trừ kho và tính tiền vẫn theo phiếu xuất kho.
+- **Sáu quyền mới**: `gyn_care.read` (bác sĩ, điều dưỡng), `gyn_care.update` và `procedure_record.update` (bác sĩ), `gyn_care.support` (bác sĩ, điều dưỡng: mũi tiêm, theo dõi sau thủ thuật), `gyn_follow_up.read` và `gyn_follow_up.contact` (thêm lễ tân). Lễ tân ở trang theo dõi chỉ thấy "Đến hạn khám phụ khoa" và ngày; máy chủ không gửi kết quả hay biện pháp.
+- **Chi nhánh**: tầm soát và tránh thai đi theo người bệnh, chi nhánh nào cũng xem và ghi tiếp được. Phiếu thủ thuật ghi ở chi nhánh của lượt khám, nơi khác chỉ xem. Trang theo dõi chỉ hiện người có lần ghi mới nhất ở chi nhánh đang làm việc. Danh mục loại tránh thai chung cả công ty.
+- **Nguy cơ, lời dặn và giấy cam kết của thủ thuật do người viết mã soạn, cần bác sĩ và pháp lý đọc trước khi dùng thật.** Phiếu thủ thuật chưa vào bệnh án in.
+- **Khác mockup**: thêm "Điều trị" và "VIA" ở việc tiếp theo, phân loại; thêm "Sửa việc tiếp theo", "Ngừng dùng", "Xoá ghi nhầm"; ô "Được trễ" cho thuốc tiêm phòng khám thêm; phiếu phải lưu có giờ bắt đầu rồi mới ghi theo dõi; dải gợi ý sau khi duyệt chỉ hiện với người xem được phần phụ khoa và không có ở hộp duyệt kết quả đối tác; còn lâu thì ghi "còn … năm, tháng" thay số ngày.
+- **Lỗi chung đã sửa**: tờ in mở từ hộp ở màn khám bị lệch và mất đầu trang, vì nằm trong khung có vị trí riêng; ba tờ in của S6 cũng bị. Nay tờ in ẩn gắn thẳng vào thân trang (`shared/print/PrintPortal.tsx`), nhiều tờ một lần in thì bọc `PrintStack`.

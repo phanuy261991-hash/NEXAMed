@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import type { PrintDocumentType } from '@nexamed/shared';
+import type { PrintDocumentType, ProcedureForm } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { AbortionPrintView } from '../abortion-record/AbortionPrintView';
+import { ProcedurePrintView } from '../gyn-care/ProcedurePrintView';
+import { PROCEDURE_FORMS, PROCEDURE_FORM_LABELS } from '../gyn-care/procedure-model';
 import { InvoiceCombinedPrintView } from '../billing/InvoiceCombinedPrintView';
 import { InvoicePrintView } from '../billing/InvoicePrintView';
 import { SAMPLE_INSURANCE } from '../insurance-card/insurance-print';
@@ -23,6 +25,7 @@ import { WalletReceiptPrintView } from '../patient-wallet/WalletReceiptPrintView
 import { DailyReportPrintView } from '../report/DailyReportPrintView';
 import { SAMPLE_DAILY_REPORT } from '../report/daily-report-sample';
 import { MedicalRecordPreview } from './MedicalRecordPreview';
+import { SAMPLE_PROCEDURE_CONSENT, sampleProcedureRecord } from './procedure-print-samples';
 import {
   SAMPLE_ABORTION_PRINTS,
   SAMPLE_CASH_VOUCHER,
@@ -51,6 +54,23 @@ import {
  * chứng từ đó với dữ liệu mẫu, nên bản xem trước luôn khớp bản in. Phải được bọc trong `PrintPreviewProvider` (bản mẫu
  * đang soạn + đầu trang) để `PrintDocument` lấy cấu hình nháp thay vì bản đã lưu.
  */
+/** Phiếu thủ thuật có năm mẫu, xem được từng mẫu. */
+function ProcedureSamplePreview() {
+  const [form, setForm] = useState<ProcedureForm>('COLPOSCOPY');
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap gap-1.5 print:hidden" role="group" aria-label="Mẫu phiếu xem trước">
+        {PROCEDURE_FORMS.map((f) => (
+          <Button key={f} type="button" variant={form === f ? 'primary' : 'secondary'} aria-pressed={form === f} className="h-8 px-3 text-xs" onClick={() => setForm(f)}>
+            {PROCEDURE_FORM_LABELS[f]}
+          </Button>
+        ))}
+      </div>
+      <ProcedurePrintView data={sampleProcedureRecord(form)} printedAt="2026-12-30T02:30:00.000Z" />
+    </div>
+  );
+}
+
 /** Xem trước đơn thuốc có 4 biến thể (đơn thường, "N", "H", trẻ nhỏ) để thấy tác động của từng công tắc ở khối "Thông tin trên đơn". */
 function PrescriptionSamplePreview() {
   const [variant, setVariant] = useState<SamplePrescriptionVariant>('C');
@@ -160,6 +180,10 @@ export function PrintDocumentPreview({ documentType }: { documentType: PrintDocu
     case 'ABORTION_GUARDIAN_CONSENT':
     case 'ABORTION_HOME_GUIDE':
       return <AbortionPrintView data={SAMPLE_ABORTION_PRINTS[documentType]} printedAt="2026-12-30T03:15:00.000Z" />;
+    case 'PROCEDURE_CONSENT':
+      return <ProcedurePrintView data={SAMPLE_PROCEDURE_CONSENT} printedAt="2026-12-30T02:00:00.000Z" />;
+    case 'PROCEDURE_RECORD':
+      return <ProcedureSamplePreview />;
     case 'REPORT':
       return <DailyReportPrintView report={SAMPLE_DAILY_REPORT} exportedBy="Trần Thị Lan" />;
     case 'SPECIMEN_LABEL':

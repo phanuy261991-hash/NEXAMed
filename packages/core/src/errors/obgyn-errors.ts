@@ -36,6 +36,15 @@ export class AbortionRecordConflictError extends DomainError {
   }
 }
 
+/** Phiếu thủ thuật, lần tầm soát hoặc biện pháp tránh thai không còn ở trạng thái ghi được (S7, #368). 409. */
+export class GynCareConflictError extends DomainError {
+  readonly code = 'GYN_CARE_CONFLICT';
+
+  constructor(message: string) {
+    super(message);
+  }
+}
+
 /** Chưa đủ điều kiện thực hiện: quá tuổi thai, thiếu tư vấn, thiếu cam kết, thiếu người giám hộ (S6, #367). 409. */
 export class AbortionNotAllowedError extends DomainError {
   readonly code = 'ABORTION_NOT_ALLOWED';

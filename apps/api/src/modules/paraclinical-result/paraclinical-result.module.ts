@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { CareEpisodeModule } from '../care-episode/care-episode.module';
 import { ClinicModule } from '../clinic/clinic.module';
 import { ClinicalOrderModule } from '../clinical-order/clinical-order.module';
+import { GynCareDataModule } from '../gyn-care/gyn-care-data.module';
 import { PatientModule } from '../patient/patient.module';
 import { ReferenceCatalogModule } from '../reference-catalog/reference-catalog.module';
 import { TechnicalServiceModule } from '../technical-service/technical-service.module';
@@ -22,7 +23,7 @@ import { SpecimenTubeService } from './specimen-tube.service';
  * `CLINIC_CONFIG_READER_PORT` và sinh mã ống (SID) qua `BusinessCodeService` (`ClinicModule`); tên người dùng/danh sách bác sĩ duyệt qua `UserAccountRepository` (`IamModule` @Global).
  */
 @Module({
-  imports: [CareEpisodeModule, ClinicModule, ClinicalOrderModule, PatientModule, ReferenceCatalogModule, TechnicalServiceModule],
+  imports: [CareEpisodeModule, ClinicModule, ClinicalOrderModule, GynCareDataModule, PatientModule, ReferenceCatalogModule, TechnicalServiceModule],
   controllers: [LabResultController, ImagingResultController, SpecimenTubeController, PatientLabResultsController, PatientImagingResultsController],
   providers: [ParaclinicalResultService, ParaclinicalLookupService, PatientParaclinicalResultsService, ParaclinicalResultRepository, SpecimenTubeService, SpecimenTubeRepository],
   exports: [ParaclinicalResultRepository, ParaclinicalResultService],

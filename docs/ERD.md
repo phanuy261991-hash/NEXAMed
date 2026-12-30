@@ -798,6 +798,7 @@ Khi thêm, các bảng này vẫn phải đủ 8 cột bắt buộc và tuân th
 
 | Version | Ngày | Thay đổi |
 |---|---|---|
+| v2.39 | 30/12/2026 | Tầm soát cổ tử cung, tránh thai, thủ thuật, gói Sản phụ khoa S7 (`docs/DECISIONS.md` #368). Migration `20270110100000_procedure_enums`, `20270110100100_gyn_care`: sáu bảng mới, cột ở `technical_service` và `paraclinical_result`. Chi tiết ở `docs/ERD-3.md`. |
 | v2.38 | 30/12/2026 | Phá thai an toàn, gói Sản phụ khoa S6 (`docs/DECISIONS.md` #367). Migration `20270109100000_abortion_record`, `20270109100100_print_abortion_documents`: bảng `abortion_record`, `abortion_record_contact`; cột `branch.abortion_care_enabled`, `reference_catalog.discreet_name`, `patient_document.restricted`. Chi tiết ở `docs/ERD-3.md`. |
 | v2.37 | 30/12/2026 | Liều trẻ em theo hoạt chất (`docs/DECISIONS.md` #366). Migration `20270108100000_ingredient_dose_rule`: bảng `ingredient_dose_rule`. Chi tiết ở `docs/ERD-3.md`. |
 | v2.36 | 29/12/2026 | Thuốc cho thai phụ, gói Sản phụ khoa S5 (`docs/DECISIONS.md` #364). Migration `20270107100000_pregnancy_drug_rule`: bảng `pregnancy_drug_rule`, `encounter_pregnancy_status`. Chi tiết ở `docs/ERD-3.md`. |

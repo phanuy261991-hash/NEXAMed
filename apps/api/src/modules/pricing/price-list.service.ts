@@ -178,7 +178,7 @@ export class PriceListService {
       this.servicePackageRepository.countActive(tx, tenantId),
       this.drugRepository.countActive(tx, tenantId),
     ]);
-    return exam.length + tech.LAB + tech.IMAGING + tech.FUNCTIONAL + packages + drugs;
+    return exam.length + tech.LAB + tech.IMAGING + tech.FUNCTIONAL + tech.PROCEDURE + packages + drugs;
   }
 
   /**

@@ -52,9 +52,11 @@ import {
   type ParaclinicalResultSection,
   type ParaclinicalResultValueView,
   type SaveParaclinicalResultRequest,
+  type ScreeningResult,
   type StartParaclinicalItemsRequest,
   type StartParaclinicalItemsResponse,
 } from '@nexamed/shared';
+import { CervicalScreeningRepository } from '../gyn-care/cervical-screening.repository';
 import { ResultTemplateRepository } from '../technical-service/result-template.repository';
 import { userBranchWhere } from '../../infrastructure/persistence/branch-membership.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
@@ -70,6 +72,7 @@ import { TechnicalServiceRepository, type IndicatorLinkFullRow } from '../techni
 import { asCapColor, enrich, toGender, type EnrichedItem, type Gender } from './paraclinical-item.helpers';
 import { ParaclinicalResultRepository, type ResultValueData, type ResultWithValues } from './paraclinical-result.repository';
 import { isRestrictedResult, isRestrictedValue, maskText } from './restricted-result';
+import { screeningKindOf, screeningOf, screeningProblem } from './screening-result';
 import { fetalSexFieldsOf, isFetalItem, MAX_FOLLICLE_SCANS, measurementProblems, OBSTETRIC_KINDS, pregnancyOf, snapshotMeasurements, storedMeasurements, toUltrasoundContext } from './ultrasound-scan';
 
 /**
@@ -139,6 +142,7 @@ export class ParaclinicalResultService {
     private readonly configService: ConfigService,
     private readonly obgynHistoryService: PatientObgynHistoryService,
     private readonly templateRepository: ResultTemplateRepository,
+    private readonly screeningRepository: CervicalScreeningRepository,
   ) {}
 
   // ---------------------------------------------------------------------------------------------
@@ -363,7 +367,8 @@ export class ParaclinicalResultService {
 
       const results = await this.persistSections(tx, tenantId, actorId, group, dto, { strict: true, canConfirm: true });
       await this.assertFilesConfirmed(tx, tenantId, results);
-      const supersededBy = new Map((await this.resultRepository.findActiveByItemIds(tx, tenantId, group.map((g) => g.id))).filter((r) => r.supersedesId !== null).map((r) => [r.id, r.supersedesId as string]));
+      const saved = await this.resultRepository.findActiveByItemIds(tx, tenantId, group.map((g) => g.id));
+      const supersededBy = new Map(saved.filter((r) => r.supersedesId !== null).map((r) => [r.id, r.supersedesId as string]));
       const signedAt = new Date();
       for (const r of results) {
         const signed = await this.resultRepository.sign(tx, tenantId, r.id, actorId, signedAt);
@@ -382,6 +387,7 @@ export class ParaclinicalResultService {
       const ids = group.map((g) => g.id);
       const moved = await this.orderRepository.transitionStatus(tx, tenantId, ids, ['IN_PROGRESS', 'RESULTED'], 'COMPLETED', actorId);
       if (moved !== ids.length) throw new ParaclinicalItemInvalidStateError('Dịch vụ vừa được người khác xử lý — tải lại.');
+      for (const item of group) await this.syncScreening(tx, tenantId, actorId, scope.branchId, item, screeningOf(saved.find((r) => r.clinicalOrderItemId === item.id)));
       return this.buildForm(tx, tenantId, actorId, scope, itemId, meta);
     });
   }
@@ -623,9 +629,41 @@ export class ParaclinicalResultService {
       serviceName: item.row.name,
       editable: result !== null && result.signedAt === null,
       indicators: this.buildIndicatorViews(links, result, ctx),
+      screeningKind: screeningKindOf(item, result),
+      screening: screeningOf(result),
       enteredBy: latest?.updatedBy ?? null,
       enteredAt: latest?.updatedAt ?? null,
     };
+  }
+
+  /** Phân loại tầm soát lúc duyệt kết quả đối tác: bắt buộc khi dịch vụ có khai; `null` = dịch vụ không cần. */
+  async resolvePartnerScreening(tx: Prisma.TransactionClient, tenantId: string, branchId: string, itemId: string, input: ScreeningResult | undefined): Promise<ScreeningResult | null> {
+    const { item, result } = await this.loadPartnerItem(tx, tenantId, branchId, itemId);
+    const problem = screeningProblem(item, screeningKindOf(item, result), input ?? screeningOf(result), true);
+    if (problem) throw new ParaclinicalResultIncompleteError(problem);
+    return input ?? screeningOf(result);
+  }
+
+  /** Đưa phân loại của kết quả đối tác vừa ký vào dòng thời gian tầm soát. */
+  async syncPartnerScreening(tx: Prisma.TransactionClient, tenantId: string, actorId: string, branchId: string, itemId: string): Promise<void> {
+    const { item, result } = await this.loadPartnerItem(tx, tenantId, branchId, itemId);
+    await this.syncScreening(tx, tenantId, actorId, branchId, item, screeningOf(result));
+  }
+
+  /** Kết quả vừa ký có phân loại tầm soát thì thêm hoặc sửa lần tầm soát tương ứng, cùng transaction (#368). Ngày tính theo lúc lấy mẫu. */
+  private async syncScreening(tx: Prisma.TransactionClient, tenantId: string, actorId: string, branchId: string, item: EnrichedItem, screening: ScreeningResult | null): Promise<void> {
+    if (item.serviceKind !== 'LAB') return;
+    const { encounter } = item.row.order;
+    await this.screeningRepository.syncFromOrderItem(tx, tenantId, actorId, {
+      branchId,
+      patientId: encounter.patient.id,
+      encounterId: encounter.id,
+      orderItemId: item.id,
+      source: 'RESULT',
+      performedOn: getVietnamDateString(item.row.collectedAt ?? new Date()),
+      result: screening,
+      awaitingHistology: false,
+    });
   }
 
   /**
@@ -775,7 +813,7 @@ export class ParaclinicalResultService {
         technicalServiceId: service.id,
         code: item.row.code,
         name: item.row.name,
-        serviceKind: service.serviceKind,
+        serviceKind: item.serviceKind,
         resultType: service.resultType,
         specimenTypeName: specimen?.name ?? null,
         departmentName: service.department?.name ?? null,
@@ -787,6 +825,8 @@ export class ParaclinicalResultService {
         images: files.filter((img) => img.contentType !== DOCUMENT_CONTENT_TYPE.dcm).map((img) => ({ id: img.id, fileName: img.fileName, contentType: img.contentType, url: this.signImageUrl(tenantId, img.storageKey, encryptionKey) })),
         dicomFiles: files.filter((img) => img.contentType === DOCUMENT_CONTENT_TYPE.dcm).map((img) => ({ id: img.id, fileName: img.fileName, sizeBytes: img.sizeBytes, url: this.signImageUrl(tenantId, img.storageKey, encryptionKey) })),
         measurements: storedMeasurements(result?.measurements),
+        screeningKind: screeningKindOf(item, result),
+        screening: screeningOf(result),
         ultrasound: item.serviceKind === 'LAB' ? null : await this.loadUltrasoundContext(tx, tenantId, item),
         isFetal: isFetalItem(item, result?.measurementKind, measureKinds.get(service.id) ?? []),
         noFetalSexConfirmed: result?.noFetalSexConfirmedAt != null,
@@ -980,6 +1020,10 @@ export class ParaclinicalResultService {
       const conclusionText = normalizeText(section.conclusionText);
       const measurements = wantsNarrative && service.serviceKind !== 'LAB' && section.measurements ? snapshotMeasurements(section.measurements, item, resultedAt) : null;
       const isFetal = isFetalItem(item, measurements?.kind, measureKinds.get(service.id) ?? []);
+      const current = existing.get(item.id);
+      const screening = section.screening === undefined ? screeningOf(current) : section.screening;
+      const screeningIssue = screeningProblem(item, screeningKindOf(item, current), screening, strict);
+      if (screeningIssue) problems.push(screeningIssue);
 
       if (strict) {
         problems.push(
@@ -1002,9 +1046,8 @@ export class ParaclinicalResultService {
         }
       }
 
-      const current = existing.get(item.id);
       const confirmed = canConfirm ? section.noFetalSexConfirmed : undefined;
-      const base = { descriptionText, conclusionText, performedBy: actorId, resultedAt, approverId, measurements, noFetalSexConfirmed: confirmed };
+      const base = { descriptionText, conclusionText, performedBy: actorId, resultedAt, approverId, measurements, screening, noFetalSexConfirmed: confirmed };
       let resultId: string;
       if (current) {
         if (current.signedAt !== null) throw new ParaclinicalItemInvalidStateError('Kết quả đã duyệt là bản ký — không sửa trực tiếp được.');

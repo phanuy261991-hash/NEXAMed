@@ -98,7 +98,7 @@ const login = async (username, password) => (await call('POST', '/auth/login', n
   };
   const drugVisit = async () => {
     const patient = await api('POST', '/patients', { fullName: `KIEM346 Mua thuốc ${stamp}`, dob: '1985-01-01', address: { street: '12 Nguyễn Huệ' }, gender: 'female', phone: `09${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`, nationalId: `079${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}` });
-    const warehouse = (await api('GET', '/warehouses')).items[0];
+    const warehouse = (await api('GET', '/warehouses')).items.find((w) => w.isDefault);
     const drug = await api('POST', '/drugs', { code: `KIEM346-${stamp}`, name: `KIEM346 Paracetamol ${stamp}`, itemType: 'MEDICINE', baseUnitCode: 'VIEN', concentration: '500mg', manufacturerCode: 'TEST_MANUFACTURER', defaultSellPrice: 3000, registrationNumber: 'VD-KIEM346', dosageForm: 'Viên nén', countryOfOrigin: 'Việt Nam', ...(await drugCodes()), units: [], isBatchManaged: true, isPrescriptionOnly: true });
     drugId = drug.id;
     const receipt = await api('POST', '/inventory/receipts', { warehouseId: warehouse.id, receiptType: 'OPENING_BALANCE', lines: [{ drugId, unitCode: 'VIEN', quantity: 100, unitCost: 1000, batchNo: `K346${stamp}`, expiryDate: '2099-01-01' }] });
@@ -107,7 +107,7 @@ const login = async (username, password) => (await call('POST', '/auth/login', n
     const enc = await api('POST', '/reception/direct', { patientId: patient.id, doctorId: doctor.id, services: [{ examTypeCode: 'KT', examTypeName: 'Khám thường', examTypePrice: 150000, quantity: 1 }], receptionTypeCode: 'RT_NEW', examFormCode: 'EF_NORMAL', allowsDeferredPayment: true, checkedInAt: new Date().toISOString() });
     await call('POST', `/encounters/${enc.id}/start`, doc, { version: 1 });
     await call('PUT', `/encounters/${enc.id}/diagnoses`, doc, { diagnoses: [{ icd10Code: 'A00', type: 'PRIMARY' }] });
-    const rx = await call('PUT', `/encounters/${enc.id}/prescription-items`, doc, { items: [{ drugId, doseMorning: 20, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1 }] });
+    const rx = await call('PUT', `/encounters/${enc.id}/prescription-items`, doc, { items: [{ drugId, doseMorning: 20, doseNoon: 0, doseAfternoon: 0, doseEvening: 0, durationDays: 1, usageTiming: 'AFTER_MEAL' }] });
     const signed = await call('POST', `/encounters/${enc.id}/prescription/sign`, doc, { version: rx.version });
     await api('POST', '/inventory/issues', { prescriptionId: signed.id, warehouseId: warehouse.id, lines: [{ prescriptionItemId: signed.items[0].id, drugId, batchId, quantity: 20 }] });
     return { id: enc.id, warehouseId: warehouse.id, drugId };

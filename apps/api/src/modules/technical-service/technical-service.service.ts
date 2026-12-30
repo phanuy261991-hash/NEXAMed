@@ -36,6 +36,7 @@ const CODE_TYPE_BY_KIND: Record<TechnicalServiceKind, BusinessCodeType> = {
   LAB: 'TECH_SERVICE_LAB',
   IMAGING: 'TECH_SERVICE_IMAGING',
   FUNCTIONAL: 'TECH_SERVICE_FUNCTIONAL',
+  PROCEDURE: 'TECH_SERVICE_PROCEDURE',
 };
 
 /** Exclusion constraint của Postgres → Prisma trả `PrismaClientUnknownRequestError` (xem
@@ -83,7 +84,7 @@ export class TechnicalServiceService {
       const counts = await this.repository.countsByKind(tx, tenantId, query.includeInactive);
       return {
         items: rows.map((row) => this.toItem(row, prices.filter((p) => p.technicalServiceId === row.id))),
-        counts: { ...counts, total: counts.LAB + counts.IMAGING + counts.FUNCTIONAL },
+        counts: { ...counts, total: Object.values(counts).reduce((sum, n) => sum + n, 0) },
       };
     });
   }
@@ -118,6 +119,8 @@ export class TechnicalServiceService {
   async createInTx(tx: Prisma.TransactionClient, tenantId: string, actorId: string, dto: CreateTechnicalServiceRequest, meta: RequestMeta): Promise<TechnicalServiceDetail> {
     await this.assertIndicatorsValid(tx, tenantId, dto.indicators?.map((i) => i.indicatorId));
     this.assertPartnerEligible({ serviceKind: dto.serviceKind, isPerformedInHouse: dto.isPerformedInHouse, sentToPartner: dto.sentToPartner });
+    this.assertProcedureInHouse(dto.serviceKind, dto.isPerformedInHouse);
+    const isProcedure = dto.serviceKind === 'PROCEDURE';
 
     const code = await this.businessCodeService.generate(tx, tenantId, actorId, CODE_TYPE_BY_KIND[dto.serviceKind], new Date());
     let created;
@@ -138,6 +141,11 @@ export class TechnicalServiceService {
         resultType: dto.resultType ?? DEFAULT_RESULT_TYPE_BY_KIND[dto.serviceKind],
         isActive: dto.isActive,
         sortOrder: dto.sortOrder,
+        // Nhập Excel không có cột mẫu phiếu nên dùng mẫu chung, sửa được ở form.
+        procedureForm: isProcedure ? (dto.procedureForm ?? 'OTHER') : null,
+        riskText: isProcedure ? dto.riskText || null : null,
+        adviceText: isProcedure ? dto.adviceText || null : null,
+        screeningKind: dto.serviceKind === 'LAB' ? (dto.screeningKind ?? null) : null,
       });
     } catch (err) {
       if (isForeignKeyViolation(err)) throw new BadRequestException('Khoa/Phòng không tồn tại.');
@@ -176,7 +184,15 @@ export class TechnicalServiceService {
         sentToPartner: dto.sentToPartner ?? existing.sentToPartner,
       });
 
+      this.assertProcedureInHouse(existing.serviceKind, dto.isPerformedInHouse ?? existing.isPerformedInHouse);
+
       const data: UpdateTechnicalServiceData = {};
+      if (existing.serviceKind === 'PROCEDURE') {
+        if (dto.procedureForm !== undefined) data.procedureForm = dto.procedureForm;
+        if (dto.riskText !== undefined) data.riskText = dto.riskText || null;
+        if (dto.adviceText !== undefined) data.adviceText = dto.adviceText || null;
+      }
+      if (dto.screeningKind !== undefined && existing.serviceKind === 'LAB') data.screeningKind = dto.screeningKind;
       if (dto.name !== undefined) data.name = dto.name;
       if (dto.shortName !== undefined) data.shortName = dto.shortName;
       if (dto.nationalCode !== undefined) data.nationalCode = dto.nationalCode;
@@ -299,6 +315,11 @@ export class TechnicalServiceService {
     if (!ctx.isPerformedInHouse) throw new BadRequestException('Dịch vụ chỉ định ra ngoài không gửi đối tác được.');
   }
 
+  /** Thủ thuật chỉ định ra ngoài thì không có phiếu để ghi, nên luôn là dịch vụ tự làm (#368). */
+  private assertProcedureInHouse(kind: TechnicalServiceKind, isPerformedInHouse: boolean): void {
+    if (kind === 'PROCEDURE' && !isPerformedInHouse) throw new BadRequestException('Thủ thuật luôn làm tại phòng khám.');
+  }
+
   private async savePartnerConfig(
     tx: Prisma.TransactionClient,
     tenantId: string,
@@ -365,6 +386,10 @@ export class TechnicalServiceService {
       version: row.version,
       currentPrices: this.currentPrices(prices),
       indicatorCount: row._count.indicators,
+      procedureForm: row.procedureForm as TechnicalServiceItem['procedureForm'],
+      screeningKind: row.screeningKind as TechnicalServiceItem['screeningKind'],
+      riskText: row.riskText,
+      adviceText: row.adviceText,
     };
   }
 }

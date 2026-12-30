@@ -1,4 +1,4 @@
-import { computeAgeLabel } from '../patient/patient-form.utils';
+import { calculateAgeYears, computeAgeLabel } from '../patient/patient-form.utils';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowsClockwise, CheckCircle, FilePdf, Plus, Trash, Warning } from '@phosphor-icons/react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -17,6 +17,7 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { TimeInput } from '../../shared/ui/TimeInput';
 import { useHasPermission } from '../auth/usePermission';
+import { ScreeningResultBlock } from '../gyn-care/ScreeningResultBlock';
 import { CheckField } from '../obgyn-history/fields';
 import { useResultTemplatesQuery } from '../paraclinical/paraclinical.queries';
 import { OrderItemConsumption } from '../service-consumption/OrderItemConsumption';
@@ -29,7 +30,7 @@ import { PARACLINICAL_GROUP_META, type ParaclinicalGroup } from './paraclinical-
 import { AmendResultDialog, CancelAmendmentDialog } from './ParaclinicalAmendDialogs';
 import { ParaclinicalResultPrintView } from './ParaclinicalResultPrintView';
 import { preloadImages, splitAttachments } from './result-attachments';
-import { draftMeasurements, fetalSexFields, hasFiles, hasScanErrors, initDrafts, isBlankSection, isFetalDraft, toSaveSection, type SectionDraft } from './section-draft';
+import { draftMeasurements, fetalSexFields, hasFiles, hasScanErrors, initDrafts, isBlankSection, isFetalDraft, missingScreening, toSaveSection, type SectionDraft } from './section-draft';
 import { ResultDicomPanel } from './ResultDicomPanel';
 import { useDicomEnabledQuery } from '../clinic/clinic.queries';
 import { useAmendParaclinicalMutations, useApproveParaclinicalResultMutation, useParaclinicalImageMutations, useParaclinicalResultQuery, usePrintParaclinicalResultMutation, useSaveParaclinicalResultMutation } from './paraclinical-result.queries';
@@ -173,8 +174,17 @@ function ResultForm({ group, itemId, form }: { group: ParaclinicalGroup; itemId:
   }
 
   const saveDraft = () => run(() => saveMutation.mutateAsync(buildRequest(false)), true);
-  const submitForApproval = () => run(() => saveMutation.mutateAsync(buildRequest(true)), true);
+  /** Thiếu phân loại tầm soát thì chưa gửi duyệt, chưa duyệt. */
+  const lacksScreening = () => {
+    if (!form.sections.some((s) => missingScreening(s, drafts[s.itemId]!))) return false;
+    setSavedFlash(false);
+    setShowErrors(true);
+    setError('Chọn kết quả ở khối Phân loại tầm soát.');
+    return true;
+  };
+  const submitForApproval = () => (lacksScreening() ? undefined : run(() => saveMutation.mutateAsync(buildRequest(true)), true));
   const approve = () => {
+    if (lacksScreening()) return undefined;
     const unconfirmed = form.sections.some((s) => isFetalDraft(s, drafts[s.itemId]!) && hasFiles(s) && !drafts[s.itemId]!.confirmed);
     if (!invalid && unconfirmed) {
       setSavedFlash(false);
@@ -705,6 +715,18 @@ function SectionCard({
     </div>
   );
 
+  const screeningBlock = section.screeningKind && (
+    <ScreeningResultBlock
+      id={`pr-sc-${section.itemId}`}
+      method={section.screeningKind}
+      value={draft.screening}
+      onChange={(screening) => onPatch(section.itemId, { screening })}
+      disabled={!editable}
+      error={editable && showErrors && missingScreening(section, draft) ? 'Chọn kết quả.' : undefined}
+      suggest={editable ? { patientId: form.patientId, ageYears: calculateAgeYears(form.patientDob), performedOn: on, itemId: section.itemId } : undefined}
+    />
+  );
+
   if (draft.scan !== null && measurements !== null) {
     return (
       <section aria-label={section.name} className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
@@ -746,6 +768,7 @@ function SectionCard({
 
       <div className={section.serviceKind === 'LAB' ? 'p-4' : 'flex flex-col gap-4 p-4 lg:flex-row'}>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
+        {screeningBlock}
         {templatesError}
         <FieldHeader label={wantsNarrative ? 'Mô tả hình ảnh / kết quả' : 'Nhận xét của người thực hiện'} required={wantsNarrative} htmlFor={wantsNarrative ? `pr-desc-${section.itemId}` : `pr-concl-${section.itemId}`}>
           {measured && editable ? <TemplatePicker id={`pr-tpl-${section.itemId}`} templates={templates} draft={draft} onPick={pick} /> : templatePicker}

@@ -50,15 +50,15 @@ export function summarizeDiagnoses(input: { completedVisits: number; withDiagnos
 
 // ---- Cận lâm sàng ----
 
-export type ClsKind = 'LAB' | 'IMAGING' | 'FUNCTIONAL' | 'OTHER';
+export type ClsKind = 'LAB' | 'IMAGING' | 'FUNCTIONAL' | 'PROCEDURE' | 'OTHER';
 
 /** Thứ tự và nhãn nhóm dịch vụ (máy chủ dựng Excel; web có bản riêng vì chỉ được import KIỂU từ core). */
-export const CLS_KIND_ORDER: readonly ClsKind[] = ['LAB', 'IMAGING', 'FUNCTIONAL', 'OTHER'];
-export const CLS_KIND_LABEL: Record<ClsKind, string> = { LAB: 'Xét nghiệm', IMAGING: 'Chẩn đoán hình ảnh', FUNCTIONAL: 'Thăm dò chức năng', OTHER: 'Chỉ định ngoài (tên tự do)' };
+export const CLS_KIND_ORDER: readonly ClsKind[] = ['LAB', 'IMAGING', 'FUNCTIONAL', 'PROCEDURE', 'OTHER'];
+export const CLS_KIND_LABEL: Record<ClsKind, string> = { LAB: 'Xét nghiệm', IMAGING: 'Chẩn đoán hình ảnh', FUNCTIONAL: 'Thăm dò chức năng', PROCEDURE: 'Thủ thuật', OTHER: 'Chỉ định ngoài (tên tự do)' };
 
 /** Nhóm dịch vụ từ cột `service_kind` của dịch vụ kỹ thuật; không có (chỉ định ngoài tên tự do) hoặc giá trị lạ → `OTHER`. */
 export function clsKindOf(raw: string | null): ClsKind {
-  return raw === 'LAB' || raw === 'IMAGING' || raw === 'FUNCTIONAL' ? raw : 'OTHER';
+  return raw === 'LAB' || raw === 'IMAGING' || raw === 'FUNCTIONAL' || raw === 'PROCEDURE' ? raw : 'OTHER';
 }
 
 /** Một nhóm (nhóm dịch vụ, nơi thực hiện) do SQL gom. */

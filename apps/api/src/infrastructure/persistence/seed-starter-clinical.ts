@@ -6,7 +6,7 @@ import { CodeSequenceRepository } from './code-sequence.repository';
 type SeedClient = Prisma.TransactionClient | PrismaClient;
 
 const codeSequenceRepository = new CodeSequenceRepository();
-const CODE_TYPE_BY_KIND: Record<TechnicalServiceKind, BusinessCodeType> = { LAB: 'TECH_SERVICE_LAB', IMAGING: 'TECH_SERVICE_IMAGING', FUNCTIONAL: 'TECH_SERVICE_FUNCTIONAL' };
+const CODE_TYPE_BY_KIND: Record<TechnicalServiceKind, BusinessCodeType> = { LAB: 'TECH_SERVICE_LAB', IMAGING: 'TECH_SERVICE_IMAGING', FUNCTIONAL: 'TECH_SERVICE_FUNCTIONAL', PROCEDURE: 'TECH_SERVICE_PROCEDURE' };
 
 /** Mã theo khuôn MẶC ĐỊNH: công ty mới chưa có cấu hình mẫu mã riêng. Cùng bộ đếm với `BusinessCodeService` nên dịch vụ thêm sau không trùng mã. */
 async function nextCode(tx: Prisma.TransactionClient, tenantId: string, actorId: string, type: BusinessCodeType): Promise<string> {

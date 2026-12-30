@@ -16,12 +16,14 @@ describe('gói Sản phụ khoa: web khớp shared', () => {
   let pregnancy: Record<string, unknown>;
   let antenatal: Record<string, unknown>;
   let abortion: Record<string, unknown>;
+  let gynCare: Record<string, unknown>;
   beforeAll(async () => {
     history = await webFeature('obgyn-history/obgyn-history-view.ts');
     exam = await webFeature('gynecological-exam/exam-view.ts');
     pregnancy = await webFeature('care-episode/pregnancy-view.ts');
     antenatal = await webFeature('antenatal/antenatal-view.ts');
     abortion = await webFeature('abortion-record/abortion-view.ts');
+    gynCare = Object.assign({}, ...(await Promise.all(['screening', 'contraception', 'procedure'].map((name) => webFeature(`gyn-care/${name}-model.ts`)))));
   });
 
   it('nhãn, khoảng, danh sách và nét vẽ', () => {
@@ -45,6 +47,50 @@ describe('gói Sản phụ khoa: web khớp shared', () => {
             const a = { datingBasis, lmpOn, ultrasoundOn, ultrasoundDays };
             expect(web.abortionGestationalDays(a, '2026-12-30')).toBe(shared.abortionGestationalDays(a, '2026-12-30'));
           }
+  });
+
+  it('tầm soát, tránh thai, thủ thuật: mọi nhãn, hằng trùng tên và kết quả hàm', () => {
+    const all = shared as unknown as Record<string, unknown>;
+    const same = Object.keys(gynCare).filter((key) => key in shared);
+    expect(Object.keys(gynCare).filter((key) => !same.includes(key))).toEqual([]);
+    expect(same.length).toBeGreaterThan(45);
+    for (const key of same.filter((k) => typeof gynCare[k] !== 'function')) expect(gynCare[key], key).toEqual(all[key]);
+
+    const web = gynCare as unknown as typeof shared;
+    const results = shared.SCREENING_METHODS.flatMap((method) => shared.SCREENING_OUTCOMES[method].flatMap((outcome) => (method === 'HPV' && outcome === 'POSITIVE' ? ([['16'], ['18'], ['OTHER'], []] as const) : ([[]] as const)).map((hpvTypes) => ({ method, outcome, hpvTypes: [...hpvTypes] }))));
+    const points = results.flatMap((r) => ['2024-02-29', '2026-10-01'].map((performedOn) => ({ ...r, performedOn, awaitingHistology: false })));
+    for (const r of results) {
+      expect(web.screeningResultText(r)).toBe(shared.screeningResultText(r));
+      expect(web.isScreeningAbnormal(r)).toBe(shared.isScreeningAbnormal(r));
+      for (const action of shared.SCREENING_ACTIONS) expect(web.screeningActionText(action, r)).toBe(shared.screeningActionText(action, r));
+      for (const earlier of [[], ...points.map((p) => [p])])
+        for (const ageYears of [24, 29, 30, 66]) {
+          const target = { ...r, performedOn: '2026-12-30', awaitingHistology: false };
+          const step = shared.suggestScreeningStep(target, earlier, ageYears);
+          expect(web.suggestScreeningStep(target, earlier, ageYears)).toEqual(step);
+          for (const dueOn of [null, '2027-03-30']) expect(web.screeningNeedsReason(step, '2026-12-30', '2026-12-31', 'HPV', dueOn)).toBe(shared.screeningNeedsReason(step, '2026-12-30', '2026-12-31', 'HPV', dueOn));
+        }
+    }
+    for (const months of [0, 2, 3, 12, 120]) {
+      expect(web.contraceptiveDurationText(months)).toBe(shared.contraceptiveDurationText(months));
+      for (const on of ['2024-02-29', '2026-11-30']) expect(web.addMonths(on, months)).toBe(shared.addMonths(on, months));
+      expect(web.screeningDueOn('2026-11-30', months, '2026-12-30')).toBe(shared.screeningDueOn('2026-11-30', months, '2026-12-30'));
+    }
+    for (const due of [null, '2026-12-30']) for (const on of ['2026-12-01', '2026-12-20', '2026-12-30', '2027-01-27', '2027-02-01']) expect(web.injectionTiming(due, 28, on)).toEqual(shared.injectionTiming(due, 28, on));
+    const now = '2026-12-30T05:00:00.000Z';
+    for (const form of shared.PROCEDURE_FORMS) {
+      const empty = shared.emptyProcedureInput(form);
+      expect(web.emptyProcedureInput(form)).toEqual(empty);
+      expect(web.complicationLabels(form)).toEqual(shared.complicationLabels(form));
+      const filled = { ...empty, consent: { signed: true, signedAt: null, documentIds: [] }, startedAt: '2026-12-30T04:00:00.000Z', endedAt: '2026-12-30T03:00:00.000Z', complication: 'PERFORATION' as const, followUpOn: '2026-12-30', specimen: { sent: true, count: null } };
+      for (const v of [empty, filled, ...(empty.device ? shared.DEVICE_ACTIONS.map((action) => ({ ...filled, device: { ...empty.device!, action, expiresOn: '2026-12-30' } })) : [])])
+        for (const pregnant of [false, true])
+          for (const inflamed of [false, true]) {
+            const ctx = { now, performedOn: '2026-12-30', pregnant, inflamed };
+            expect(web.procedureIssues(form, v, ctx)).toEqual(shared.procedureIssues(form, v, ctx));
+            expect(web.isDeviceBlockedByPregnancy(v, pregnant)).toBe(shared.isDeviceBlockedByPregnancy(v, pregnant));
+          }
+    }
   });
 
   it('hồ sơ thai kỳ: nhãn, mốc và phép tính', () => {

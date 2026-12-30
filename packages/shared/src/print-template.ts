@@ -36,6 +36,9 @@ export const printDocumentTypeSchema = z.enum([
   'ABORTION_CONSENT',
   'ABORTION_GUARDIAN_CONSENT',
   'ABORTION_HOME_GUIDE',
+  // Giấy cam kết và phiếu thủ thuật (docs/DECISIONS.md #368).
+  'PROCEDURE_CONSENT',
+  'PROCEDURE_RECORD',
   // Bản in DÙNG CHUNG của mọi báo cáo (docs/DECISIONS.md #287) — tiêu đề từng báo cáo do nơi in truyền vào; khổ A4.
   'REPORT',
 ]);
@@ -124,6 +127,16 @@ const ABORTION_HOME_GUIDE_NOTICE: PrintNoticeDefaults = {
   ].join('\n'),
 };
 
+const PROCEDURE_CONSENT_NOTICE: PrintNoticeDefaults = {
+  title: 'Tôi xin cam kết',
+  defaultText: [
+    'Tôi đã được giải thích về thủ thuật, lợi ích, nguy cơ và các lựa chọn khác.',
+    'Tôi đã khai đúng tình trạng sức khoẻ, thuốc đang dùng và khả năng đang mang thai.',
+    'Tôi tự nguyện đồng ý làm thủ thuật và có thể đổi ý trước khi bắt đầu.',
+    'Tôi sẽ khám lại đúng hẹn và quay lại ngay khi có dấu hiệu bất thường.',
+  ].join('\n'),
+};
+
 export const PRINT_DOCUMENT_TYPE_REGISTRY: Record<
   PrintDocumentType,
   { label: string; group: PrintDocumentGroup; allowedPapers: PrintPaperSize[]; defaultPaper: PrintPaperSize; defaultTitle: string; notice?: PrintNoticeDefaults }
@@ -149,6 +162,8 @@ export const PRINT_DOCUMENT_TYPE_REGISTRY: Record<
   ABORTION_CONSENT: { label: 'Giấy cam kết tự nguyện', group: 'Khám bệnh', allowedPapers: PAPERS_A, defaultPaper: 'A4', defaultTitle: 'Giấy cam kết tự nguyện phá thai', notice: ABORTION_CONSENT_NOTICE },
   ABORTION_GUARDIAN_CONSENT: { label: 'Đơn cam kết của người giám hộ', group: 'Khám bệnh', allowedPapers: PAPERS_A, defaultPaper: 'A4', defaultTitle: 'Đơn cam kết của cha, mẹ hoặc người giám hộ', notice: ABORTION_GUARDIAN_CONSENT_NOTICE },
   ABORTION_HOME_GUIDE: { label: 'Hướng dẫn tự theo dõi tại nhà', group: 'Khám bệnh', allowedPapers: ['A4', 'A5'], defaultPaper: 'A4', defaultTitle: 'Hướng dẫn tự theo dõi tại nhà', notice: ABORTION_HOME_GUIDE_NOTICE },
+  PROCEDURE_CONSENT: { label: 'Giấy cam kết làm thủ thuật', group: 'Khám bệnh', allowedPapers: PAPERS_A, defaultPaper: 'A4', defaultTitle: 'Giấy cam kết đồng ý làm thủ thuật', notice: PROCEDURE_CONSENT_NOTICE },
+  PROCEDURE_RECORD: { label: 'Phiếu thủ thuật', group: 'Khám bệnh', allowedPapers: PAPERS_A, defaultPaper: 'A4', defaultTitle: 'Phiếu thủ thuật' },
   MEDICINE_LABEL: { label: 'Nhãn thuốc', group: 'Kho', allowedPapers: PAPERS_MEDICINE_LABEL, defaultPaper: 'LABEL_70X40', defaultTitle: '' },
   REPORT: { label: 'Báo cáo', group: 'Báo cáo', allowedPapers: ['A4'], defaultPaper: 'A4', defaultTitle: 'Báo cáo' },
 };

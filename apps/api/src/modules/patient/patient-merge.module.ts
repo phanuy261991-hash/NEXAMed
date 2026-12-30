@@ -3,6 +3,7 @@ import { PatientModule } from './patient.module';
 import { AbortionRecordModule } from '../abortion-record/abortion-record.module';
 import { CareEpisodeModule } from '../care-episode/care-episode.module';
 import { EncounterModule } from '../encounter/encounter.module';
+import { GynCareDataModule } from '../gyn-care/gyn-care-data.module';
 import { PatientDocumentModule } from '../patient-document/patient-document.module';
 import { BillingModule } from '../billing/billing.module';
 import { VaccineModule } from '../vaccine/vaccine.module';
@@ -21,7 +22,7 @@ import { PatientMergeService } from './patient-merge.service';
  * `PatientWalletModule`: `PatientWalletRepository` để chuyển/khoá ví tạm ứng.
  */
 @Module({
-  imports: [PatientModule, EncounterModule, CareEpisodeModule, AbortionRecordModule, PatientDocumentModule, BillingModule, VaccineModule, PatientWalletModule],
+  imports: [PatientModule, EncounterModule, CareEpisodeModule, AbortionRecordModule, GynCareDataModule, PatientDocumentModule, BillingModule, VaccineModule, PatientWalletModule],
   controllers: [PatientMergeController],
   providers: [PatientMergeService],
 })

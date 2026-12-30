@@ -16,7 +16,7 @@ import { ParaclinicalResultViewDialog } from '../paraclinical-result/Paraclinica
 
 /** Mọi dịch vụ cận lâm sàng của lượt khám chưa huỷ: làm tại phòng khám (có kết quả trong hệ thống) và chỉ định ra ngoài (chỉ in phiếu, không có kết quả). */
 function selectParaclinicalRows(items: ClinicalOrderItemView[]): ClinicalOrderItemView[] {
-  return items.filter((i) => i.status !== 'CANCELLED' && ((i.performance === 'IN_HOUSE' && i.serviceKind !== null) || i.performance === 'EXTERNAL'));
+  return items.filter((i) => i.status !== 'CANCELLED' && i.serviceKind !== 'PROCEDURE' && ((i.performance === 'IN_HOUSE' && i.serviceKind !== null) || i.performance === 'EXTERNAL'));
 }
 
 /**

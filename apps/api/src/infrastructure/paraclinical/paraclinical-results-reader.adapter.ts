@@ -105,7 +105,7 @@ export class ParaclinicalResultsReaderAdapter implements ParaclinicalResultsRead
     const byEncounter: Record<string, MedicalRecordParaclinicalResult[]> = {};
     for (const r of ordered) {
       const serviceKind = r.orderItem.technicalService?.serviceKind;
-      if (!serviceKind || !r.signedAt) continue;
+      if (!serviceKind || serviceKind === 'PROCEDURE' || !r.signedAt) continue;
       const hidden = !options.revealRestricted && isRestrictedResult(r.values, r.orderItem.technicalService);
       const entry: MedicalRecordParaclinicalResult = {
         itemId: r.orderItem.id,

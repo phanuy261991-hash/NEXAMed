@@ -237,6 +237,12 @@ model Tenant {
   narcoticCommitments NarcoticCommitment[]
   controlledDrugReturns ControlledDrugReturn[]
   controlledDrugReturnLines ControlledDrugReturnLine[]
+  cervicalScreenings CervicalScreening[]
+  contraceptiveUses ContraceptiveUse[]
+  procedureRecords ProcedureRecord[]
+  gynecologicalContacts GynecologicalContact[]
+  contraceptiveTypes ContraceptiveType[]
+  procedureObservations ProcedureObservation[]
 
   @@map("tenant")
 }
@@ -1501,6 +1507,10 @@ model Patient {
 
   // Đích của composite FK (tenant_id, id) từ appointment/encounter (S2-05, S3) sau này.
   immunizationProfiles PatientImmunizationProfile[]
+  cervicalScreenings CervicalScreening[]
+  contraceptiveUses ContraceptiveUse[]
+  procedureRecords ProcedureRecord[]
+  gynecologicalContacts GynecologicalContact[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, patientCode])
@@ -1778,6 +1788,9 @@ model Encounter {
   // khám, Ví tạm ứng...) PHẢI lọc tường minh `invoiceType: 'SERVICE'` ở Repository, không dựa ngầm
   // vào "chỉ có 1 dòng" nữa.
   invoices                Invoice[]
+  cervicalScreenings CervicalScreening[]
+  contraceptiveUses ContraceptiveUse[]
+  procedureRecords ProcedureRecord[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, encounterNo])
@@ -2214,6 +2227,7 @@ model Drug {
   stockRequestLines         StockRequestLine[]
   purchaseOrderLines        PurchaseOrderLine[]
   priceListItems            PriceListItem[]
+  contraceptiveUses ContraceptiveUse[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -5647,6 +5661,8 @@ enum PrintDocumentType {
   ABORTION_CONSENT
   ABORTION_GUARDIAN_CONSENT
   ABORTION_HOME_GUIDE
+  PROCEDURE_CONSENT
+  PROCEDURE_RECORD
   /// Bản in dùng chung của mọi báo cáo (docs/DECISIONS.md #287) — khổ A4.
   REPORT
   /// Phiếu yêu cầu cấp hàng (docs/DECISIONS.md #298).
@@ -5705,6 +5721,7 @@ enum TechnicalServiceKind {
   LAB
   IMAGING
   FUNCTIONAL
+  PROCEDURE
 
   @@map("technical_service_kind")
 }
@@ -5758,6 +5775,12 @@ model TechnicalService {
   resultType         TechnicalServiceResultType @default(INDICATORS) @map("result_type")
   isActive           Boolean                    @default(true) @map("is_active")
   sortOrder          Int                        @default(0) @map("sort_order")
+  /// Mẫu phiếu thủ thuật (#368), có khi và chỉ khi PROCEDURE: IUD | IMPLANT | COLPOSCOPY | CERVICAL_TREATMENT | OTHER.
+  procedureForm      String?                    @map("procedure_form")
+  /// Phân loại tầm soát cổ tử cung (#368), chỉ LAB: HPV | CYTOLOGY | VIA | HISTOLOGY.
+  screeningKind      String?                    @map("screening_kind")
+  riskText           String?                    @map("risk_text")
+  adviceText         String?                    @map("advice_text")
 
   // 8 cột bắt buộc
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -6385,6 +6408,10 @@ model ClinicalOrderItem {
   invoiceLines         InvoiceLine[]
   results              ParaclinicalResult[]
   partnerDispatchItems LabPartnerDispatchItem[]
+  cervicalScreenings CervicalScreening[]
+  contraceptiveUses ContraceptiveUse[]
+  procedureRecords ProcedureRecord[]
+  procedureObservations ProcedureObservation[]
 
   @@unique([tenantId, id])
   @@map("clinical_order_item")
@@ -6465,6 +6492,8 @@ model ParaclinicalResult {
   /// Số đo siêu âm sản phụ khoa (#363), kiểm bằng `ultrasoundMeasurementsSchema`; `measurementKind` lặp lại `measurements.kind` để lọc.
   measurementKind     String?   @map("measurement_kind")
   measurements        Json?
+  /// Phân loại tầm soát cổ tử cung (#368), kiểm bằng `screeningResultSchema`.
+  screening           Json?
   /// Người duyệt đã kiểm ảnh và tệp, không ghi giới tính thai.
   noFetalSexConfirmedAt DateTime? @map("no_fetal_sex_confirmed_at") @db.Timestamptz(6)
   noFetalSexConfirmedBy String?   @map("no_fetal_sex_confirmed_by") @db.Uuid
@@ -6669,6 +6698,10 @@ model Branch {
   prescriptionSubmissions    PrescriptionSubmission[]
   vaccinationInteropCredentials VaccinationInteropCredential[]
   vaccinationSubmissions VaccinationSubmission[]
+  cervicalScreenings CervicalScreening[]
+  contraceptiveUses ContraceptiveUse[]
+  procedureRecords ProcedureRecord[]
+  gynecologicalContacts GynecologicalContact[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -7600,4 +7633,213 @@ model ControlledDrugReturnLine {
 
   @@unique([tenantId, id])
   @@map("controlled_drug_return_line")
+}
+
+// Một lần tầm soát, soi hoặc điều trị cổ tử cung (#368). Lần từ phòng khám do kết quả đã duyệt hoặc phiếu đã ký sinh ra, chỉ sửa được việc tiếp theo.
+model CervicalScreening {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  branchId String @map("branch_id") @db.Uuid
+  patientId String @map("patient_id") @db.Uuid
+  encounterId String? @map("encounter_id") @db.Uuid
+  orderItemId String? @map("order_item_id") @db.Uuid
+  // RESULT | PROCEDURE | EXTERNAL
+  source String
+  method String
+  outcome String
+  hpvTypes String[] @default([]) @map("hpv_types")
+  awaitingHistology Boolean @default(false) @map("awaiting_histology")
+  performedOn DateTime @map("performed_on") @db.Date
+  externalPlace String? @map("external_place")
+  note String?
+  documentIds String[] @default([]) @map("document_ids") @db.Uuid
+  nextAction String? @map("next_action")
+  nextDueOn DateTime? @map("next_due_on") @db.Date
+  nextReason String? @map("next_reason")
+  confirmedAt DateTime? @map("confirmed_at") @db.Timestamptz(6)
+  confirmedBy String? @map("confirmed_by") @db.Uuid
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  branch Branch @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  patient Patient @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  encounter Encounter? @relation(fields: [tenantId, encounterId], references: [tenantId, id])
+  orderItem ClinicalOrderItem? @relation(fields: [tenantId, orderItemId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("cervical_screening")
+}
+
+// Loại tránh thai phòng khám thêm (#368); loại mặc định ở `DEFAULT_CONTRACEPTIVE_TYPES`.
+model ContraceptiveType {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  name String
+  methodGroup String @map("method_group")
+  months Int
+  lateDays Int? @map("late_days")
+  isActive Boolean @default(true) @map("is_active")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, id])
+  @@map("contraceptive_type")
+}
+
+// Biện pháp tránh thai đã, đang dùng (#368). `endedById`: dòng chỉ định hoặc mũi tiêm đã khép biện pháp này, để mở lại khi xoá ghi nhầm.
+model ContraceptiveUse {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  branchId String @map("branch_id") @db.Uuid
+  patientId String @map("patient_id") @db.Uuid
+  encounterId String? @map("encounter_id") @db.Uuid
+  orderItemId String? @map("order_item_id") @db.Uuid
+  typeCode String @map("type_code")
+  typeName String @map("type_name")
+  methodGroup String? @map("method_group")
+  lateDays Int? @map("late_days")
+  startedOn DateTime @map("started_on") @db.Date
+  expiresOn DateTime? @map("expires_on") @db.Date
+  reviewOn DateTime? @map("review_on") @db.Date
+  endedOn DateTime? @map("ended_on") @db.Date
+  endReason String? @map("end_reason")
+  endedById String? @map("ended_by_id") @db.Uuid
+  drugId String? @map("drug_id") @db.Uuid
+  drugName String? @map("drug_name")
+  lotNumber String? @map("lot_number")
+  lotExpiresOn DateTime? @map("lot_expires_on") @db.Date
+  site String?
+  external Boolean @default(false)
+  externalPlace String? @map("external_place")
+  performerId String? @map("performer_id") @db.Uuid
+  injection Json?
+  note String?
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  branch Branch @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  patient Patient @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  encounter Encounter? @relation(fields: [tenantId, encounterId], references: [tenantId, id])
+  orderItem ClinicalOrderItem? @relation(fields: [tenantId, orderItemId], references: [tenantId, id])
+  drug Drug? @relation(fields: [tenantId, drugId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("contraceptive_use")
+}
+
+// Phiếu thủ thuật (#368): nội dung ở `content` kiểm bằng `procedureInputSchema`, ký rồi thì bất biến (trigger).
+model ProcedureRecord {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  branchId String @map("branch_id") @db.Uuid
+  patientId String @map("patient_id") @db.Uuid
+  encounterId String @map("encounter_id") @db.Uuid
+  orderItemId String @map("order_item_id") @db.Uuid
+  form String
+  content Json
+  performedOn DateTime? @map("performed_on") @db.Date
+  signedAt DateTime? @map("signed_at") @db.Timestamptz(6)
+  signedBy String? @map("signed_by") @db.Uuid
+  supersedesId String? @map("supersedes_id") @db.Uuid
+  amendmentReason String? @map("amendment_reason")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  branch Branch @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  patient Patient @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  encounter Encounter @relation(fields: [tenantId, encounterId], references: [tenantId, id])
+  orderItem ClinicalOrderItem @relation(fields: [tenantId, orderItemId], references: [tenantId, id])
+  supersedes ProcedureRecord? @relation("ProcedureRecordAmendment", fields: [tenantId, supersedesId], references: [tenantId, id])
+  supersededBy ProcedureRecord[] @relation("ProcedureRecordAmendment")
+
+  @@unique([tenantId, id])
+  @@map("procedure_record")
+}
+
+// Một lần theo dõi sau thủ thuật (#368), điều dưỡng ghi được cả sau khi phiếu đã ký.
+model ProcedureObservation {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  orderItemId String @map("order_item_id") @db.Uuid
+  observedAt DateTime @map("observed_at") @db.Timestamptz(6)
+  pulse Int?
+  bpSystolic Int? @map("bp_systolic")
+  bpDiastolic Int? @map("bp_diastolic")
+  bleeding String
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  orderItem ClinicalOrderItem @relation(fields: [tenantId, orderItemId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("procedure_observation")
+}
+
+// Cuộc gọi nhắc khám phụ khoa (#368).
+model GynecologicalContact {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  branchId String @map("branch_id") @db.Uuid
+  patientId String @map("patient_id") @db.Uuid
+  contactedAt DateTime @default(now()) @map("contacted_at") @db.Timestamptz(6)
+  result String
+  callBackOn DateTime? @map("call_back_on") @db.Date
+  note String?
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  branch Branch @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  patient Patient @relation(fields: [tenantId, patientId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("gynecological_contact")
 }

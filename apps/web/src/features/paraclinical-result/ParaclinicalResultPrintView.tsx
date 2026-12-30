@@ -4,10 +4,12 @@ import { resolveApiUrl } from '../../shared/api/client';
 import { formatDobDisplay } from '../../shared/format/date';
 import { formatPrintDate } from '../../shared/format/print-date';
 import { PrintDocument } from '../../shared/print/PrintDocument';
+import { PrintStack } from '../../shared/print/PrintPortal';
 import { formatDay } from '../care-episode/pregnancy-view';
 import { MeasurementsPaper, PaperImages, UltrasoundAttachmentsPaper, UltrasoundResultBody, ultrasoundTitle } from '../ultrasound/UltrasoundPaper';
 import { scanDay, type PrintAttachments } from '../ultrasound/UltrasoundPrintDialog';
 import { formatDateTimeVn, genderShort } from './paraclinical-result-labels';
+import { screeningResultText } from '../gyn-care/screening-model';
 import { splitAttachments } from './result-attachments';
 
 function documentTitle(sections: ParaclinicalResultSection[]): string {
@@ -62,10 +64,10 @@ function UltrasoundPrintView({ form, display, attachments }: { form: Paraclinica
   const picked = images.filter((i) => attachments?.imageIds.includes(i.id));
   if (!attachments || picked.length + attachments.scans.length === 0) return paper;
   return (
-    <div className="print-stack hidden print:block">
+    <PrintStack className="hidden print:block">
       {paper}
       <UltrasoundAttachmentsPaper subtitle={[form.patientName, form.patientCode, formatDay(on)].join(' · ')} images={picked} scans={attachments.scans} />
-    </div>
+    </PrintStack>
   );
 }
 
@@ -223,6 +225,14 @@ function SectionRows({ section, on, categoryHeader }: { section: ParaclinicalRes
         <tr>
           <td colSpan={4} className="px-2 pb-1">
             <MeasurementsPaper m={section.measurements} on={on} />
+          </td>
+        </tr>
+      )}
+      {section.screening && (
+        <tr className="break-inside-avoid border-b border-slate-200">
+          <td colSpan={4} className="px-2 py-1.5">
+            <span className="font-bold">Phân loại: </span>
+            {screeningResultText(section.screening)}
           </td>
         </tr>
       )}

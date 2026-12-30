@@ -262,6 +262,23 @@ describe('HTTP e2e — nhập chỉ số từ PDF đối tác (/api/v1/lab-partn
     expect(await summaryOf(itemIds[0]!)).toEqual({ total: 3, filled: 3 });
   });
 
+  it('dịch vụ tầm soát cổ tử cung: duyệt phiếu đối tác bắt buộc phân loại, kết quả tự lên dòng thời gian của người bệnh', async () => {
+    const svcHpv = await createService({ name: 'HPV gửi mẫu', resultType: 'NARRATIVE', screeningKind: 'HPV' });
+    const { encounterId, itemIds } = await receivedItems([svcHpv]);
+    const item = itemIds[0]!;
+    const approve = (screening?: object) => http().post(`${QUEUE}/items/${item}/approve`).set(authed(doctorToken)).send({ values: [], screening });
+    expect((await sheet(doctorToken, item)).body.data).toMatchObject({ screeningKind: 'HPV', screening: null });
+    expect((await approve()).status).toBe(422);
+    expect((await approve({ method: 'CYTOLOGY', outcome: 'NILM', hpvTypes: [] })).status).toBe(422);
+    expect(await privileged.cervicalScreening.count({ where: { orderItemId: item } })).toBe(0);
+    const positive = { method: 'HPV', outcome: 'POSITIVE', hpvTypes: ['16'] };
+    const done = await approve(positive);
+    expect(done.status, JSON.stringify(done.body)).toBe(200);
+    expect((await sheet(doctorToken, item)).body.data).toMatchObject({ editable: false, screening: positive });
+    const { patientId } = await privileged.encounter.findFirstOrThrow({ where: { id: encounterId } });
+    expect(await privileged.cervicalScreening.findMany({ where: { orderItemId: item, deletedAt: null } })).toEqual([expect.objectContaining({ patientId, method: 'HPV', outcome: 'POSITIVE', hpvTypes: ['16'], confirmedAt: null })]);
+  });
+
   it('bác sĩ sửa số ngay lúc duyệt (ký cả PDF lẫn số); đã duyệt thì chỉ đọc; số hiện ở tab kết quả của bệnh nhân với cờ bất thường', async () => {
     const { encounterId, itemIds } = await receivedItems([svcLipid]);
     const item = itemIds[0]!;

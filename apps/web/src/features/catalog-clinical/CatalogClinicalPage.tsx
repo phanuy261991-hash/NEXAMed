@@ -11,6 +11,7 @@ import { useFilterByPermission } from '../auth/usePermission';
 import { PermissionDeniedPage } from '../../shared/ui/PermissionDeniedPage';
 import { DrugInteractionPane } from '../drug-interaction/DrugInteractionPane';
 import { PregnancyDrugPane } from '../pregnancy-drug/PregnancyDrugPane';
+import { ContraceptiveTypePane } from '../gyn-care/ContraceptiveTypePane';
 import { IngredientDosePane } from '../ingredient-dose/IngredientDosePane';
 import { ModulePackGate } from '../module-pack/ModulePackGate';
 import { useModulePackEnabled } from '../module-pack/module-pack.queries';
@@ -46,17 +47,21 @@ const PILLS: ConfigScreenPill[] = [
   { key: 'vaccine-pack', label: 'Gói tiêm', permission: ['vaccine_catalog', 'read'] },
   // Gói Sản phụ khoa (#362): chỉ hiện khi có chi nhánh bật loại Sản phụ khoa (lọc ở `CatalogClinicalPage`).
   { key: 'antenatal-schedule', label: 'Mốc khám thai', permission: ['antenatal_exam', 'read'] },
+  // Gói Sản phụ khoa S7 (#368): cùng điều kiện với "Mốc khám thai".
+  { key: 'contraceptive-type', label: 'Loại tránh thai', permission: ['reference_catalog', 'read'] },
   { key: 'exam-type', label: 'Dịch vụ khám', permission: ['reference_catalog', 'read'] },
   { key: 'advice-template', label: 'Mẫu lời dặn', permission: ['advice_template', 'read'] },
 ];
 
+/** Pill của gói Sản phụ khoa: chỉ hiện khi có chi nhánh bật loại này. */
+const OBSTETRIC_PILLS = new Set(['antenatal-schedule', 'contraceptive-type']);
 /** Pill thuộc gói "Tiêm chủng" — chỉ hiện khi công ty bật gói. */
 const VACCINATION_PILLS = new Set(['vaccine', 'vaccine-pack']);
 
 export function CatalogClinicalPage() {
   const vaccinePackEnabled = useModulePackEnabled('vaccination').enabled;
   const hasObstetric = useAuthStore((s) => branchesHaveSpecialty(s.user?.branches ?? [], 'obstetric'));
-  const pills = useFilterByPermission(PILLS).filter((p) => (!VACCINATION_PILLS.has(p.key) || vaccinePackEnabled) && (p.key !== 'antenatal-schedule' || hasObstetric));
+  const pills = useFilterByPermission(PILLS).filter((p) => (!VACCINATION_PILLS.has(p.key) || vaccinePackEnabled) && (!OBSTETRIC_PILLS.has(p.key) || hasObstetric));
   const location = useLocation();
   // `?pill=` cho liên kết mở ở thẻ mới (không mang theo được `state`).
   const [selectedPillKey, setActivePillKey] = useState<string | null>((location.state as { pillKey?: string } | null)?.pillKey ?? new URLSearchParams(location.search).get('pill'));
@@ -91,6 +96,7 @@ export function CatalogClinicalPage() {
         </ModulePackGate>
       )}
       {activePillKey === 'antenatal-schedule' && <AntenatalSchedulePane />}
+      {activePillKey === 'contraceptive-type' && <ContraceptiveTypePane />}
       {activePillKey === 'exam-type' &&<ReferenceCatalogPane category="EXAM_TYPE" categoryLabel="Dịch vụ khám" />}
       {activePillKey === 'advice-template' && <AdviceTemplatePane />}
     </ConfigScreenShell>

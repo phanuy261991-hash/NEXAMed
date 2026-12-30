@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { screeningKindSchema } from './cervical-screening';
+import { procedureFormSchema } from './procedure-record';
 import { examTypePriceInputSchema } from './reference-catalog';
 import { ULTRASOUND_KINDS } from './ultrasound-model';
 
@@ -8,13 +10,14 @@ import { ULTRASOUND_KINDS } from './ultrasound-model';
  * Đơn giá dịch vụ dùng NGUYÊN schema đơn giá của Dịch vụ khám (`examTypePriceInputSchema`, #079) vì cùng bản
  * chất: Loại giá × Đơn vị × khoảng ngày hiệu lực, chặn chồng lấn ở DB.
  */
-export const technicalServiceKindSchema = z.enum(['LAB', 'IMAGING', 'FUNCTIONAL']);
+export const technicalServiceKindSchema = z.enum(['LAB', 'IMAGING', 'FUNCTIONAL', 'PROCEDURE']);
 export type TechnicalServiceKind = z.infer<typeof technicalServiceKindSchema>;
 
 export const TECHNICAL_SERVICE_KIND_LABELS: Record<TechnicalServiceKind, string> = {
   LAB: 'Xét nghiệm',
   IMAGING: 'Chẩn đoán hình ảnh',
   FUNCTIONAL: 'Thăm dò chức năng',
+  PROCEDURE: 'Thủ thuật',
 };
 
 /** Kiểu nhập kết quả: theo chỉ số (xét nghiệm), mô tả + kết luận (CĐHA) hoặc cả hai (thăm dò chức năng). */
@@ -26,6 +29,8 @@ export const DEFAULT_RESULT_TYPE_BY_KIND: Record<TechnicalServiceKind, Technical
   LAB: 'INDICATORS',
   IMAGING: 'NARRATIVE',
   FUNCTIONAL: 'BOTH',
+  // Thủ thuật ghi ở phiếu thủ thuật, không qua màn nhập kết quả (#368).
+  PROCEDURE: 'NARRATIVE',
 };
 
 export const labIndicatorValueTypeSchema = z.enum(['NUMBER', 'TEXT', 'CHOICE']);
@@ -62,6 +67,13 @@ const technicalServiceFieldsSchema = z.object({
   resultType: technicalServiceResultTypeSchema.optional(),
   isActive: z.boolean().default(true),
   sortOrder: z.number().int().min(0).default(0),
+  /** Mẫu phiếu; bắt buộc và chỉ có ở loại Thủ thuật (#368). */
+  procedureForm: procedureFormSchema.optional(),
+  /** Phân loại tầm soát cổ tử cung, chỉ loại Xét nghiệm: màn nhập kết quả có thêm ô phân loại (#368). */
+  screeningKind: screeningKindSchema.optional(),
+  /** Nguy cơ in trên giấy cam kết, dặn dò in trên phiếu; chỉ loại Thủ thuật. */
+  riskText: z.string().trim().max(1000).optional(),
+  adviceText: z.string().trim().max(1000).optional(),
 });
 
 /** Giá trả MỘT đối tác cho dịch vụ (#291) — một giá hiện hành mỗi cặp (dịch vụ, đối tác). Không có đối tác mặc định thì dòng đầu được đặt mặc định. */
@@ -103,6 +115,10 @@ export const updateTechnicalServiceRequestSchema = z.object({
   resultType: technicalServiceResultTypeSchema.optional(),
   isActive: z.boolean().optional(),
   sortOrder: z.number().int().min(0).optional(),
+  procedureForm: procedureFormSchema.optional(),
+  screeningKind: screeningKindSchema.nullable().optional(),
+  riskText: technicalServiceFieldsSchema.shape.riskText.nullable().optional(),
+  adviceText: technicalServiceFieldsSchema.shape.adviceText.nullable().optional(),
   prices: z.array(examTypePriceInputSchema).optional(),
   indicators: z.array(technicalServiceIndicatorInputSchema).optional(),
 });
@@ -149,6 +165,10 @@ export const technicalServiceItemSchema = z.object({
   resultType: technicalServiceResultTypeSchema,
   isActive: z.boolean(),
   sortOrder: z.number().int(),
+  procedureForm: procedureFormSchema.nullable(),
+  screeningKind: screeningKindSchema.nullable(),
+  riskText: z.string().nullable(),
+  adviceText: z.string().nullable(),
   version: z.number().int(),
   currentPrices: z.array(technicalServiceCurrentPriceSchema),
   indicatorCount: z.number().int().nonnegative(),
@@ -198,6 +218,7 @@ export const listTechnicalServicesResponseSchema = z.object({
     LAB: z.number().int().nonnegative(),
     IMAGING: z.number().int().nonnegative(),
     FUNCTIONAL: z.number().int().nonnegative(),
+    PROCEDURE: z.number().int().nonnegative(),
     total: z.number().int().nonnegative(),
   }),
 });

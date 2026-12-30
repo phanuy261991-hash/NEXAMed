@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Flask, Info, MagnifyingGlass, Trash, Warning, X } from '@phosphor-icons/react';
 import type {
   CreateTechnicalServiceRequest,
+  ProcedureForm,
+  ScreeningKind,
   TechnicalServiceDetail,
   TechnicalServiceKind,
   TechnicalServiceResultType,
@@ -25,6 +27,11 @@ import { useLabPartnerEnabledQuery } from '../clinic/clinic.queries';
 import { useDepartmentOptionsQuery } from '../department/department.queries';
 import { useSuppliersQuery } from '../drug/supplier.queries';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
+import { useAuthStore } from '../auth/auth.store';
+import { branchesHaveSpecialty } from '../branch/specialty-capabilities';
+import { PROCEDURE_DEFAULT_TEXTS, PROCEDURE_FORMS, PROCEDURE_FORM_LABELS } from '../gyn-care/procedure-model';
+import { SCREENING_METHOD_LABELS } from '../gyn-care/screening-model';
+import { Textarea } from '../../shared/ui/Textarea';
 import { ServiceNormSection, useServiceNormEditor } from '../service-consumption/ServiceNormSection';
 import { DEFAULT_RESULT_TYPE_BY_KIND, TECHNICAL_SERVICE_KIND_LABELS } from './paraclinical-labels';
 import { convertTurnaroundText, parseTurnaround, splitTurnaround, type TurnaroundUnit } from './turnaround-model';
@@ -64,6 +71,7 @@ const KIND_CARDS: { kind: TechnicalServiceKind; hint: string }[] = [
   { kind: 'LAB', hint: 'Có mẫu bệnh phẩm, kết quả theo chỉ số' },
   { kind: 'IMAGING', hint: 'Kết quả mô tả + kết luận' },
   { kind: 'FUNCTIONAL', hint: 'Mô tả, có thể kèm chỉ số' },
+  { kind: 'PROCEDURE', hint: 'Ghi ở phiếu thủ thuật' },
 ];
 
 /** Đơn vị nhập "Thời gian trả kết quả" (#291) — lưu vẫn bằng phút. */
@@ -77,6 +85,10 @@ const RESULT_TYPE_OPTIONS: ComboboxOption[] = [
   { value: 'NARRATIVE', label: 'Mô tả + kết luận' },
   { value: 'BOTH', label: 'Cả chỉ số và mô tả' },
 ];
+
+const PROCEDURE_FORM_OPTIONS: ComboboxOption[] = PROCEDURE_FORMS.map((value) => ({ value, label: PROCEDURE_FORM_LABELS[value] }));
+const SCREENING_KIND_OPTIONS: ComboboxOption[] = [{ value: '', label: 'Không dùng' }, ...(['HPV', 'CYTOLOGY', 'VIA', 'HISTOLOGY'] as const satisfies readonly ScreeningKind[]).map((value) => ({ value, label: SCREENING_METHOD_LABELS[value] }))];
+const SERVICE_TEXT_MAX = 1000;
 
 interface IndicatorRow {
   indicatorId: string;
@@ -197,6 +209,14 @@ function ServiceForm({
     (detail?.indicators ?? []).map((i) => ({ indicatorId: i.indicatorId, code: i.code, name: i.name, unit: i.unit, interpretationText: i.interpretationText ?? undefined })),
   );
   const [indicatorSearch, setIndicatorSearch] = useState('');
+  // Gói Sản phụ khoa S7 (#368): thủ thuật có mẫu phiếu và câu chữ in; xét nghiệm có thể gắn phân loại tầm soát cổ tử cung.
+  const hasObstetric = useAuthStore((s) => branchesHaveSpecialty(s.user?.branches ?? [], 'obstetric'));
+  const [procedureForm, setProcedureForm] = useState<ProcedureForm | ''>(detail?.procedureForm ?? '');
+  const [riskText, setRiskText] = useState(detail?.riskText ?? '');
+  const [adviceText, setAdviceText] = useState(detail?.adviceText ?? '');
+  const [screeningKind, setScreeningKind] = useState<ScreeningKind | ''>(detail?.screeningKind ?? '');
+  const isProcedure = kind === 'PROCEDURE';
+  const kindCards = KIND_CARDS.filter((c) => c.kind !== 'PROCEDURE' || hasObstetric || isProcedure);
   const [rowError, setRowError] = useState<string | null>(null);
   // Định mức vật tư tiêu hao (#297 GĐ4): lưu riêng, CHỈ khi sửa/xem dịch vụ đã có.
   const normEditor = useServiceNormEditor(detail ? { kind: 'TECHNICAL_SERVICE', ref: detail.id } : null);
@@ -257,7 +277,7 @@ function ServiceForm({
   const searchResults = indicatorSearch.trim() === '' ? [] : (indicatorSearchQuery.data?.items ?? []).filter((i) => !addedIds.has(i.id)).slice(0, 8);
 
   // Chờ danh mục Loại giá tải xong mới cho lưu dịch vụ thực hiện tại phòng khám — thiếu thì không biết gán giá vào mức nào.
-  const invalid = name.trim() === '' || (inHouse && priceTypeQuery.isLoading);
+  const invalid = name.trim() === '' || (isProcedure && procedureForm === '') || (inHouse && priceTypeQuery.isLoading);
 
   function pickKind(next: TechnicalServiceKind) {
     setKind(next);
@@ -265,7 +285,16 @@ function ServiceForm({
     if (next !== 'LAB') {
       setSpecimenTypeCode('');
       setSentToPartner(false);
+      setScreeningKind('');
     }
+  }
+
+  /** Điền sẵn câu chữ của mẫu phiếu; câu người dùng đã sửa thì giữ. */
+  function pickProcedureForm(next: ProcedureForm) {
+    const before = procedureForm === '' ? null : PROCEDURE_DEFAULT_TEXTS[procedureForm];
+    if (riskText.trim() === '' || riskText === before?.risk) setRiskText(PROCEDURE_DEFAULT_TEXTS[next].risk);
+    if (adviceText.trim() === '' || adviceText === before?.advice) setAdviceText(PROCEDURE_DEFAULT_TEXTS[next].advice);
+    setProcedureForm(next);
   }
 
   function changeInHouse(next: boolean) {
@@ -321,6 +350,8 @@ function ServiceForm({
           ...(nationalCode.trim() ? { nationalCode: nationalCode.trim() } : {}),
           ...(categoryCode ? { categoryCode } : {}),
           ...(kind === 'LAB' && specimenTypeCode ? { specimenTypeCode } : {}),
+          ...(kind === 'LAB' && screeningKind ? { screeningKind } : {}),
+          ...(isProcedure && procedureForm ? { procedureForm, riskText: riskText.trim(), adviceText: adviceText.trim() } : {}),
           ...(departmentId ? { departmentId } : {}),
           ...(turnaroundMinutes !== undefined ? { turnaroundMinutes } : {}),
           ...(inHouse ? { prices: pricesPayload() } : {}),
@@ -343,6 +374,8 @@ function ServiceForm({
           resultType,
           isActive,
           sortOrder,
+          ...(kind === 'LAB' ? { screeningKind: screeningKind || null } : {}),
+          ...(isProcedure && procedureForm ? { procedureForm, riskText: riskText.trim() || null, adviceText: adviceText.trim() || null } : {}),
           ...(inHouse ? { prices: pricesPayload() } : {}),
           ...(partnerEnabled ? { sentToPartner, partnerPrices: buildPartnerPayload(partnerRows) } : {}),
           ...(showIndicators ? { indicators: indicatorsPayload() } : {}),
@@ -470,8 +503,8 @@ function ServiceForm({
               <span className={`${labelClassName} mb-1.5 block`}>
                 Loại dịch vụ <span className="text-rose-500">*</span>
               </span>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                {KIND_CARDS.map((card) => {
+              <div className={`grid grid-cols-1 gap-2.5 ${kindCards.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
+                {kindCards.map((card) => {
                   const selected = kind === card.kind;
                   const locked = !isCreate && !selected;
                   return (
@@ -528,7 +561,7 @@ function ServiceForm({
           </div>
         </BoxedSection>
 
-        <BoxedSection badge="Nơi thực hiện & kết quả">
+        <BoxedSection badge={isProcedure ? 'Nơi thực hiện & phiếu thủ thuật' : 'Nơi thực hiện & kết quả'}>
           <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5">
             <input type="checkbox" checked={inHouse} onChange={(e) => changeInHouse(e.target.checked)} className="mt-0.5 h-4 w-4 accent-emerald-600" />
             <span>
@@ -602,11 +635,19 @@ function ServiceForm({
                 Khoa/Phòng thực hiện
               </label>
               <Combobox id="ts-dept" value={departmentId} onChange={setDepartmentId} options={departmentOptions} placeholder="Chọn khoa/phòng…" disabled={readOnly || !inHouse} />
-              {inHouse && departmentId === '' && !readOnly && (
+              {inHouse && !isProcedure && departmentId === '' && !readOnly && (
                 <span className="text-xs font-semibold text-amber-700">Chưa chọn phòng — tài khoản giới hạn theo phòng sẽ không thấy dịch vụ này ở hàng đợi.</span>
               )}
             </div>
-            <div className="flex flex-col gap-1.5">
+            {isProcedure && (
+              <div className="col-span-1 flex flex-col gap-1.5 sm:col-span-2">
+                <label htmlFor="ts-procedure-form" className={labelClassName}>
+                  Mẫu phiếu thủ thuật <span className="text-rose-500">*</span>
+                </label>
+                <Combobox id="ts-procedure-form" value={procedureForm} onChange={(v) => pickProcedureForm(v as ProcedureForm)} options={PROCEDURE_FORM_OPTIONS} placeholder="Chọn mẫu phiếu…" disabled={readOnly} />
+              </div>
+            )}
+            {!isProcedure && <><div className="flex flex-col gap-1.5">
               <label htmlFor="ts-specimen" className={labelClassName}>
                 Mẫu bệnh phẩm
               </label>
@@ -646,8 +687,23 @@ function ServiceForm({
                 Kiểu nhập kết quả
               </label>
               <Combobox id="ts-rtype" value={resultType} onChange={(v) => setResultType(v as TechnicalServiceResultType)} options={RESULT_TYPE_OPTIONS} disabled={readOnly} />
-            </div>
+            </div></>}
+            {kind === 'LAB' && (hasObstetric || screeningKind !== '') && (
+              <div className="col-span-2 flex flex-col gap-1.5">
+                <label htmlFor="ts-screening" className={labelClassName}>
+                  Phân loại tầm soát cổ tử cung
+                </label>
+                <Combobox id="ts-screening" value={screeningKind} onChange={(v) => setScreeningKind(v as ScreeningKind | '')} options={SCREENING_KIND_OPTIONS} disabled={readOnly} />
+                <span className="text-[13px] text-slate-600">Chọn thì màn nhập kết quả có thêm ô phân loại.</span>
+              </div>
+            )}
           </div>
+          {isProcedure && (
+            <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Textarea id="ts-risk" label="Nguy cơ in trên giấy cam kết" rows={3} maxLength={SERVICE_TEXT_MAX} value={riskText} onChange={(e) => setRiskText(e.target.value)} />
+              <Textarea id="ts-advice" label="Dặn dò sau thủ thuật" rows={3} maxLength={SERVICE_TEXT_MAX} value={adviceText} onChange={(e) => setAdviceText(e.target.value)} />
+            </div>
+          )}
         </BoxedSection>
 
         <BoxedSection badge="Đơn giá dịch vụ">

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { InventoryBatch, Prisma } from '@prisma/client';
+import { stripVietnameseDiacritics } from '@nexamed/core';
 
 export interface CreateInventoryBatchData {
   drugId: string;
@@ -98,6 +99,30 @@ export class InventoryBatchRepository {
       unitCost: b.unitCost,
       quantityOnHand: qtyByBatch.get(b.id) ?? 0,
     }));
+  }
+
+  async findDrugName(tx: Prisma.TransactionClient, tenantId: string, drugId: string): Promise<string | null> {
+    return (await tx.drug.findFirst({ where: { tenantId, id: drugId, deletedAt: null }, select: { name: true } }))?.name ?? null;
+  }
+
+  /** Mặt hàng còn tồn ở chi nhánh theo tên (đã bỏ dấu, chữ thường), kèm các lô còn hàng, hạn gần trước (#368). Không trả giá vốn, số lượng. */
+  async searchInStock(tx: Prisma.TransactionClient, tenantId: string, branchId: string, needle: string, limit = 20): Promise<{ drugId: string; name: string; lots: { batchNo: string; expiryDate: Date | null }[] }[]> {
+    const balances = await tx.stockBalance.findMany({
+      where: { tenantId, warehouse: { branchId, deletedAt: null }, quantityOnHand: { gt: 0 }, deletedAt: null, drug: { deletedAt: null, isActive: true } },
+      select: { drugId: true, batchId: true, drug: { select: { name: true } } },
+    });
+    const byDrug = new Map<string, { drugId: string; name: string; batchIds: string[] }>();
+    for (const b of balances) {
+      const item = byDrug.get(b.drugId) ?? { drugId: b.drugId, name: b.drug.name, batchIds: [] };
+      if (b.batchId) item.batchIds.push(b.batchId);
+      byDrug.set(b.drugId, item);
+    }
+    const found = [...byDrug.values()]
+      .filter((d) => stripVietnameseDiacritics(d.name).toLowerCase().includes(needle))
+      .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
+      .slice(0, limit);
+    const batches = await tx.inventoryBatch.findMany({ where: { tenantId, id: { in: found.flatMap((d) => d.batchIds) }, deletedAt: null }, select: { id: true, batchNo: true, expiryDate: true }, orderBy: [{ expiryDate: 'asc' }, { batchNo: 'asc' }] });
+    return found.map(({ drugId, name, batchIds }) => ({ drugId, name, lots: batches.filter((b) => batchIds.includes(b.id)).map(({ batchNo, expiryDate }) => ({ batchNo, expiryDate })) }));
   }
 
   /** "Cảnh báo hạn dùng" — mọi lô CÒN TỒN, hạn dùng trước/đúng `threshold` (gồm đã hết hạn). */

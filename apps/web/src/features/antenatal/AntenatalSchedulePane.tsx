@@ -216,7 +216,7 @@ function MilestoneDialog({ data, index, onSave, onReload, onClose }: { data: Ant
   const [showErrors, setShowErrors] = useState(false);
   const catalog = useTechnicalServicesQuery({ includeInactive: false });
   const names = new Map([...data.services, ...(catalog.data?.items ?? [])].map((s) => [s.id, s.name]));
-  const options = (catalog.data?.items ?? []).filter((s) => !services.some((x) => x.id === s.id)).map((s) => ({ value: s.id, label: s.name }));
+  const options = (catalog.data?.items ?? []).filter((s) => s.serviceKind !== 'PROCEDURE' && !services.some((x) => x.id === s.id)).map((s) => ({ value: s.id, label: s.name }));
   const rangeError = windowError(range);
   const invalid = name.trim() === '' || rangeError !== undefined || services.some((s) => windowError(s) !== undefined);
 

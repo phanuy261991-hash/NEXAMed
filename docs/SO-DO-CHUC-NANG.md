@@ -194,6 +194,10 @@ Mở từ Hàng đợi khám (`/encounters/:id`)
 | KB-21 | Biểu đồ tăng trưởng thai | Cân nặng ước tính, chu vi đầu, chu vi bụng, lưỡng đỉnh, xương đùi trên đường chuẩn WHO tuần 14 đến 40; đa thai vẽ từng thai; in riêng hoặc kèm phiếu siêu âm | Hồ sơ thai kỳ có siêu âm |
 | KB-22 | Chặn ghi giới tính thai | Chữ chỉ giới tính trong kết quả bị tô đỏ, không duyệt được; ảnh và tệp phải được người duyệt xác nhận. Phần mềm không đọc chữ trong ảnh | Tự áp cho kết quả về thai |
 | KB-23 | Phá thai an toàn | Hồ sơ năm bước cho thuốc và hút chân không đến hết 12 tuần; chặn khi thiếu tư vấn, cam kết, người giám hộ với người dưới 18 tuổi. In giấy cam kết, đơn của người giám hộ, hướng dẫn về nhà. Kết quả tự ghi vào tiền sử. Danh sách khám lại, ghi cuộc gọi. Chỉ người được xem thông tin hạn chế mới thấy; dịch vụ có tên kín ở quầy và giấy in | Công tắc theo chi nhánh, mặc định tắt |
+| KB-24 | Tầm soát cổ tử cung | Kết quả HPV, tế bào, VIA, soi, giải phẫu bệnh trên một dòng thời gian; ghi được kết quả nơi khác. Gợi ý việc tiếp theo và ngày hẹn, bác sĩ xác nhận hoặc sửa | Chi nhánh Sản phụ khoa; dịch vụ xét nghiệm đã khai loại tầm soát ở DM-04 |
+| KB-25 | Tránh thai | Vòng, que cấy, thuốc tiêm: loại, lô, ngày hết hạn tự tính. Tiêm trễ quá mức phải ghi cách loại trừ thai. Trừ kho vẫn theo phiếu xuất kho | Chi nhánh Sản phụ khoa |
+| KB-26 | Thủ thuật | Phiếu đặt và tháo vòng, que; soi, sinh thiết; điều trị cổ tử cung; thủ thuật khác. Cảnh báo khi viêm cấp, chặn đặt vòng và cấy que khi đang mang thai. Theo dõi sau thủ thuật, ký, đính chính, in giấy cam kết và phiếu. Phiếu chưa vào bệnh án in | Dịch vụ loại Thủ thuật ở DM-04 |
+| KB-27 | Theo dõi phụ khoa | Người đến hạn tầm soát, thay vòng, que, tiêm mũi tiếp; ghi cuộc gọi, in danh sách. Lễ tân chỉ thấy ngày cần hẹn | Chi nhánh Sản phụ khoa |
 
 ### KD. Kê đơn thuốc
 
@@ -365,8 +369,8 @@ Menu: Quản trị
 |---|---|---|---|
 | DM-01 | Danh mục dùng chung (`/admin/catalog`) | Địa giới, dân tộc, nghề nghiệp, nguồn khách, loại tiếp nhận, hình thức thanh toán, loại thu chi, loại lịch hẹn... | "Cách sinh": có chi nhánh Nhi |
 | DM-02 | Tổ chức và Nhân sự (`/admin/catalog-organization`) | Khoa/phòng, học vị, chức danh, trạng thái và hình thức làm việc | |
-| DM-03 | Chuyên môn (`/admin/catalog-clinical`) | ICD-10, bệnh được kê trên 30 ngày, từ viết tắt chẩn đoán, dị nguyên, tương tác thuốc, thuốc cho thai phụ, liều trẻ em, dịch vụ khám, mẫu lời dặn (công ty mới có sẵn 5 mẫu) | Vắc-xin, gói tiêm: Gói Tiêm chủng |
-| DM-04 | Cận lâm sàng (`/admin/catalog-paraclinical`) | Dịch vụ kỹ thuật, chỉ số xét nghiệm, gói dịch vụ, mẫu bệnh phẩm, mẫu kết quả. Công ty mới có sẵn 12 dịch vụ xét nghiệm, 4 dịch vụ hình ảnh và điện tim kèm mẫu kết quả, chưa có giá và khoảng tham chiếu | |
+| DM-03 | Chuyên môn (`/admin/catalog-clinical`) | ICD-10, bệnh được kê trên 30 ngày, từ viết tắt chẩn đoán, dị nguyên, tương tác thuốc, thuốc cho thai phụ, liều trẻ em, loại tránh thai, dịch vụ khám, mẫu lời dặn (công ty mới có sẵn 5 mẫu) | Vắc-xin, gói tiêm: Gói Tiêm chủng |
+| DM-04 | Cận lâm sàng (`/admin/catalog-paraclinical`) | Dịch vụ kỹ thuật (xét nghiệm, hình ảnh, thăm dò, thủ thuật), chỉ số xét nghiệm, gói dịch vụ, mẫu bệnh phẩm, mẫu kết quả. Công ty mới có sẵn 12 dịch vụ xét nghiệm, 4 dịch vụ hình ảnh và điện tim kèm mẫu kết quả, chưa có giá và khoảng tham chiếu | |
 | DM-05 | Danh mục kho (`/admin/catalog-warehouse`) | Kho, hoạt chất, nhóm dị ứng chéo, nhóm thuốc, đường dùng, hãng và nước sản xuất... | |
 | DM-06 | Nhập danh mục từ Excel | Thuốc, vật tư, dịch vụ kỹ thuật, hoạt chất, tương tác thuốc, thuốc cho thai phụ, liều trẻ em, giá đối tác xét nghiệm | |
 
@@ -382,7 +386,7 @@ Menu: Quản trị › Cấu hình hệ thống (`/admin/system-config`), Danh m
 | QT-04 | Nhật ký hoạt động (`/admin/activity-log`) | Ai làm gì, lúc nào, không sửa xoá được, xuất Excel | |
 | QT-05 | Nhiều chi nhánh | Dữ liệu tách theo chi nhánh, chuyển chi nhánh trên thanh đỉnh (`/choose-branch`). Chưa bật ở khách thật | Có từ 2 chi nhánh mới hiện |
 | QT-06 | Thông tin phòng khám, giờ làm, tầng phòng, ca | Logo, giấy phép, bàn khám, phòng tiêm | |
-| QT-07 | Mẫu in (`/admin/print-templates`) | Chỉnh khổ giấy, tiêu đề, nội dung của 20 loại giấy tờ; khai Sở Y tế và người ký cho bệnh án; soạn dấu hiệu cần đi khám ngay cho phiếu hướng dẫn dùng thuốc | |
+| QT-07 | Mẫu in (`/admin/print-templates`) | Chỉnh khổ giấy, tiêu đề, nội dung của 25 loại giấy tờ; khai Sở Y tế và người ký cho bệnh án; soạn dấu hiệu cần đi khám ngay cho phiếu hướng dẫn dùng thuốc | |
 | QT-08 | Mẫu mã phát sinh | Quy tắc mã bệnh nhân, phiếu thu, đơn thuốc... | |
 | QT-09 | Công tắc chức năng | Bật tắt theo cách làm của phòng khám, xem mục 4 | |
 | QT-10 | Sao lưu dữ liệu | Hẹn giờ, chọn nơi lưu, sao lưu ngay, cảnh báo khi quá hạn | Bản cài tại phòng khám |
@@ -450,13 +454,13 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 | Gói Tiêm chủng & vắc-xin | Trình cài đặt, hoặc Khu quản trị nền tảng với SaaS | Cả nhóm TC, BC-06 |
 | Loại Đa khoa | Mặc định của chi nhánh | Không thêm |
 | Loại Nhi khoa | Cấu hình chi nhánh | BN-11, BN-12, vòng đầu ở TN-05, cân nặng nhập tới 10 g, báo cáo mùa bệnh và tỷ lệ quay lại mở sẵn "Dưới 16 tuổi" |
-| Loại Sản phụ khoa | Cấu hình chi nhánh | KB-12: mở hồ sơ thai kỳ, lượt khám mới tự gắn vào hồ sơ đang mở; KB-13 đến KB-22; KB-23 khi bật thêm công tắc phá thai |
+| Loại Sản phụ khoa | Cấu hình chi nhánh | KB-12: mở hồ sơ thai kỳ, lượt khám mới tự gắn vào hồ sơ đang mở; KB-13 đến KB-22, KB-24 đến KB-27; KB-23 khi bật thêm công tắc phá thai |
 
 ## 6. Giới hạn hiện tại
 
 **Mới có từ bản `0.11.0`, bản `0.10.3` trở về trước không có:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), TC-11 (liên thông tiêm chủng) và nhóm menu Liên thông, màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), tab "Tỷ lệ quay lại" (BC-04) và "Mùa bệnh" (BC-05), kiểu bảng danh sách mới.
 
-**Chưa có ở bản `0.11.0`:** KD-12, KD-13, KD-16, TN-10, KB-12 đến KB-23 và loại Sản phụ khoa, che kết quả HIV và giang mai ở CL-10, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
+**Chưa có ở bản `0.11.0`:** KD-12, KD-13, KD-16, TN-10, KB-12 đến KB-27 và loại Sản phụ khoa, che kết quả HIV và giang mai ở CL-10, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
 
 **Phần mềm chưa làm:**
 
@@ -496,6 +500,8 @@ Các văn bản của Bộ Y tế mà phần mềm đang theo, và phần còn t
 | Thông tư 23/2025/TT-BYT, sổ khám thai A3/CSYT | Sổ khám thai đủ 29 cột, in A3 và xuất Excel | Chưa có các sổ khác của Thông tư |
 | Quyết định 1139/QĐ-BYT, chăm sóc trước sinh | Nội dung khám thai, lịch khám 6 lần, mốc sàng lọc và dấu hiệu nguy hiểm nạp sẵn, phòng khám sửa được | Mốc và ngưỡng cảnh báo chờ bác sĩ sản thẩm định |
 | Quyết định 1359/QĐ-BYT, phá thai an toàn | Dùng thuốc và hút chân không đến hết 12 tuần: tuổi thai, tư vấn, cam kết, theo dõi sau thủ thuật, khám lại | Không có nong và gắp; câu chữ giấy cam kết chờ bác sĩ, pháp lý đọc |
+| Quyết định 1359/QĐ-BYT, phần tránh thai | Loại vòng, que, thuốc tiêm và thời hạn đi kèm phần mềm; xử lý khi tiêm trễ | Chưa có thuốc uống, triệt sản; nguy cơ và lời dặn của thủ thuật chờ bác sĩ đọc |
+| Quyết định 3792/QĐ-BYT, dự phòng ung thư cổ tử cung | Gợi ý việc tiếp theo và thời gian hẹn theo từng kết quả tầm soát | Bác sĩ sản chưa thẩm định |
 | Thông tư 13/2025/TT-BYT, bệnh án điện tử | Bệnh án đã ký không sửa đè được, sửa phải tạo bản mới có lý do, mọi thay đổi có lưu vết | Chưa có chữ ký điện tử có chứng thư (mốc 31/12/2026) |
 | Thông tư 10/2024/TT-BYT, tiêm chủng bắt buộc | Nạp sẵn 16 vắc-xin trẻ em và lịch mũi | Chưa nạp vắc-xin uốn ván cho phụ nữ có thai |
 | Thông tư 20/2017/TT-BYT, thuốc kiểm soát đặc biệt | Phân loại thuốc gây nghiện, hướng thần, tiền chất, thuốc độc; tờ gây nghiện, hướng thần luôn tách riêng khi ký | Chưa có mẫu báo cáo gửi cơ quan quản lý |

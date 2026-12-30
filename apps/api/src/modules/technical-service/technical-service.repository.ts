@@ -1,12 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import type { LabIndicator, LabIndicatorReference, LabPartnerServicePrice, Prisma, TechnicalService, TechnicalServiceIndicator, TechnicalServicePrice } from '@prisma/client';
 
+type ServiceKind = TechnicalService['serviceKind'];
+
 export interface CreateTechnicalServiceData {
   code: string;
   name: string;
   shortName: string | null;
   nationalCode: string | null;
-  serviceKind: 'LAB' | 'IMAGING' | 'FUNCTIONAL';
+  serviceKind: ServiceKind;
   categoryCode: string | null;
   specimenTypeCode: string | null;
   isPerformedInHouse: boolean;
@@ -16,12 +18,16 @@ export interface CreateTechnicalServiceData {
   resultType: 'INDICATORS' | 'NARRATIVE' | 'BOTH';
   isActive: boolean;
   sortOrder: number;
+  procedureForm: string | null;
+  screeningKind: string | null;
+  riskText: string | null;
+  adviceText: string | null;
 }
 
 export type UpdateTechnicalServiceData = Partial<Omit<CreateTechnicalServiceData, 'code' | 'serviceKind'>>;
 
 export interface TechnicalServiceFilter {
-  kind?: 'LAB' | 'IMAGING' | 'FUNCTIONAL';
+  kind?: ServiceKind;
   /** Đã chuẩn hoá (bỏ dấu, chữ thường) hoặc nguyên văn — so khớp `contains` không phân biệt hoa/thường. */
   search?: string;
   categoryCode?: string;
@@ -119,13 +125,13 @@ export class TechnicalServiceRepository {
   }
 
   /** Đếm theo loại — KHÔNG phụ thuộc bộ lọc kind/search (khung "Nhóm dịch vụ" luôn hiện đủ số). */
-  async countsByKind(tx: Prisma.TransactionClient, tenantId: string, includeInactive: boolean): Promise<Record<'LAB' | 'IMAGING' | 'FUNCTIONAL', number>> {
+  async countsByKind(tx: Prisma.TransactionClient, tenantId: string, includeInactive: boolean): Promise<Record<ServiceKind, number>> {
     const groups = await tx.technicalService.groupBy({
       by: ['serviceKind'],
       where: { tenantId, deletedAt: null, ...(includeInactive ? {} : { isActive: true }) },
       _count: { _all: true },
     });
-    const result = { LAB: 0, IMAGING: 0, FUNCTIONAL: 0 };
+    const result = { LAB: 0, IMAGING: 0, FUNCTIONAL: 0, PROCEDURE: 0 };
     for (const g of groups) result[g.serviceKind] = g._count._all;
     return result;
   }

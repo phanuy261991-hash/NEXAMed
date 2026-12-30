@@ -377,3 +377,15 @@ Migration `20270109100000_abortion_record` và `20270109100100_print_abortion_do
 - **`abortion_record`** (theo chi nhánh): `encounter_id` là lượt mở hồ sơ, `last_encounter_id` là lượt gần nhất, `care_episode_id` tuỳ chọn; `status` (`OPEN`, `COMPLETED`, `TRANSFERRED`, `CANCELLED`), `method` (`MEDICAL`, `VACUUM`, `TRANSFER`), `content` JSONB chứa nội dung năm bước, `performed_on`, `follow_up_on`, `cancel_reason`. Chỉ hồ sơ `OPEN` là chưa ký; trigger chặn sửa nội dung đã ký; đính chính qua `supersedes_id`, `amendment_reason`. Mỗi người bệnh tối đa một hồ sơ `OPEN`, mỗi lượt tối đa một hồ sơ chưa dừng.
 - **`abortion_record_contact`**: cuộc gọi nhắc khám lại, cùng dạng `care_episode_contact` nhưng tách riêng vì trang theo dõi thai kỳ cho cả lễ tân xem.
 - Cột thêm: `branch.abortion_care_enabled` (mặc định tắt), `reference_catalog.discreet_name` (chỉ `EXAM_TYPE`), `patient_document.restricted`.
+
+## Tầm soát, tránh thai, thủ thuật — `cervical_screening`, `contraceptive_type`, `contraceptive_use`, `procedure_record`, `procedure_observation`, `gynecological_contact` (v2.39, #368)
+
+Migration `20270110100000_procedure_enums` (loại dịch vụ `PROCEDURE`, hai loại mẫu in) và `20270110100100_gyn_care`, chỉ thêm. Sáu bảng có RLS. Trừ `contraceptive_type` (chung công ty) và `procedure_observation` (kế thừa qua dòng chỉ định), các bảng còn lại có `branch_id`.
+
+- **`cervical_screening`**: `source` (`RESULT`, `PROCEDURE`, `EXTERNAL`), `method`, `outcome`, `hpv_types`, `awaiting_histology`, `performed_on`; việc tiếp theo ở `next_action`, `next_due_on`, `next_reason`, chỉ có khi đã xác nhận (`confirmed_at`, `confirmed_by`). Mỗi dòng chỉ định tối đa một dòng; `EXTERNAL` thì không có dòng chỉ định.
+- **`contraceptive_type`**: loại phòng khám thêm; loại của Bộ Y tế nằm trong `packages/shared/src/contraception.ts`. `late_days` chỉ có ở thuốc tiêm.
+- **`contraceptive_use`**: một biện pháp hoặc một mũi tiêm; chép `type_name`, `drug_name`, `lot_number` lúc ghi; `expires_on`, `review_on`, `ended_on`, `injection` JSONB (cách loại trừ thai khi tiêm trễ). `external` là làm nơi khác.
+- **`procedure_record`**: `form` (`IUD`, `IMPLANT`, `COLPOSCOPY`, `CERVICAL_TREATMENT`, `OTHER`), `content` JSONB, `performed_on`; mỗi dòng chỉ định một phiếu còn hiệu lực; trigger chặn sửa phiếu đã ký, đính chính qua `supersedes_id`.
+- **`procedure_observation`**: mạch, huyết áp, mức ra máu theo giờ, gắn dòng chỉ định nên không mất khi đính chính phiếu.
+- **`gynecological_contact`**: cuộc gọi nhắc, theo người bệnh.
+- Cột thêm: `technical_service.procedure_form`, `screening_kind`, `risk_text`, `advice_text`; `paraclinical_result.screening` JSONB, khoá cùng kết quả đã ký.

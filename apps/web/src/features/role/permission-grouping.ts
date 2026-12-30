@@ -61,6 +61,9 @@ export const MODULE_LABELS: Record<string, string> = {
   care_episode: 'Hồ sơ thai kỳ',
   patient_obgyn_history: 'Tiền sử sản phụ khoa',
   gynecological_exam: 'Phiếu khám phụ khoa',
+  gyn_care: 'Tầm soát, tránh thai, thủ thuật',
+  procedure_record: 'Phiếu thủ thuật',
+  gyn_follow_up: 'Theo dõi phụ khoa',
   antenatal_exam: 'Phiếu khám thai',
   pregnancy_follow_up: 'Theo dõi thai kỳ',
   antenatal_register: 'Sổ khám thai',
@@ -138,7 +141,7 @@ export function moduleLabel(module: string): string {
  * dưới, không có giá trị thông tin thêm.
  */
 const SECTIONS: { label: string; modules: string[] }[] = [
-  { label: 'Quản lý bệnh nhân', modules: ['patient', 'patient_birth_history', 'care_episode', 'patient_obgyn_history', 'gynecological_exam', 'antenatal_exam', 'pregnancy_follow_up', 'antenatal_register', 'restricted_info', 'abortion_record', 'patient_external_medication', 'patient_document', 'patient_contract'] },
+  { label: 'Quản lý bệnh nhân', modules: ['patient', 'patient_birth_history', 'care_episode', 'patient_obgyn_history', 'gynecological_exam', 'gyn_care', 'procedure_record', 'gyn_follow_up', 'antenatal_exam', 'pregnancy_follow_up', 'antenatal_register', 'restricted_info', 'abortion_record', 'patient_external_medication', 'patient_document', 'patient_contract'] },
   { label: 'Đặt lịch hẹn', modules: ['appointment', 'follow_up'] },
   { label: 'Tiếp nhận & Lượt khám', modules: ['encounter', 'vital_sign', 'diagnosis'] },
   { label: 'Khám bệnh & Kê đơn', modules: ['clinical_note', 'prescription', 'prescription_template', 'advice_template'] },

@@ -111,8 +111,8 @@ const dayAt = (days, time = '08:30') => `${new Date(Date.now() + days * 86_400_0
       doctorAdvice: note('Cho bú, uống nước nhiều lần. Khám lại ngay nếu thở nhanh, bỏ bú, co giật.'),
     });
     await asDoctor('PUT', `/encounters/${id}/diagnoses`, { diagnoses: [{ icd10Code: 'J06.9', type: 'PRIMARY' }] });
-    const drug = (await api('GET', '/drugs?page=1&pageSize=5')).items[0];
-    const saved = await asDoctor('PUT', `/encounters/${id}/prescription-items`, { items: [{ drugId: drug.id, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 5 }] });
+    const drug = (await api('GET', '/drugs?page=1&pageSize=50')).items.find((d) => d.routeCode);
+    const saved = await asDoctor('PUT', `/encounters/${id}/prescription-items`, { items: [{ drugId: drug.id, doseMorning: 1, doseNoon: 0, doseAfternoon: 0, doseEvening: 1, durationDays: 5, usageTiming: 'AFTER_MEAL' }] });
     // Trẻ dưới 72 tháng phải ghi người đưa trẻ mới ký được (TT 26/2025).
     if (saved.escortName === null) await asDoctor('PUT', `/encounters/${id}/prescription/required-info`, { escortName: 'Trần Thị Mai', escortRelation: 'Mẹ' });
     const rxVersion = (await asDoctor('GET', `/encounters/${id}/consultation`)).prescription.version;

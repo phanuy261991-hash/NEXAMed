@@ -124,6 +124,14 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
       await p.getByRole('dialog', { name: 'Chọn khổ giấy để in' }).getByRole('button', { name: 'In', exact: true }).click();
       await p.waitForFunction(() => window.__printed > 0);
       const all = await p.locator('.print-area').allTextContents();
+      // So chữ không thấy được tờ bị lệch: tờ in dựng trong khung có `relative` thì bó vào khung đó, mất đầu trang.
+      await p.emulateMedia({ media: 'print' });
+      const spot = await p.locator('.print-area').first().evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return [Math.round(r.left + window.scrollX), Math.round(r.top + window.scrollY), Math.round(document.documentElement.clientWidth - r.width)];
+      });
+      await p.emulateMedia({ media: null });
+      check(`${name}: tờ in nằm đúng góc trang, rộng hết khổ`, spot.every((n) => Math.abs(n) <= 1), spot.join());
       const bytes = await p.pdf({ preferCSSPageSize: true, printBackground: true });
       fs.writeFileSync(path.join(OUT, `${name}.pdf`), bytes);
       return { pages: (await PDFDocument.load(bytes)).getPageCount(), text: all.join('\n') };

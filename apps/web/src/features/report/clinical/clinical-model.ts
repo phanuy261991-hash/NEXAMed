@@ -9,6 +9,7 @@ export const CLINICAL_KIND_LABEL: Record<ClinicalServiceKind, string> = {
   LAB: 'Xét nghiệm',
   IMAGING: 'Chẩn đoán hình ảnh',
   FUNCTIONAL: 'Thăm dò chức năng',
+  PROCEDURE: 'Thủ thuật',
   OTHER: 'Chỉ định ngoài (tên tự do)',
 };
 

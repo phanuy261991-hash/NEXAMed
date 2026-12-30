@@ -38,7 +38,7 @@ export function ObservationSection({ rows, onAdd }: { rows: readonly AbortionObs
   );
 }
 
-const vitalError = (raw: string, min: number, max: number): string | undefined => {
+export const vitalError = (raw: string, min: number, max: number): string | undefined => {
   const n = parseWhole(raw);
   return n !== null && (Number.isNaN(n) || n < min || n > max) ? `Nhập số từ ${min} đến ${max}.` : undefined;
 };

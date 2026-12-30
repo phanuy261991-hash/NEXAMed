@@ -28,6 +28,7 @@ export const SERVICE_KIND_LABELS = {
   LAB: 'Xét nghiệm',
   IMAGING: 'Chẩn đoán hình ảnh',
   FUNCTIONAL: 'Thăm dò chức năng',
+  PROCEDURE: 'Thủ thuật',
 } as const satisfies Record<TechnicalServiceKind, string>;
 
 /** Nút hành động chính của dòng hàng đợi theo tab; xét nghiệm là "Lấy mẫu", chẩn đoán hình ảnh/thăm dò là "Gọi vào phòng". */

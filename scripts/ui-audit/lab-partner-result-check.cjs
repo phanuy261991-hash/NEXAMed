@@ -183,6 +183,8 @@ async function apiSendAll(user, pass) {
 
     // ── Đối tác KHÔNG NHẬN mẫu (TSH của Ngô Văn Tín) ──
     const tinTsh = page.locator('tr', { hasText: N('Ngô Văn Tín') }).filter({ hasText: 'TSH' }).first();
+    await tinTsh.scrollIntoViewIfNeeded(); // menu tự đóng khi bảng cuộn: cuộn xong mới bấm
+    await page.waitForTimeout(400);
     await tinTsh.getByRole('button', { name: /Thao tác khác/ }).click({ force: true });
     await page.getByRole('menuitem', { name: /Đối tác không nhận mẫu/ }).click();
     const rej = page.getByRole('dialog').filter({ hasText: 'Đối tác không nhận mẫu' }).last();

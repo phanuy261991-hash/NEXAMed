@@ -50,6 +50,11 @@ export const PERMISSION_COMPANIONS: Readonly<Record<string, readonly string[]>> 
   'abortion_record.update': ['patient_obgyn_history.read'],
   'abortion_record.support': ['patient_obgyn_history.read'],
   'pregnancy_follow_up.contact': ['pregnancy_follow_up.read'],
+  // Phụ khoa (#368): ghi chỉ có ích khi xem được.
+  'gyn_care.update': ['gyn_care.read'],
+  'gyn_care.support': ['gyn_care.read'],
+  'procedure_record.update': ['gyn_care.read'],
+  'gyn_follow_up.contact': ['gyn_follow_up.read'],
   // Thuốc bệnh nhân đang dùng (#338): thêm/ngừng chỉ có ích khi xem được danh sách.
   'patient_external_medication.manage': ['patient_external_medication.read'],
   'patient_document.upload': ['patient_document.read'],

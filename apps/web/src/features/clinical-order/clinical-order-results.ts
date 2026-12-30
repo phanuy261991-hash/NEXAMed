@@ -21,8 +21,8 @@ export function resultStatusOf(item: Pick<ClinicalOrderItemView, 'amendmentPendi
 
 /**
  * Các dòng của tab "Kết quả cận lâm sàng" (#221): mọi dịch vụ kỹ thuật LÀM TẠI phòng khám chưa bị huỷ — kể cả dòng mới chỉ định ("Chờ thực hiện") để khớp với nhãn "Chờ kết quả" ở
- * Hàng đợi khám (đếm cả dòng chưa lấy mẫu). Dịch vụ khám, dòng tự do và chỉ định ra ngoài không có kết quả trong hệ thống nên không hiện.
+ * Hàng đợi khám (đếm cả dòng chưa lấy mẫu). Thủ thuật ghi ở phiếu riêng (#368); dịch vụ khám, dòng tự do và chỉ định ra ngoài không có kết quả trong hệ thống nên không hiện.
  */
 export function selectResultItems(items: ClinicalOrderItemView[]): ClinicalOrderItemView[] {
-  return items.filter((i) => i.performance === 'IN_HOUSE' && i.serviceKind !== null && i.status !== 'CANCELLED');
+  return items.filter((i) => i.performance === 'IN_HOUSE' && i.serviceKind !== null && i.serviceKind !== 'PROCEDURE' && i.status !== 'CANCELLED');
 }

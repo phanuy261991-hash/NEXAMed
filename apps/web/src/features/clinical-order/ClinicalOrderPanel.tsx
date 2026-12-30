@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle, Lock, MagnifyingGlass, Package, Plus, Trash, Warning } from '@phosphor-icons/react';
-import type { ClinicalOrderPerformance, TechnicalServiceItem } from '@nexamed/shared';
+import type { ClinicalOrderPerformance, TechnicalServiceItem, TechnicalServiceKind } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { RecordFormNotice } from '../../shared/ui/RecordFormNotice';
@@ -9,6 +9,7 @@ import { Skeleton } from '../../shared/ui/Skeleton';
 import { NoticeRow } from '../../shared/ui/NoticeRow';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { ENTRY_TABLE_HEAD_ROW_CLASS, TABLE_HEAD_ROW_CLASS, bodyCellClass, bodyRowClass, entryCellClass, headCellClass } from '../../shared/ui/table-style';
+import { SegmentedToggle } from '../../shared/ui/SegmentedToggle';
 import { TwoOptionToggle } from '../../shared/ui/TwoOptionToggle';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
@@ -18,6 +19,8 @@ import { stripDiacritics } from '../../shared/format/strip-diacritics';
 import { makeDraftId } from '../../shared/make-draft-id';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { useHasPermission } from '../auth/usePermission';
+import { ProcedureDialog } from '../gyn-care/ProcedureDialog';
+import { TECHNICAL_SERVICE_KIND_LABELS } from '../paraclinical/paraclinical-labels';
 import { useTechnicalServicesQuery } from '../paraclinical/paraclinical.queries';
 import { getServicePackage, resolvePrices } from '../pricing/pricing.api';
 import { useServicePackagesQuery } from '../pricing/pricing.queries';
@@ -37,6 +40,9 @@ function signature(draft: Draft): string {
 const inputClassName =
   'w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-50';
 
+export type OrderKindFilter = TechnicalServiceKind | 'ALL';
+const KIND_TABS: { id: OrderKindFilter; label: string }[] = [{ id: 'ALL', label: 'Tất cả' }, ...(['LAB', 'IMAGING', 'FUNCTIONAL', 'PROCEDURE'] as const).map((id) => ({ id, label: TECHNICAL_SERVICE_KIND_LABELS[id] }))];
+
 /**
  * Tab "Chỉ định cận lâm sàng" của màn khám (Cận lâm sàng GĐ3, docs/DECISIONS.md #212, mockup màn 5). Bác sĩ chọn 2 đường: "Làm tại phòng khám" (có giá, vào
  * hoá đơn + hàng đợi) hoặc "Chỉ định ra ngoài" (không giá, chỉ in phiếu, cho phép tên tự do); "+ Thêm theo gói" thêm cả gói (hoá đơn ghi 1 dòng gói). Lưu = gửi
@@ -54,7 +60,12 @@ export function ClinicalOrderPanel({
   patientPhone,
   diagnosisLabel,
   doctorName,
+  kind,
+  onKindChange,
 }: {
+  /** Nhóm dịch vụ đang lọc; màn khám giữ để nút "Chỉ định thủ thuật" mở đúng nhóm. */
+  kind: OrderKindFilter;
+  onKindChange: (kind: OrderKindFilter) => void;
   encounterId: string;
   isEditableEncounter: boolean;
   encounterNo?: string;
@@ -97,16 +108,24 @@ export function ClinicalOrderPanel({
   }, [query.isSuccess, serverOrder, serverKey, loadedFor]);
 
   const servicesQuery = useTechnicalServicesQuery({ includeInactive: false });
+  // Phòng khám chưa khai thủ thuật nào thì màn chỉ định giữ như cũ.
+  const hasProcedures = (servicesQuery.data?.items ?? []).some((s) => s.serviceKind === 'PROCEDURE');
+  const kindFilter: OrderKindFilter = hasProcedures ? kind : 'ALL';
+  const [searchFocused, setSearchFocused] = useState(false);
+  const canOpenProcedure = useHasPermission('gyn_care', 'read');
+  const [procedureItemId, setProcedureItemId] = useState<string | null>(null);
   const packagesQuery = useServicePackagesQuery({ orderableOnly: true });
 
   const results = useMemo(() => {
-    if (search === '') return [];
+    // Chọn một nhóm rồi thì bấm vào ô tìm là thấy ngay dịch vụ của nhóm.
+    if (search === '' && kindFilter === 'ALL') return [];
     const needle = stripDiacritics(search);
     return (servicesQuery.data?.items ?? [])
+      .filter((s) => kindFilter === 'ALL' || s.serviceKind === kindFilter)
       .filter((s) => [s.code, s.name, s.shortName ?? ''].some((f) => stripDiacritics(f).includes(needle)))
       .filter((s) => !draft.items.some((d) => d.technicalServiceId === s.id && d.performance === (s.isPerformedInHouse && mode === 'IN_HOUSE' ? 'IN_HOUSE' : 'EXTERNAL')))
-      .slice(0, 8);
-  }, [search, servicesQuery.data, draft.items, mode]);
+      .slice(0, search === '' ? 50 : 8);
+  }, [search, servicesQuery.data, draft.items, mode, kindFilter]);
 
   const dirty = loadedFor === serverKey && signature(draft) !== signature(fromServer(serverOrder));
   /** Dòng khách từ chối ở quầy (#280): chỉ ĐỌC, lấy thẳng từ server — không nằm trong bản nháp nên không bao giờ bị gửi lại lúc Lưu. */
@@ -226,6 +245,19 @@ export function ClinicalOrderPanel({
       )}
       {canEdit && (
         <div className="rounded-lg border border-slate-200 bg-white p-3.5">
+          {hasProcedures && (
+            <div className="mb-2.5">
+              <SegmentedToggle
+                items={KIND_TABS}
+                value={kindFilter}
+                onChange={(next) => {
+                  onKindChange(next);
+                  setActiveIndex(0);
+                }}
+                ariaLabel="Nhóm dịch vụ"
+              />
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2.5">
             <TwoOptionToggle
               options={[
@@ -241,6 +273,8 @@ export function ClinicalOrderPanel({
                 type="search"
                 aria-label="Tìm dịch vụ cận lâm sàng"
                 value={searchText}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setSearchFocused(false)}
                 onChange={(e) => {
                   setSearchText(e.target.value);
                   setActiveIndex(0);
@@ -261,8 +295,8 @@ export function ClinicalOrderPanel({
                 placeholder="Gõ tên, mã hoặc viết tắt dịch vụ — VD: ctm, xq nguc, sieu am bung…"
                 className="w-full rounded-md border-2 border-blue-600 py-2 pl-9 pr-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
-              {search !== '' && (results.length > 0 || mode === 'EXTERNAL') && (
-                <ul role="listbox" aria-label="Kết quả tìm dịch vụ" className="absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+              {(search !== '' ? results.length > 0 || mode === 'EXTERNAL' : searchFocused && results.length > 0) && (
+                <ul onMouseDown={(e) => e.preventDefault()} role="listbox" aria-label="Kết quả tìm dịch vụ" className="absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
                   {results.map((s, index) => (
                     <li key={s.id} role="option" aria-selected={index === activeIndex}>
                       <button
@@ -278,7 +312,7 @@ export function ClinicalOrderPanel({
                       </button>
                     </li>
                   ))}
-                  {mode === 'EXTERNAL' && (
+                  {mode === 'EXTERNAL' && search !== '' && (
                     <li role="option" aria-selected={false}>
                       <button type="button" onClick={addFreeText} className="flex w-full items-center gap-2 border-t border-slate-100 px-3 py-2 text-left text-sm font-semibold text-blue-700 hover:bg-slate-50">
                         <Plus size={14} weight="bold" aria-hidden="true" />
@@ -362,6 +396,11 @@ export function ClinicalOrderPanel({
                       </span>
                     )}
                     {item.code && <div className="text-[13px] text-slate-600">{item.code}</div>}
+                    {canOpenProcedure && !item.cancelled && item.id !== undefined && serverOrder?.items.some((i) => i.id === item.id && i.serviceKind === 'PROCEDURE') && (
+                      <Button type="button" variant="info" className="mt-1.5 px-3 py-1 text-[13px]" onClick={() => setProcedureItemId(item.id!)}>
+                        Mở phiếu thủ thuật
+                      </Button>
+                    )}
                   </td>
                   <td className={entryCellClass('left', 'font-medium text-slate-600')}>{item.placeName ?? '—'}</td>
                   <td className={entryCellClass('center')}>
@@ -523,6 +562,8 @@ export function ClinicalOrderPanel({
           )}
         </div>
       </div>
+
+      {procedureItemId && <ProcedureDialog itemId={procedureItemId} onClose={() => setProcedureItemId(null)} />}
 
       {serverOrder && (
         <ClinicalOrderPrintView

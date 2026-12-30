@@ -1,6 +1,6 @@
 # Kế hoạch gói Sản phụ khoa
 
-Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). S2 xong 28/12/2026 (#361; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8). S3 xong 29/12/2026 (#362; mockup https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs). S4 xong 29/12/2026 (#363; mockup https://claude.ai/artifact/4ABvMq8dSHMK2bTHW6xLjX). S5 xong 29/12/2026 (#364; mockup https://claude.ai/artifact/LSXYkkYLyfKqGZNbt2zaU7). S6 xong 30/12/2026 (#367; mockup https://claude.ai/artifact/74VMxNjYWZrYQgREU9CtfV).** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
+Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). S2 xong 28/12/2026 (#361; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8). S3 xong 29/12/2026 (#362; mockup https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs). S4 xong 29/12/2026 (#363; mockup https://claude.ai/artifact/4ABvMq8dSHMK2bTHW6xLjX). S5 xong 29/12/2026 (#364; mockup https://claude.ai/artifact/LSXYkkYLyfKqGZNbt2zaU7). S6 xong 30/12/2026 (#367; mockup https://claude.ai/artifact/74VMxNjYWZrYQgREU9CtfV). S7 xong 30/12/2026 (#368; mockup https://claude.ai/artifact/TWfMFfrYhNntKy6jJgRzNC).** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
 
 Căn cứ: tài liệu chức năng chủ dự án gửi (tham khảo, không bắt buộc theo hết), các văn bản ở mục 2, mã nguồn hiện có, và quyết định cũ: "Nhi trước, Sản sau" (#070), hồ sơ quản lý dài hạn làm cùng gói Sản (#349), cảnh báo thuốc thai kỳ làm riêng sau Đợt 2 kê đơn (#356).
 
@@ -238,7 +238,7 @@ Chốt cho S6 (30/12/2026; mockup https://claude.ai/artifact/74VMxNjYWZrYQgREU9C
 63. Hồ sơ thai kỳ đang mở đóng **khi bác sĩ xác nhận kết quả**, rồi tự ghi vào Tiền sử sản phụ khoa. Dùng thuốc thất bại thì hồ sơ vẫn mở.
 64. Khám lại: **điền sẵn sau 14 ngày**, sửa được; có danh sách quá hẹn chưa khám lại, chỉ người có quyền thấy lý do hẹn.
 
-Chốt cho S7 (30/12/2026; mockup https://claude.ai/artifact/TWfMFfrYhNntKy6jJgRzNC, chờ duyệt; đã đọc nguyên văn Quyết định 3792/QĐ-BYT ngày 17/12/2024 và phần tránh thai của Quyết định 1359/QĐ-BYT):
+Chốt cho S7 (30/12/2026; mockup https://claude.ai/artifact/TWfMFfrYhNntKy6jJgRzNC, đã duyệt và làm xong, #368; đã đọc nguyên văn Quyết định 3792/QĐ-BYT ngày 17/12/2024 và phần tránh thai của Quyết định 1359/QĐ-BYT):
 
 65. Kết quả HPV, tế bào, soi, sinh thiết nhập ở **Kết quả cận lâm sàng**, có thêm ô phân loại; duyệt xong tự lên dòng thời gian tầm soát. Kết quả nơi khác do bác sĩ ghi tay.
 66. Phần mềm **gợi ý việc tiếp theo và ngày hẹn** theo Quyết định 3792, bác sĩ xác nhận, sửa được cho từng người; phòng khám không sửa bộ quy tắc.
@@ -252,6 +252,21 @@ Chốt cho S7 (30/12/2026; mockup https://claude.ai/artifact/TWfMFfrYhNntKy6jJgR
 74. Thêm loại **"Thủ thuật"** vào dịch vụ kỹ thuật; chỉ định, giá, thu tiền, định mức vật tư dùng lại như cận lâm sàng.
 75. Giấy cam kết **một mẫu chung**, sửa được câu chữ; chưa tích đã ký thì nhắc, không chặn. Ảnh bản ký lưu ở "Hình ảnh & Tài liệu".
 76. Đang mang thai hoặc viêm âm đạo cấp thì **cảnh báo, làm tiếp phải ghi lý do**; riêng đặt vòng, cấy que khi đang mang thai thì chặn hẳn.
+
+Chốt cho S8 (30/12/2026; chưa có mockup, chưa viết mã):
+
+77. **Thu đủ một lần** thì gói mới dùng được. Muốn góp thì nạp dần vào ví tạm ứng rồi trừ ví.
+78. Gói gồm **dịch vụ khám và cận lâm sàng** (xét nghiệm, siêu âm, thăm dò, thủ thuật), mỗi dòng có số lượt. Thuốc và vắc-xin bán riêng.
+79. Mỗi lượt **gắn tuần thai chỉ để nhắc**; làm sớm hay muộn vẫn trừ lượt được.
+80. **Trừ lượt lúc tiếp nhận hoặc chỉ định**, dòng hoá đơn 0 đồng có nhãn "Trong gói", không phải qua thu ngân. Huỷ trước khi làm thì trả lượt. Chuyển sang thu lẻ phải ghi lý do.
+81. Mua khi thai đã lớn: người bán **bỏ các dòng đã qua, giá tính lại**. Dịch vụ đã trả tiền trước đó không tính vào gói.
+82. Gói **gắn một hồ sơ thai kỳ**, dùng đến hết 6 tuần sau sinh, không chuyển sang lần mang thai sau.
+83. Huỷ giữa chừng: **phần đã dùng tính theo giá trong gói** (đã giảm), hoàn phần còn lại, một cách tính cho mọi lý do.
+84. Hoàn tiền dùng **quyền hoàn tiền sẵn có**, bắt buộc lý do; trả tiền mặt, chuyển khoản hoặc vào ví.
+85. **Đổi gói và đổi từng lượt chưa dùng**: chênh lên thu thêm, chênh xuống giữ giá, luôn ghi lý do.
+86. **Doanh thu ghi lúc thu tiền**, nhóm riêng "Gói thai sản".
+87. Quyền riêng "Bán gói thai sản" cho lễ tân, bác sĩ, quản lý; trang "Gói thai sản" và lối mở nhanh từ hồ sơ thai kỳ. Tiền thu ở Thu ngân.
+88. Kèm **một gói mẫu chưa bật, chưa có giá**, dựng theo lịch khám thai của Quyết định 1139.
 
 **Cách chọn mẫu in theo chuyên khoa (chủ dự án chốt 28/12/2026):**
 - Một bảng "chuyên khoa → mã mẫu bệnh án" ở một chỗ, tra theo loại đã đóng dấu trên lượt khám (không theo loại hiện tại của chi nhánh). Người dùng không phải chọn mẫu lúc in.

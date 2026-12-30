@@ -2,6 +2,16 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 30/12/2026 (phần 3) — Gói Sản phụ khoa S7: tầm soát, tránh thai, thủ thuật
+
+- **Tầm soát cổ tử cung**: phân loại kết quả HPV, tế bào, giải phẫu bệnh khi nhập kết quả; dòng thời gian ở màn khám và hồ sơ; gợi ý việc tiếp theo, ngày hẹn theo Quyết định 3792, bác sĩ xác nhận (#368).
+- **Tránh thai**: vòng, que, thuốc tiêm kèm lô và hạn thay; mũi tiêm trễ phải ghi cách loại trừ thai. Danh mục "Loại tránh thai" ở Danh mục Chuyên môn.
+- **Thủ thuật**: loại dịch vụ mới, năm mẫu phiếu, cảnh báo và chặn khi đang mang thai, theo dõi sau thủ thuật, ký và đính chính. Hai mẫu in mới: giấy cam kết, phiếu thủ thuật.
+- **Trang "Theo dõi phụ khoa"**: ai đến hạn, ghi cuộc gọi, in danh sách; lễ tân chỉ thấy ngày cần hẹn.
+- Sửa lỗi: **tờ in mở từ hộp ở màn khám bị lệch, mất đầu trang**, gồm cả ba tờ in phá thai của S6.
+- Nâng cấp cần `pnpm db:deploy` và `pnpm db:seed` (sáu quyền mới).
+- Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/gyn-care-check.cjs`.
+
 ## 30/12/2026 (phần 2) — Gói Sản phụ khoa S6: phá thai an toàn
 
 - **Hồ sơ phá thai năm bước** ở màn khám, cho thuốc và hút chân không đến hết 12 tuần; chặn thực hiện khi thiếu tư vấn, cam kết, hoặc thiếu người giám hộ với người dưới 18 tuổi (#367).

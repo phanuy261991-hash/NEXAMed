@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DOCUMENT_CONTENT_TYPE } from '@nexamed/core';
 import { Prisma, type ParaclinicalResult, type ParaclinicalResultImage, type ParaclinicalResultValue } from '@prisma/client';
-import type { UltrasoundMeasurements } from '@nexamed/shared';
+import type { ScreeningResult, UltrasoundMeasurements } from '@nexamed/shared';
 import { RESTRICTED_LINKS_SELECT, VALUE_USE_INCLUDE } from './restricted-result';
 
 /** Tệp DICOM gốc nằm chung bảng ảnh, phân biệt bằng `content_type` (cùng cách tệp PDF của đối tác); mọi truy vấn "ảnh" phải loại nó ra. */
@@ -12,7 +12,7 @@ export type ResultWithValues = ParaclinicalResult & { values: (ParaclinicalResul
 /** Trần số kết quả đã duyệt đọc cho MỘT bệnh nhân ở tab "Kết quả cận lâm sàng" (mới nhất trước). */
 export const MAX_PATIENT_RESULTS = 2000;
 
-/** Phần nội dung sửa được của bản nháp. Bỏ trống `measurements` hoặc `noFetalSexConfirmed` là giữ nguyên. */
+/** Phần nội dung sửa được của bản nháp. Bỏ trống `measurements`, `screening` hoặc `noFetalSexConfirmed` là giữ nguyên. */
 export interface ResultContentData {
   descriptionText: string | null;
   conclusionText: string | null;
@@ -20,14 +20,17 @@ export interface ResultContentData {
   resultedAt: Date | null;
   approverId: string | null;
   measurements?: UltrasoundMeasurements | null;
+  /** Phân loại tầm soát cổ tử cung (#368). */
+  screening?: ScreeningResult | null;
   /** Người duyệt xác nhận ảnh, tệp không ghi giới tính thai; `false` = bỏ xác nhận (#363). */
   noFetalSexConfirmed?: boolean;
 }
 
-function toContentColumns({ measurements, noFetalSexConfirmed, ...rest }: ResultContentData, actorId: string) {
+function toContentColumns({ measurements, screening, noFetalSexConfirmed, ...rest }: ResultContentData, actorId: string) {
   return {
     ...rest,
     ...(measurements === undefined ? {} : { measurementKind: measurements?.kind ?? null, measurements: measurements ? (measurements as unknown as Prisma.InputJsonObject) : Prisma.DbNull }),
+    ...(screening === undefined ? {} : { screening: screening ?? Prisma.DbNull }),
     ...(noFetalSexConfirmed === undefined ? {} : { noFetalSexConfirmedAt: noFetalSexConfirmed ? new Date() : null, noFetalSexConfirmedBy: noFetalSexConfirmed ? actorId : null }),
   };
 }
@@ -222,6 +225,7 @@ export class ParaclinicalResultRepository {
         // Lời xác nhận ảnh, tệp không ghi giới tính thai KHÔNG chép: người duyệt bản mới phải kiểm lại.
         measurementKind: original.measurementKind,
         measurements: (original.measurements as Prisma.InputJsonValue | null) ?? Prisma.DbNull,
+        screening: (original.screening as Prisma.InputJsonValue | null) ?? Prisma.DbNull,
         performedBy: actorId,
         resultedAt: original.resultedAt,
         approverId: null,

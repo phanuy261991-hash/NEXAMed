@@ -23,6 +23,8 @@ const SERVICE_KIND_TABLE: Record<string, TechnicalServiceKind> = {
   'tham do chuc nang': 'FUNCTIONAL',
   tdcn: 'FUNCTIONAL',
   functional: 'FUNCTIONAL',
+  'thu thuat': 'PROCEDURE',
+  procedure: 'PROCEDURE',
 };
 
 const RESULT_TYPE_TABLE: Record<string, TechnicalServiceResultType> = {

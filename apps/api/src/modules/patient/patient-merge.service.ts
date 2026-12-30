@@ -15,6 +15,10 @@ import { PatientImmunizationProfileRepository } from './patient-immunization-pro
 import { PatientInsuranceCardRepository } from './patient-insurance-card.repository';
 import { EncounterRepository } from '../encounter/encounter.repository';
 import { AbortionRecordRepository } from '../abortion-record/abortion-record.repository';
+import { CervicalScreeningRepository } from '../gyn-care/cervical-screening.repository';
+import { ContraceptiveRepository } from '../gyn-care/contraceptive.repository';
+import { GynFollowUpRepository } from '../gyn-care/gyn-follow-up.repository';
+import { ProcedureRecordRepository } from '../gyn-care/procedure-record.repository';
 import { CareEpisodeRepository } from '../care-episode/care-episode.repository';
 import { PatientExternalMedicationRepository } from '../encounter/patient-external-medication.repository';
 import { PatientDocumentRepository } from '../patient-document/patient-document.repository';
@@ -46,6 +50,10 @@ export class PatientMergeService {
     private readonly encounterRepository: EncounterRepository,
     private readonly careEpisodeRepository: CareEpisodeRepository,
     private readonly abortionRecordRepository: AbortionRecordRepository,
+    private readonly screeningRepository: CervicalScreeningRepository,
+    private readonly contraceptiveRepository: ContraceptiveRepository,
+    private readonly procedureRepository: ProcedureRecordRepository,
+    private readonly gynFollowUpRepository: GynFollowUpRepository,
     private readonly externalMedicationRepository: PatientExternalMedicationRepository,
     private readonly documentRepository: PatientDocumentRepository,
     private readonly invoiceRepository: InvoiceRepository,
@@ -76,6 +84,10 @@ export class PatientMergeService {
       // Hồ sơ hạn chế (#367): câu báo không nêu tên hồ sơ vì người gộp thường không được xem.
       if (!(await this.abortionRecordRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId))) {
         throw new AbortionRecordConflictError('Cả hai hồ sơ đều có thông tin hạn chế đang theo dõi. Nhờ bác sĩ điều trị kết thúc một bên rồi gộp lại.');
+      }
+      // Phụ khoa (#368): cả bốn bảng đi theo người bệnh, kể cả bản đã đính chính.
+      for (const repository of [this.screeningRepository, this.contraceptiveRepository, this.procedureRepository, this.gynFollowUpRepository]) {
+        await repository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId);
       }
       const movedPackInvoiceCount = await this.invoiceRepository.moveInvoicesWithoutEncounter(tx, tenantId, dto.sourceId, dto.targetId, actorId);
       const movedVaccinePackCount = await this.vaccinePackRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId);

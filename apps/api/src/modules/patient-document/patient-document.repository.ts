@@ -143,6 +143,15 @@ export class PatientDocumentRepository {
     return tx.patientDocument.findFirst({ where: { tenantId, patientId, id, deletedAt: null }, include: ROW_INCLUDE });
   }
 
+  /** Tệp theo id của đúng người bệnh, không gồm tệp hạn chế xem (#368). */
+  findOpenByIds(tx: Prisma.TransactionClient, tenantId: string, patientId: string, ids: readonly string[]): Promise<{ id: string; displayName: string; storageKey: string }[]> {
+    return tx.patientDocument.findMany({
+      where: { tenantId, patientId, id: { in: [...ids] }, restricted: false, deletedAt: null },
+      select: { id: true, displayName: true, storageKey: true },
+      orderBy: [{ uploadedAt: 'asc' }, { id: 'asc' }],
+    });
+  }
+
   /** Khoá của các tệp tải tay đánh dấu hạn chế xem (#367). */
   async restrictedFileKeys(tx: Prisma.TransactionClient, tenantId: string, patientId: string): Promise<string[]> {
     const rows = await tx.patientDocument.findMany({ where: { tenantId, patientId, restricted: true, deletedAt: null }, select: { storageKey: true } });

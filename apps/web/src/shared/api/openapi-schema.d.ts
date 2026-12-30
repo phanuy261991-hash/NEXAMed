@@ -40464,6 +40464,3809 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patients/{id}/gyn-care": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tầm soát cổ tử cung, tránh thai, thủ thuật của người bệnh, mọi chi nhánh (#368) */
+        get: {
+            parameters: {
+                query?: {
+                    encounterId?: string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                screenings: {
+                                    id: string;
+                                    version: number;
+                                    performedOn: string;
+                                    /** @enum {string} */
+                                    method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                    outcome: string;
+                                    hpvTypes: ("16" | "18" | "OTHER")[];
+                                    awaitingHistology: boolean;
+                                    note: string;
+                                    /** @enum {string} */
+                                    source: "RESULT" | "PROCEDURE" | "EXTERNAL";
+                                    sourceText: string;
+                                    orderItemId: string | null;
+                                    serviceName: string | null;
+                                    documents: {
+                                        id: string;
+                                        name: string;
+                                        url: string;
+                                    }[];
+                                    next: {
+                                        /** @enum {string} */
+                                        action: "COLPOSCOPY" | "TREATMENT" | "CYTOLOGY" | "HPV" | "VIA" | "TRANSFER" | "STOP";
+                                        dueOn: string | null;
+                                        reason: string;
+                                        byName: string;
+                                        confirmedAt: string;
+                                    } | null;
+                                    suggestion: {
+                                        text: string;
+                                        /** @enum {string|null} */
+                                        action: "COLPOSCOPY" | "TREATMENT" | "CYTOLOGY" | "HPV" | "VIA" | "TRANSFER" | "STOP" | null;
+                                        months: number;
+                                        alternative: {
+                                            /** @enum {string} */
+                                            action: "COLPOSCOPY" | "TREATMENT" | "CYTOLOGY" | "HPV" | "VIA" | "TRANSFER" | "STOP";
+                                            months: number;
+                                        } | null;
+                                    } | null;
+                                }[];
+                                contraception: {
+                                    current: {
+                                        id: string;
+                                        version: number;
+                                        typeCode: string;
+                                        typeName: string;
+                                        /** @enum {string|null} */
+                                        group: "IUD" | "IMPLANT" | "INJECTION" | null;
+                                        startedOn: string;
+                                        expiresOn: string | null;
+                                        reviewOn: string | null;
+                                        endedOn: string | null;
+                                        endReason: string;
+                                        drugName: string;
+                                        lotNumber: string;
+                                        site: string;
+                                        place: string;
+                                        external: boolean;
+                                        byName: string;
+                                        note: string;
+                                        lateDays: number | null;
+                                        orderItemId: string | null;
+                                        injection: {
+                                            injectedAt: string;
+                                            observed: boolean;
+                                            lateBy: number;
+                                            /** @enum {string|null} */
+                                            exclusion: "NEGATIVE_TEST" | "NO_SEX" | "BACKUP_METHOD" | "BREASTFEEDING" | null;
+                                        } | null;
+                                    } | null;
+                                    past: {
+                                        id: string;
+                                        version: number;
+                                        typeCode: string;
+                                        typeName: string;
+                                        /** @enum {string|null} */
+                                        group: "IUD" | "IMPLANT" | "INJECTION" | null;
+                                        startedOn: string;
+                                        expiresOn: string | null;
+                                        reviewOn: string | null;
+                                        endedOn: string | null;
+                                        endReason: string;
+                                        drugName: string;
+                                        lotNumber: string;
+                                        site: string;
+                                        place: string;
+                                        external: boolean;
+                                        byName: string;
+                                        note: string;
+                                        lateDays: number | null;
+                                        orderItemId: string | null;
+                                        injection: {
+                                            injectedAt: string;
+                                            observed: boolean;
+                                            lateBy: number;
+                                            /** @enum {string|null} */
+                                            exclusion: "NEGATIVE_TEST" | "NO_SEX" | "BACKUP_METHOD" | "BREASTFEEDING" | null;
+                                        } | null;
+                                    }[];
+                                };
+                                procedures: {
+                                    orderItemId: string;
+                                    encounterId: string;
+                                    serviceName: string;
+                                    /** @enum {string} */
+                                    form: "IUD" | "IMPLANT" | "COLPOSCOPY" | "CERVICAL_TREATMENT" | "OTHER";
+                                    /** @enum {string} */
+                                    status: "UNPAID" | "WAITING" | "DRAFT" | "SIGNED";
+                                    on: string;
+                                }[];
+                                pregnant: boolean;
+                                canUpdate: boolean;
+                                canSupport: boolean;
+                                types: {
+                                    code: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    group: "IUD" | "IMPLANT" | "INJECTION";
+                                    months: number;
+                                    lateDays: number | null;
+                                    isDefault: boolean;
+                                    isActive: boolean;
+                                    version: number | null;
+                                }[];
+                                staff: {
+                                    id: string;
+                                    name: string;
+                                    doctor: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_care.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{id}/gyn-due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ngày cần hẹn khám phụ khoa, không nói vì việc gì (#368) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                dueOn: string | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_follow_up.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{id}/cervical-screenings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi kết quả tầm soát làm nơi khác (#368) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version?: number;
+                        performedOn: string;
+                        place: string;
+                        result: {
+                            /** @enum {string} */
+                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                            outcome: string;
+                            hpvTypes: ("16" | "18" | "OTHER")[];
+                        };
+                        note: string;
+                        documentIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_care.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cervical-screenings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sửa kết quả tầm soát làm nơi khác (#368) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version?: number;
+                        performedOn: string;
+                        place: string;
+                        result: {
+                            /** @enum {string} */
+                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                            outcome: string;
+                            hpvTypes: ("16" | "18" | "OTHER")[];
+                        };
+                        note: string;
+                        documentIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_care.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cervical-screenings/{id}/next-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Bác sĩ xác nhận việc tiếp theo và ngày hẹn (#368) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        /** @enum {string} */
+                        action: "COLPOSCOPY" | "TREATMENT" | "CYTOLOGY" | "HPV" | "VIA" | "TRANSFER" | "STOP";
+                        dueOn: string | null;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_care.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cervical-screenings/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xoá kết quả nơi khác ghi nhầm (#368) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_care.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{id}/contraceptive-uses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi biện pháp tránh thai đặt nơi khác hoặc đã dùng (#368) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        typeCode: string;
+                        startedOn: string;
+                        place: string;
+                        lotNumber: string;
+                        expiresOn: string | null;
+                        endedOn: string | null;
+                        endReason: string;
+                        note: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_care.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{id}/contraceptive-injections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi mũi tiêm tránh thai (#368) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        encounterId: string | null;
+                        typeCode: string;
+                        supply: {
+                            /** Format: uuid */
+                            drugId: string | null;
+                            drugName: string;
+                            lotNumber: string;
+                            lotExpiresOn: string | null;
+                        };
+                        site: string;
+                        /** Format: date-time */
+                        injectedAt: string;
+                        /** Format: uuid */
+                        injectorId: string;
+                        nextOn: string;
+                        observed: boolean;
+                        /** @enum {string|null} */
+                        exclusion: "NEGATIVE_TEST" | "NO_SEX" | "BACKUP_METHOD" | "BREASTFEEDING" | null;
+                        counseled: boolean;
+                        pregnancyReason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_care.support */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contraceptive-uses/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ngừng biện pháp tránh thai (#368) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        endedOn: string;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_care.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contraceptive-uses/{id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xoá biện pháp ghi nhầm (#368) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_care.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gyn-supplies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mặt hàng và lô còn tồn ở chi nhánh, không có giá vốn (#368) */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    drugId: string;
+                                    name: string;
+                                    lots: {
+                                        lotNumber: string;
+                                        expiresOn: string | null;
+                                        expired: boolean;
+                                    }[];
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_care.support */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contraceptive-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh mục loại tránh thai (#368) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    code: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    group: "IUD" | "IMPLANT" | "INJECTION";
+                                    months: number;
+                                    lateDays: number | null;
+                                    isDefault: boolean;
+                                    isActive: boolean;
+                                    version: number | null;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền reference_catalog.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Thêm loại tránh thai của phòng khám (#368) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version?: number;
+                        name: string;
+                        /** @enum {string} */
+                        group: "IUD" | "IMPLANT" | "INJECTION";
+                        months: number;
+                        lateDays: number | null;
+                        isActive: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    code: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    group: "IUD" | "IMPLANT" | "INJECTION";
+                                    months: number;
+                                    lateDays: number | null;
+                                    isDefault: boolean;
+                                    isActive: boolean;
+                                    version: number | null;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền reference_catalog.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contraceptive-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sửa loại tránh thai phòng khám thêm (#368) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version?: number;
+                        name: string;
+                        /** @enum {string} */
+                        group: "IUD" | "IMPLANT" | "INJECTION";
+                        months: number;
+                        lateDays: number | null;
+                        isActive: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    code: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    group: "IUD" | "IMPLANT" | "INJECTION";
+                                    months: number;
+                                    lateDays: number | null;
+                                    isDefault: boolean;
+                                    isActive: boolean;
+                                    version: number | null;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền reference_catalog.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procedures/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Phiếu thủ thuật của một dòng chỉ định (#368) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                itemId: string;
+                                encounterId: string;
+                                patientId: string;
+                                patientName: string;
+                                patientCode: string;
+                                ageYears: number;
+                                orderNo: string;
+                                serviceName: string;
+                                /** @enum {string} */
+                                form: "IUD" | "IMPLANT" | "COLPOSCOPY" | "CERVICAL_TREATMENT" | "OTHER";
+                                riskText: string;
+                                adviceText: string;
+                                diagnosis: string;
+                                /** @enum {string} */
+                                status: "UNPAID" | "WAITING" | "DRAFT" | "SIGNED";
+                                canEdit: boolean;
+                                canObserve: boolean;
+                                pregnancy: {
+                                    careEpisodeId: string;
+                                    gestationalDays: number | null;
+                                } | null;
+                                inflammationSource: string | null;
+                                currentUse: {
+                                    id: string;
+                                    version: number;
+                                    typeCode: string;
+                                    typeName: string;
+                                    /** @enum {string|null} */
+                                    group: "IUD" | "IMPLANT" | "INJECTION" | null;
+                                    startedOn: string;
+                                    expiresOn: string | null;
+                                    reviewOn: string | null;
+                                    endedOn: string | null;
+                                    endReason: string;
+                                    drugName: string;
+                                    lotNumber: string;
+                                    site: string;
+                                    place: string;
+                                    external: boolean;
+                                    byName: string;
+                                    note: string;
+                                    lateDays: number | null;
+                                    orderItemId: string | null;
+                                    injection: {
+                                        injectedAt: string;
+                                        observed: boolean;
+                                        lateBy: number;
+                                        /** @enum {string|null} */
+                                        exclusion: "NEGATIVE_TEST" | "NO_SEX" | "BACKUP_METHOD" | "BREASTFEEDING" | null;
+                                    } | null;
+                                } | null;
+                                record: {
+                                    version: number;
+                                    data: {
+                                        consent: {
+                                            signed: boolean;
+                                            /** Format: date-time */
+                                            signedAt: string | null;
+                                            documentIds: string[];
+                                        };
+                                        /** Format: date-time */
+                                        startedAt: string | null;
+                                        /** Format: date-time */
+                                        endedAt: string | null;
+                                        /** Format: uuid */
+                                        doctorId: string | null;
+                                        overrideReason: string;
+                                        indication: string;
+                                        anesthesia: string;
+                                        description: string;
+                                        /** @enum {string|null} */
+                                        complication: "NONE" | "BLEEDING" | "PERFORATION" | "OTHER" | null;
+                                        complicationNote: string;
+                                        /** Format: date */
+                                        followUpOn: string | null;
+                                        specimen: {
+                                            sent: boolean;
+                                            count: number | null;
+                                        };
+                                        device: {
+                                            /** @enum {string|null} */
+                                            action: "NEW" | "REPLACE" | "REMOVE" | null;
+                                            typeCode: string;
+                                            supply: {
+                                                /** Format: uuid */
+                                                drugId: string | null;
+                                                drugName: string;
+                                                lotNumber: string;
+                                                lotExpiresOn: string | null;
+                                            };
+                                            /** Format: date */
+                                            expiresOn: string | null;
+                                            removeReason: string;
+                                            uterusPosition: string;
+                                            cavityMm: number | null;
+                                            stringMm: number | null;
+                                            site: string;
+                                            palpable: boolean;
+                                        } | null;
+                                        colposcopy: {
+                                            /** @enum {string|null} */
+                                            adequacy: "ADEQUATE" | "INADEQUATE" | null;
+                                            /** @enum {string|null} */
+                                            junction: "FULL" | "PARTIAL" | "NONE" | null;
+                                            /** @enum {string|null} */
+                                            zone: "TYPE1" | "TYPE2" | "TYPE3" | null;
+                                            /** @enum {string|null} */
+                                            impression: "NORMAL" | "GRADE1" | "GRADE2" | "SUSPECT" | null;
+                                            marks: {
+                                                x: number;
+                                                y: number;
+                                            }[];
+                                            biopsy: boolean;
+                                            biopsyCount: number | null;
+                                            biopsySites: string;
+                                            curettage: boolean;
+                                        } | null;
+                                        treatment: {
+                                            /** @enum {string|null} */
+                                            method: "ELECTROCAUTERY" | "LASER" | "CRYOTHERAPY" | "THERMAL" | "LEEP" | null;
+                                            /** Format: date */
+                                            hpvOn: string | null;
+                                        } | null;
+                                    };
+                                    doctorName: string;
+                                    typeName: string;
+                                    signedAt: string | null;
+                                    signedByName: string;
+                                    amendmentReason: string;
+                                    documents: {
+                                        id: string;
+                                        name: string;
+                                        url: string;
+                                    }[];
+                                } | null;
+                                observations: {
+                                    /** Format: date-time */
+                                    observedAt: string;
+                                    pulse: number | null;
+                                    bpSystolic: number | null;
+                                    bpDiastolic: number | null;
+                                    /** @enum {string} */
+                                    bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                    id: string;
+                                    byName: string;
+                                }[];
+                                types: {
+                                    code: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    group: "IUD" | "IMPLANT" | "INJECTION";
+                                    months: number;
+                                    lateDays: number | null;
+                                    isDefault: boolean;
+                                    isActive: boolean;
+                                    version: number | null;
+                                }[];
+                                doctors: {
+                                    id: string;
+                                    name: string;
+                                    doctor: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_care.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** Lưu nháp phiếu thủ thuật (#368) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version?: number;
+                        data: {
+                            consent: {
+                                signed: boolean;
+                                /** Format: date-time */
+                                signedAt: string | null;
+                                documentIds: string[];
+                            };
+                            /** Format: date-time */
+                            startedAt: string | null;
+                            /** Format: date-time */
+                            endedAt: string | null;
+                            /** Format: uuid */
+                            doctorId: string | null;
+                            overrideReason: string;
+                            indication: string;
+                            anesthesia: string;
+                            description: string;
+                            /** @enum {string|null} */
+                            complication: "NONE" | "BLEEDING" | "PERFORATION" | "OTHER" | null;
+                            complicationNote: string;
+                            /** Format: date */
+                            followUpOn: string | null;
+                            specimen: {
+                                sent: boolean;
+                                count: number | null;
+                            };
+                            device: {
+                                /** @enum {string|null} */
+                                action: "NEW" | "REPLACE" | "REMOVE" | null;
+                                typeCode: string;
+                                supply: {
+                                    /** Format: uuid */
+                                    drugId: string | null;
+                                    drugName: string;
+                                    lotNumber: string;
+                                    lotExpiresOn: string | null;
+                                };
+                                /** Format: date */
+                                expiresOn: string | null;
+                                removeReason: string;
+                                uterusPosition: string;
+                                cavityMm: number | null;
+                                stringMm: number | null;
+                                site: string;
+                                palpable: boolean;
+                            } | null;
+                            colposcopy: {
+                                /** @enum {string|null} */
+                                adequacy: "ADEQUATE" | "INADEQUATE" | null;
+                                /** @enum {string|null} */
+                                junction: "FULL" | "PARTIAL" | "NONE" | null;
+                                /** @enum {string|null} */
+                                zone: "TYPE1" | "TYPE2" | "TYPE3" | null;
+                                /** @enum {string|null} */
+                                impression: "NORMAL" | "GRADE1" | "GRADE2" | "SUSPECT" | null;
+                                marks: {
+                                    x: number;
+                                    y: number;
+                                }[];
+                                biopsy: boolean;
+                                biopsyCount: number | null;
+                                biopsySites: string;
+                                curettage: boolean;
+                            } | null;
+                            treatment: {
+                                /** @enum {string|null} */
+                                method: "ELECTROCAUTERY" | "LASER" | "CRYOTHERAPY" | "THERMAL" | "LEEP" | null;
+                                /** Format: date */
+                                hpvOn: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                itemId: string;
+                                encounterId: string;
+                                patientId: string;
+                                patientName: string;
+                                patientCode: string;
+                                ageYears: number;
+                                orderNo: string;
+                                serviceName: string;
+                                /** @enum {string} */
+                                form: "IUD" | "IMPLANT" | "COLPOSCOPY" | "CERVICAL_TREATMENT" | "OTHER";
+                                riskText: string;
+                                adviceText: string;
+                                diagnosis: string;
+                                /** @enum {string} */
+                                status: "UNPAID" | "WAITING" | "DRAFT" | "SIGNED";
+                                canEdit: boolean;
+                                canObserve: boolean;
+                                pregnancy: {
+                                    careEpisodeId: string;
+                                    gestationalDays: number | null;
+                                } | null;
+                                inflammationSource: string | null;
+                                currentUse: {
+                                    id: string;
+                                    version: number;
+                                    typeCode: string;
+                                    typeName: string;
+                                    /** @enum {string|null} */
+                                    group: "IUD" | "IMPLANT" | "INJECTION" | null;
+                                    startedOn: string;
+                                    expiresOn: string | null;
+                                    reviewOn: string | null;
+                                    endedOn: string | null;
+                                    endReason: string;
+                                    drugName: string;
+                                    lotNumber: string;
+                                    site: string;
+                                    place: string;
+                                    external: boolean;
+                                    byName: string;
+                                    note: string;
+                                    lateDays: number | null;
+                                    orderItemId: string | null;
+                                    injection: {
+                                        injectedAt: string;
+                                        observed: boolean;
+                                        lateBy: number;
+                                        /** @enum {string|null} */
+                                        exclusion: "NEGATIVE_TEST" | "NO_SEX" | "BACKUP_METHOD" | "BREASTFEEDING" | null;
+                                    } | null;
+                                } | null;
+                                record: {
+                                    version: number;
+                                    data: {
+                                        consent: {
+                                            signed: boolean;
+                                            /** Format: date-time */
+                                            signedAt: string | null;
+                                            documentIds: string[];
+                                        };
+                                        /** Format: date-time */
+                                        startedAt: string | null;
+                                        /** Format: date-time */
+                                        endedAt: string | null;
+                                        /** Format: uuid */
+                                        doctorId: string | null;
+                                        overrideReason: string;
+                                        indication: string;
+                                        anesthesia: string;
+                                        description: string;
+                                        /** @enum {string|null} */
+                                        complication: "NONE" | "BLEEDING" | "PERFORATION" | "OTHER" | null;
+                                        complicationNote: string;
+                                        /** Format: date */
+                                        followUpOn: string | null;
+                                        specimen: {
+                                            sent: boolean;
+                                            count: number | null;
+                                        };
+                                        device: {
+                                            /** @enum {string|null} */
+                                            action: "NEW" | "REPLACE" | "REMOVE" | null;
+                                            typeCode: string;
+                                            supply: {
+                                                /** Format: uuid */
+                                                drugId: string | null;
+                                                drugName: string;
+                                                lotNumber: string;
+                                                lotExpiresOn: string | null;
+                                            };
+                                            /** Format: date */
+                                            expiresOn: string | null;
+                                            removeReason: string;
+                                            uterusPosition: string;
+                                            cavityMm: number | null;
+                                            stringMm: number | null;
+                                            site: string;
+                                            palpable: boolean;
+                                        } | null;
+                                        colposcopy: {
+                                            /** @enum {string|null} */
+                                            adequacy: "ADEQUATE" | "INADEQUATE" | null;
+                                            /** @enum {string|null} */
+                                            junction: "FULL" | "PARTIAL" | "NONE" | null;
+                                            /** @enum {string|null} */
+                                            zone: "TYPE1" | "TYPE2" | "TYPE3" | null;
+                                            /** @enum {string|null} */
+                                            impression: "NORMAL" | "GRADE1" | "GRADE2" | "SUSPECT" | null;
+                                            marks: {
+                                                x: number;
+                                                y: number;
+                                            }[];
+                                            biopsy: boolean;
+                                            biopsyCount: number | null;
+                                            biopsySites: string;
+                                            curettage: boolean;
+                                        } | null;
+                                        treatment: {
+                                            /** @enum {string|null} */
+                                            method: "ELECTROCAUTERY" | "LASER" | "CRYOTHERAPY" | "THERMAL" | "LEEP" | null;
+                                            /** Format: date */
+                                            hpvOn: string | null;
+                                        } | null;
+                                    };
+                                    doctorName: string;
+                                    typeName: string;
+                                    signedAt: string | null;
+                                    signedByName: string;
+                                    amendmentReason: string;
+                                    documents: {
+                                        id: string;
+                                        name: string;
+                                        url: string;
+                                    }[];
+                                } | null;
+                                observations: {
+                                    /** Format: date-time */
+                                    observedAt: string;
+                                    pulse: number | null;
+                                    bpSystolic: number | null;
+                                    bpDiastolic: number | null;
+                                    /** @enum {string} */
+                                    bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                    id: string;
+                                    byName: string;
+                                }[];
+                                types: {
+                                    code: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    group: "IUD" | "IMPLANT" | "INJECTION";
+                                    months: number;
+                                    lateDays: number | null;
+                                    isDefault: boolean;
+                                    isActive: boolean;
+                                    version: number | null;
+                                }[];
+                                doctors: {
+                                    id: string;
+                                    name: string;
+                                    doctor: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền procedure_record.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procedures/{id}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ký phiếu thủ thuật (#368) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version?: number;
+                        data: {
+                            consent: {
+                                signed: boolean;
+                                /** Format: date-time */
+                                signedAt: string | null;
+                                documentIds: string[];
+                            };
+                            /** Format: date-time */
+                            startedAt: string | null;
+                            /** Format: date-time */
+                            endedAt: string | null;
+                            /** Format: uuid */
+                            doctorId: string | null;
+                            overrideReason: string;
+                            indication: string;
+                            anesthesia: string;
+                            description: string;
+                            /** @enum {string|null} */
+                            complication: "NONE" | "BLEEDING" | "PERFORATION" | "OTHER" | null;
+                            complicationNote: string;
+                            /** Format: date */
+                            followUpOn: string | null;
+                            specimen: {
+                                sent: boolean;
+                                count: number | null;
+                            };
+                            device: {
+                                /** @enum {string|null} */
+                                action: "NEW" | "REPLACE" | "REMOVE" | null;
+                                typeCode: string;
+                                supply: {
+                                    /** Format: uuid */
+                                    drugId: string | null;
+                                    drugName: string;
+                                    lotNumber: string;
+                                    lotExpiresOn: string | null;
+                                };
+                                /** Format: date */
+                                expiresOn: string | null;
+                                removeReason: string;
+                                uterusPosition: string;
+                                cavityMm: number | null;
+                                stringMm: number | null;
+                                site: string;
+                                palpable: boolean;
+                            } | null;
+                            colposcopy: {
+                                /** @enum {string|null} */
+                                adequacy: "ADEQUATE" | "INADEQUATE" | null;
+                                /** @enum {string|null} */
+                                junction: "FULL" | "PARTIAL" | "NONE" | null;
+                                /** @enum {string|null} */
+                                zone: "TYPE1" | "TYPE2" | "TYPE3" | null;
+                                /** @enum {string|null} */
+                                impression: "NORMAL" | "GRADE1" | "GRADE2" | "SUSPECT" | null;
+                                marks: {
+                                    x: number;
+                                    y: number;
+                                }[];
+                                biopsy: boolean;
+                                biopsyCount: number | null;
+                                biopsySites: string;
+                                curettage: boolean;
+                            } | null;
+                            treatment: {
+                                /** @enum {string|null} */
+                                method: "ELECTROCAUTERY" | "LASER" | "CRYOTHERAPY" | "THERMAL" | "LEEP" | null;
+                                /** Format: date */
+                                hpvOn: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                itemId: string;
+                                encounterId: string;
+                                patientId: string;
+                                patientName: string;
+                                patientCode: string;
+                                ageYears: number;
+                                orderNo: string;
+                                serviceName: string;
+                                /** @enum {string} */
+                                form: "IUD" | "IMPLANT" | "COLPOSCOPY" | "CERVICAL_TREATMENT" | "OTHER";
+                                riskText: string;
+                                adviceText: string;
+                                diagnosis: string;
+                                /** @enum {string} */
+                                status: "UNPAID" | "WAITING" | "DRAFT" | "SIGNED";
+                                canEdit: boolean;
+                                canObserve: boolean;
+                                pregnancy: {
+                                    careEpisodeId: string;
+                                    gestationalDays: number | null;
+                                } | null;
+                                inflammationSource: string | null;
+                                currentUse: {
+                                    id: string;
+                                    version: number;
+                                    typeCode: string;
+                                    typeName: string;
+                                    /** @enum {string|null} */
+                                    group: "IUD" | "IMPLANT" | "INJECTION" | null;
+                                    startedOn: string;
+                                    expiresOn: string | null;
+                                    reviewOn: string | null;
+                                    endedOn: string | null;
+                                    endReason: string;
+                                    drugName: string;
+                                    lotNumber: string;
+                                    site: string;
+                                    place: string;
+                                    external: boolean;
+                                    byName: string;
+                                    note: string;
+                                    lateDays: number | null;
+                                    orderItemId: string | null;
+                                    injection: {
+                                        injectedAt: string;
+                                        observed: boolean;
+                                        lateBy: number;
+                                        /** @enum {string|null} */
+                                        exclusion: "NEGATIVE_TEST" | "NO_SEX" | "BACKUP_METHOD" | "BREASTFEEDING" | null;
+                                    } | null;
+                                } | null;
+                                record: {
+                                    version: number;
+                                    data: {
+                                        consent: {
+                                            signed: boolean;
+                                            /** Format: date-time */
+                                            signedAt: string | null;
+                                            documentIds: string[];
+                                        };
+                                        /** Format: date-time */
+                                        startedAt: string | null;
+                                        /** Format: date-time */
+                                        endedAt: string | null;
+                                        /** Format: uuid */
+                                        doctorId: string | null;
+                                        overrideReason: string;
+                                        indication: string;
+                                        anesthesia: string;
+                                        description: string;
+                                        /** @enum {string|null} */
+                                        complication: "NONE" | "BLEEDING" | "PERFORATION" | "OTHER" | null;
+                                        complicationNote: string;
+                                        /** Format: date */
+                                        followUpOn: string | null;
+                                        specimen: {
+                                            sent: boolean;
+                                            count: number | null;
+                                        };
+                                        device: {
+                                            /** @enum {string|null} */
+                                            action: "NEW" | "REPLACE" | "REMOVE" | null;
+                                            typeCode: string;
+                                            supply: {
+                                                /** Format: uuid */
+                                                drugId: string | null;
+                                                drugName: string;
+                                                lotNumber: string;
+                                                lotExpiresOn: string | null;
+                                            };
+                                            /** Format: date */
+                                            expiresOn: string | null;
+                                            removeReason: string;
+                                            uterusPosition: string;
+                                            cavityMm: number | null;
+                                            stringMm: number | null;
+                                            site: string;
+                                            palpable: boolean;
+                                        } | null;
+                                        colposcopy: {
+                                            /** @enum {string|null} */
+                                            adequacy: "ADEQUATE" | "INADEQUATE" | null;
+                                            /** @enum {string|null} */
+                                            junction: "FULL" | "PARTIAL" | "NONE" | null;
+                                            /** @enum {string|null} */
+                                            zone: "TYPE1" | "TYPE2" | "TYPE3" | null;
+                                            /** @enum {string|null} */
+                                            impression: "NORMAL" | "GRADE1" | "GRADE2" | "SUSPECT" | null;
+                                            marks: {
+                                                x: number;
+                                                y: number;
+                                            }[];
+                                            biopsy: boolean;
+                                            biopsyCount: number | null;
+                                            biopsySites: string;
+                                            curettage: boolean;
+                                        } | null;
+                                        treatment: {
+                                            /** @enum {string|null} */
+                                            method: "ELECTROCAUTERY" | "LASER" | "CRYOTHERAPY" | "THERMAL" | "LEEP" | null;
+                                            /** Format: date */
+                                            hpvOn: string | null;
+                                        } | null;
+                                    };
+                                    doctorName: string;
+                                    typeName: string;
+                                    signedAt: string | null;
+                                    signedByName: string;
+                                    amendmentReason: string;
+                                    documents: {
+                                        id: string;
+                                        name: string;
+                                        url: string;
+                                    }[];
+                                } | null;
+                                observations: {
+                                    /** Format: date-time */
+                                    observedAt: string;
+                                    pulse: number | null;
+                                    bpSystolic: number | null;
+                                    bpDiastolic: number | null;
+                                    /** @enum {string} */
+                                    bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                    id: string;
+                                    byName: string;
+                                }[];
+                                types: {
+                                    code: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    group: "IUD" | "IMPLANT" | "INJECTION";
+                                    months: number;
+                                    lateDays: number | null;
+                                    isDefault: boolean;
+                                    isActive: boolean;
+                                    version: number | null;
+                                }[];
+                                doctors: {
+                                    id: string;
+                                    name: string;
+                                    doctor: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền procedure_record.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procedures/{id}/amend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đính chính phiếu đã ký (#368) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        amendmentReason: string;
+                        data: {
+                            consent: {
+                                signed: boolean;
+                                /** Format: date-time */
+                                signedAt: string | null;
+                                documentIds: string[];
+                            };
+                            /** Format: date-time */
+                            startedAt: string | null;
+                            /** Format: date-time */
+                            endedAt: string | null;
+                            /** Format: uuid */
+                            doctorId: string | null;
+                            overrideReason: string;
+                            indication: string;
+                            anesthesia: string;
+                            description: string;
+                            /** @enum {string|null} */
+                            complication: "NONE" | "BLEEDING" | "PERFORATION" | "OTHER" | null;
+                            complicationNote: string;
+                            /** Format: date */
+                            followUpOn: string | null;
+                            specimen: {
+                                sent: boolean;
+                                count: number | null;
+                            };
+                            device: {
+                                /** @enum {string|null} */
+                                action: "NEW" | "REPLACE" | "REMOVE" | null;
+                                typeCode: string;
+                                supply: {
+                                    /** Format: uuid */
+                                    drugId: string | null;
+                                    drugName: string;
+                                    lotNumber: string;
+                                    lotExpiresOn: string | null;
+                                };
+                                /** Format: date */
+                                expiresOn: string | null;
+                                removeReason: string;
+                                uterusPosition: string;
+                                cavityMm: number | null;
+                                stringMm: number | null;
+                                site: string;
+                                palpable: boolean;
+                            } | null;
+                            colposcopy: {
+                                /** @enum {string|null} */
+                                adequacy: "ADEQUATE" | "INADEQUATE" | null;
+                                /** @enum {string|null} */
+                                junction: "FULL" | "PARTIAL" | "NONE" | null;
+                                /** @enum {string|null} */
+                                zone: "TYPE1" | "TYPE2" | "TYPE3" | null;
+                                /** @enum {string|null} */
+                                impression: "NORMAL" | "GRADE1" | "GRADE2" | "SUSPECT" | null;
+                                marks: {
+                                    x: number;
+                                    y: number;
+                                }[];
+                                biopsy: boolean;
+                                biopsyCount: number | null;
+                                biopsySites: string;
+                                curettage: boolean;
+                            } | null;
+                            treatment: {
+                                /** @enum {string|null} */
+                                method: "ELECTROCAUTERY" | "LASER" | "CRYOTHERAPY" | "THERMAL" | "LEEP" | null;
+                                /** Format: date */
+                                hpvOn: string | null;
+                            } | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                itemId: string;
+                                encounterId: string;
+                                patientId: string;
+                                patientName: string;
+                                patientCode: string;
+                                ageYears: number;
+                                orderNo: string;
+                                serviceName: string;
+                                /** @enum {string} */
+                                form: "IUD" | "IMPLANT" | "COLPOSCOPY" | "CERVICAL_TREATMENT" | "OTHER";
+                                riskText: string;
+                                adviceText: string;
+                                diagnosis: string;
+                                /** @enum {string} */
+                                status: "UNPAID" | "WAITING" | "DRAFT" | "SIGNED";
+                                canEdit: boolean;
+                                canObserve: boolean;
+                                pregnancy: {
+                                    careEpisodeId: string;
+                                    gestationalDays: number | null;
+                                } | null;
+                                inflammationSource: string | null;
+                                currentUse: {
+                                    id: string;
+                                    version: number;
+                                    typeCode: string;
+                                    typeName: string;
+                                    /** @enum {string|null} */
+                                    group: "IUD" | "IMPLANT" | "INJECTION" | null;
+                                    startedOn: string;
+                                    expiresOn: string | null;
+                                    reviewOn: string | null;
+                                    endedOn: string | null;
+                                    endReason: string;
+                                    drugName: string;
+                                    lotNumber: string;
+                                    site: string;
+                                    place: string;
+                                    external: boolean;
+                                    byName: string;
+                                    note: string;
+                                    lateDays: number | null;
+                                    orderItemId: string | null;
+                                    injection: {
+                                        injectedAt: string;
+                                        observed: boolean;
+                                        lateBy: number;
+                                        /** @enum {string|null} */
+                                        exclusion: "NEGATIVE_TEST" | "NO_SEX" | "BACKUP_METHOD" | "BREASTFEEDING" | null;
+                                    } | null;
+                                } | null;
+                                record: {
+                                    version: number;
+                                    data: {
+                                        consent: {
+                                            signed: boolean;
+                                            /** Format: date-time */
+                                            signedAt: string | null;
+                                            documentIds: string[];
+                                        };
+                                        /** Format: date-time */
+                                        startedAt: string | null;
+                                        /** Format: date-time */
+                                        endedAt: string | null;
+                                        /** Format: uuid */
+                                        doctorId: string | null;
+                                        overrideReason: string;
+                                        indication: string;
+                                        anesthesia: string;
+                                        description: string;
+                                        /** @enum {string|null} */
+                                        complication: "NONE" | "BLEEDING" | "PERFORATION" | "OTHER" | null;
+                                        complicationNote: string;
+                                        /** Format: date */
+                                        followUpOn: string | null;
+                                        specimen: {
+                                            sent: boolean;
+                                            count: number | null;
+                                        };
+                                        device: {
+                                            /** @enum {string|null} */
+                                            action: "NEW" | "REPLACE" | "REMOVE" | null;
+                                            typeCode: string;
+                                            supply: {
+                                                /** Format: uuid */
+                                                drugId: string | null;
+                                                drugName: string;
+                                                lotNumber: string;
+                                                lotExpiresOn: string | null;
+                                            };
+                                            /** Format: date */
+                                            expiresOn: string | null;
+                                            removeReason: string;
+                                            uterusPosition: string;
+                                            cavityMm: number | null;
+                                            stringMm: number | null;
+                                            site: string;
+                                            palpable: boolean;
+                                        } | null;
+                                        colposcopy: {
+                                            /** @enum {string|null} */
+                                            adequacy: "ADEQUATE" | "INADEQUATE" | null;
+                                            /** @enum {string|null} */
+                                            junction: "FULL" | "PARTIAL" | "NONE" | null;
+                                            /** @enum {string|null} */
+                                            zone: "TYPE1" | "TYPE2" | "TYPE3" | null;
+                                            /** @enum {string|null} */
+                                            impression: "NORMAL" | "GRADE1" | "GRADE2" | "SUSPECT" | null;
+                                            marks: {
+                                                x: number;
+                                                y: number;
+                                            }[];
+                                            biopsy: boolean;
+                                            biopsyCount: number | null;
+                                            biopsySites: string;
+                                            curettage: boolean;
+                                        } | null;
+                                        treatment: {
+                                            /** @enum {string|null} */
+                                            method: "ELECTROCAUTERY" | "LASER" | "CRYOTHERAPY" | "THERMAL" | "LEEP" | null;
+                                            /** Format: date */
+                                            hpvOn: string | null;
+                                        } | null;
+                                    };
+                                    doctorName: string;
+                                    typeName: string;
+                                    signedAt: string | null;
+                                    signedByName: string;
+                                    amendmentReason: string;
+                                    documents: {
+                                        id: string;
+                                        name: string;
+                                        url: string;
+                                    }[];
+                                } | null;
+                                observations: {
+                                    /** Format: date-time */
+                                    observedAt: string;
+                                    pulse: number | null;
+                                    bpSystolic: number | null;
+                                    bpDiastolic: number | null;
+                                    /** @enum {string} */
+                                    bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                    id: string;
+                                    byName: string;
+                                }[];
+                                types: {
+                                    code: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    group: "IUD" | "IMPLANT" | "INJECTION";
+                                    months: number;
+                                    lateDays: number | null;
+                                    isDefault: boolean;
+                                    isActive: boolean;
+                                    version: number | null;
+                                }[];
+                                doctors: {
+                                    id: string;
+                                    name: string;
+                                    doctor: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền procedure_record.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/procedures/{id}/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi một lần theo dõi sau thủ thuật (#368) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        observedAt: string;
+                        pulse: number | null;
+                        bpSystolic: number | null;
+                        bpDiastolic: number | null;
+                        /** @enum {string} */
+                        bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                itemId: string;
+                                encounterId: string;
+                                patientId: string;
+                                patientName: string;
+                                patientCode: string;
+                                ageYears: number;
+                                orderNo: string;
+                                serviceName: string;
+                                /** @enum {string} */
+                                form: "IUD" | "IMPLANT" | "COLPOSCOPY" | "CERVICAL_TREATMENT" | "OTHER";
+                                riskText: string;
+                                adviceText: string;
+                                diagnosis: string;
+                                /** @enum {string} */
+                                status: "UNPAID" | "WAITING" | "DRAFT" | "SIGNED";
+                                canEdit: boolean;
+                                canObserve: boolean;
+                                pregnancy: {
+                                    careEpisodeId: string;
+                                    gestationalDays: number | null;
+                                } | null;
+                                inflammationSource: string | null;
+                                currentUse: {
+                                    id: string;
+                                    version: number;
+                                    typeCode: string;
+                                    typeName: string;
+                                    /** @enum {string|null} */
+                                    group: "IUD" | "IMPLANT" | "INJECTION" | null;
+                                    startedOn: string;
+                                    expiresOn: string | null;
+                                    reviewOn: string | null;
+                                    endedOn: string | null;
+                                    endReason: string;
+                                    drugName: string;
+                                    lotNumber: string;
+                                    site: string;
+                                    place: string;
+                                    external: boolean;
+                                    byName: string;
+                                    note: string;
+                                    lateDays: number | null;
+                                    orderItemId: string | null;
+                                    injection: {
+                                        injectedAt: string;
+                                        observed: boolean;
+                                        lateBy: number;
+                                        /** @enum {string|null} */
+                                        exclusion: "NEGATIVE_TEST" | "NO_SEX" | "BACKUP_METHOD" | "BREASTFEEDING" | null;
+                                    } | null;
+                                } | null;
+                                record: {
+                                    version: number;
+                                    data: {
+                                        consent: {
+                                            signed: boolean;
+                                            /** Format: date-time */
+                                            signedAt: string | null;
+                                            documentIds: string[];
+                                        };
+                                        /** Format: date-time */
+                                        startedAt: string | null;
+                                        /** Format: date-time */
+                                        endedAt: string | null;
+                                        /** Format: uuid */
+                                        doctorId: string | null;
+                                        overrideReason: string;
+                                        indication: string;
+                                        anesthesia: string;
+                                        description: string;
+                                        /** @enum {string|null} */
+                                        complication: "NONE" | "BLEEDING" | "PERFORATION" | "OTHER" | null;
+                                        complicationNote: string;
+                                        /** Format: date */
+                                        followUpOn: string | null;
+                                        specimen: {
+                                            sent: boolean;
+                                            count: number | null;
+                                        };
+                                        device: {
+                                            /** @enum {string|null} */
+                                            action: "NEW" | "REPLACE" | "REMOVE" | null;
+                                            typeCode: string;
+                                            supply: {
+                                                /** Format: uuid */
+                                                drugId: string | null;
+                                                drugName: string;
+                                                lotNumber: string;
+                                                lotExpiresOn: string | null;
+                                            };
+                                            /** Format: date */
+                                            expiresOn: string | null;
+                                            removeReason: string;
+                                            uterusPosition: string;
+                                            cavityMm: number | null;
+                                            stringMm: number | null;
+                                            site: string;
+                                            palpable: boolean;
+                                        } | null;
+                                        colposcopy: {
+                                            /** @enum {string|null} */
+                                            adequacy: "ADEQUATE" | "INADEQUATE" | null;
+                                            /** @enum {string|null} */
+                                            junction: "FULL" | "PARTIAL" | "NONE" | null;
+                                            /** @enum {string|null} */
+                                            zone: "TYPE1" | "TYPE2" | "TYPE3" | null;
+                                            /** @enum {string|null} */
+                                            impression: "NORMAL" | "GRADE1" | "GRADE2" | "SUSPECT" | null;
+                                            marks: {
+                                                x: number;
+                                                y: number;
+                                            }[];
+                                            biopsy: boolean;
+                                            biopsyCount: number | null;
+                                            biopsySites: string;
+                                            curettage: boolean;
+                                        } | null;
+                                        treatment: {
+                                            /** @enum {string|null} */
+                                            method: "ELECTROCAUTERY" | "LASER" | "CRYOTHERAPY" | "THERMAL" | "LEEP" | null;
+                                            /** Format: date */
+                                            hpvOn: string | null;
+                                        } | null;
+                                    };
+                                    doctorName: string;
+                                    typeName: string;
+                                    signedAt: string | null;
+                                    signedByName: string;
+                                    amendmentReason: string;
+                                    documents: {
+                                        id: string;
+                                        name: string;
+                                        url: string;
+                                    }[];
+                                } | null;
+                                observations: {
+                                    /** Format: date-time */
+                                    observedAt: string;
+                                    pulse: number | null;
+                                    bpSystolic: number | null;
+                                    bpDiastolic: number | null;
+                                    /** @enum {string} */
+                                    bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                    id: string;
+                                    byName: string;
+                                }[];
+                                types: {
+                                    code: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    group: "IUD" | "IMPLANT" | "INJECTION";
+                                    months: number;
+                                    lateDays: number | null;
+                                    isDefault: boolean;
+                                    isActive: boolean;
+                                    version: number | null;
+                                }[];
+                                doctors: {
+                                    id: string;
+                                    name: string;
+                                    doctor: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_care.support */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gyn-follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách theo dõi phụ khoa của chi nhánh (#368) */
+        get: {
+            parameters: {
+                query?: {
+                    topic?: "SCREENING" | "CONTRACEPTION";
+                    tab?: "overdue" | "abnormal" | "soon" | "all";
+                    kind?: ("HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY") | ("COLPOSCOPY" | "TREATMENT") | ("IUD" | "IMPLANT" | "INJECTION");
+                    q?: string;
+                    offset?: number | null;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                restricted: boolean;
+                                items: {
+                                    patientId: string;
+                                    patientCode: string;
+                                    patientName: string;
+                                    phone: string;
+                                    lastText: string | null;
+                                    lastOn: string | null;
+                                    resultText: string | null;
+                                    abnormal: boolean;
+                                    taskText: string;
+                                    dueOn: string | null;
+                                    lateBy: number;
+                                    tooLate: boolean;
+                                    lastContact: {
+                                        contactedOn: string;
+                                        /** @enum {string} */
+                                        result: "REACHED" | "NO_ANSWER" | "CALL_BACK";
+                                        callBackOn: string | null;
+                                        note: string | null;
+                                        byName: string;
+                                    } | null;
+                                }[];
+                                counts: {
+                                    overdue: number;
+                                    abnormal: number;
+                                    soon: number;
+                                    all: number;
+                                };
+                                nextOffset: number | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_follow_up.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gyn-follow-ups/{patientId}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhật ký cuộc gọi nhắc khám phụ khoa (#368) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    contactedAt: string;
+                                    /** @enum {string} */
+                                    result: "REACHED" | "NO_ANSWER" | "CALL_BACK";
+                                    callBackOn: string | null;
+                                    note: string | null;
+                                    byName: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_follow_up.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ghi một cuộc gọi nhắc khám phụ khoa (#368) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        result: "REACHED" | "NO_ANSWER" | "CALL_BACK";
+                        callBackOn: string | null;
+                        note: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    contactedAt: string;
+                                    /** @enum {string} */
+                                    result: "REACHED" | "NO_ANSWER" | "CALL_BACK";
+                                    callBackOn: string | null;
+                                    note: string | null;
+                                    byName: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ (OBGYN_INVALID) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_follow_up.contact */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/gyn-follow-ups/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xuất Excel danh sách theo dõi phụ khoa (#368) */
+        get: {
+            parameters: {
+                query?: {
+                    topic?: "SCREENING" | "CONTRACEPTION";
+                    tab?: "overdue" | "abnormal" | "soon" | "all";
+                    kind?: ("HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY") | ("COLPOSCOPY" | "TREATMENT") | ("IUD" | "IMPLANT" | "INJECTION");
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp .xlsx */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền gyn_follow_up.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/encounters/{id}/abortion-record": {
         parameters: {
             query?: never;
@@ -45052,7 +48855,7 @@ export interface paths {
                             data: {
                                 items: {
                                     /** @enum {string} */
-                                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
+                                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "TECH_SERVICE_PROCEDURE" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
                                     label: string;
                                     prefix: string;
                                     template: string;
@@ -45600,7 +49403,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
+                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "TECH_SERVICE_PROCEDURE" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
                 };
                 cookie?: never;
             };
@@ -45625,7 +49428,7 @@ export interface paths {
                         "application/json": {
                             data: {
                                 /** @enum {string} */
-                                codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
+                                codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "TECH_SERVICE_PROCEDURE" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
                                 label: string;
                                 prefix: string;
                                 template: string;
@@ -51504,7 +55307,7 @@ export interface paths {
                                 };
                                 byKind: {
                                     /** @enum {string} */
-                                    kind: "LAB" | "IMAGING" | "FUNCTIONAL" | "OTHER";
+                                    kind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE" | "OTHER";
                                     ordered: number;
                                     inHouse: number;
                                     external: number;
@@ -51515,7 +55318,7 @@ export interface paths {
                                 topServices: {
                                     name: string;
                                     /** @enum {string} */
-                                    kind: "LAB" | "IMAGING" | "FUNCTIONAL" | "OTHER";
+                                    kind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE" | "OTHER";
                                     ordered: number;
                                     completed: number;
                                     avgMinutes: number | null;
@@ -51530,7 +55333,7 @@ export interface paths {
                                     patientName: string;
                                     serviceName: string;
                                     /** @enum {string} */
-                                    kind: "LAB" | "IMAGING" | "FUNCTIONAL" | "OTHER";
+                                    kind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE" | "OTHER";
                                     branchName: string;
                                     orderedAt: string;
                                     turnaroundMinutes: number;
@@ -61330,7 +65133,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string | null;
                                     /** @enum {string} */
-                                    documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "REPORT";
+                                    documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "PROCEDURE_CONSENT" | "PROCEDURE_RECORD" | "REPORT";
                                     name: string;
                                     /** @enum {string} */
                                     paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";
@@ -61421,7 +65224,7 @@ export interface paths {
                                 catalog: {
                                     documentTypes: {
                                         /** @enum {string} */
-                                        documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "REPORT";
+                                        documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "PROCEDURE_CONSENT" | "PROCEDURE_RECORD" | "REPORT";
                                         label: string;
                                         group: string;
                                         allowedPapers: ("A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40")[];
@@ -62134,7 +65937,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "REPORT";
+                        documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "PROCEDURE_CONSENT" | "PROCEDURE_RECORD" | "REPORT";
                         name: string;
                         /** @enum {string} */
                         paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";
@@ -62234,7 +66037,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string | null;
                                 /** @enum {string} */
-                                documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "REPORT";
+                                documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "PROCEDURE_CONSENT" | "PROCEDURE_RECORD" | "REPORT";
                                 name: string;
                                 /** @enum {string} */
                                 paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";
@@ -62436,7 +66239,7 @@ export interface paths {
                             data: {
                                 items: {
                                     /** @enum {string} */
-                                    documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "REPORT";
+                                    documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "PROCEDURE_CONSENT" | "PROCEDURE_RECORD" | "REPORT";
                                     /** @enum {string} */
                                     paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";
                                     widthMm: number;
@@ -62672,7 +66475,7 @@ export interface paths {
                             showTaxCode: boolean;
                             showDivider: boolean;
                         };
-                        documentTypes: ("PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "REPORT")[];
+                        documentTypes: ("PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "PROCEDURE_CONSENT" | "PROCEDURE_RECORD" | "REPORT")[];
                     };
                 };
             };
@@ -62963,7 +66766,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string | null;
                                 /** @enum {string} */
-                                documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "REPORT";
+                                documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "PROCEDURE_CONSENT" | "PROCEDURE_RECORD" | "REPORT";
                                 name: string;
                                 /** @enum {string} */
                                 paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";
@@ -83546,6 +87349,14 @@ export interface paths {
                                 }[];
                                 enteredByName: string | null;
                                 enteredAt: string | null;
+                                /** @enum {string|null} */
+                                screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                screening: {
+                                    /** @enum {string} */
+                                    method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                    outcome: string;
+                                    hpvTypes: ("16" | "18" | "OTHER")[];
+                                } | null;
                             };
                             meta: Record<string, never>;
                         };
@@ -83778,6 +87589,12 @@ export interface paths {
                             valueText: string | null;
                         }[];
                         noFetalSexConfirmed?: boolean;
+                        screening?: {
+                            /** @enum {string} */
+                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                            outcome: string;
+                            hpvTypes: ("16" | "18" | "OTHER")[];
+                        };
                     };
                 };
             };
@@ -84228,7 +88045,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    kind?: "LAB" | "IMAGING" | "FUNCTIONAL";
+                    kind?: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                     search?: string;
                     categoryCode?: string;
                     inHouse?: "true" | "false";
@@ -84256,7 +88073,7 @@ export interface paths {
                                     shortName: string | null;
                                     nationalCode: string | null;
                                     /** @enum {string} */
-                                    serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                    serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                     categoryCode: string | null;
                                     specimenTypeCode: string | null;
                                     isPerformedInHouse: boolean;
@@ -84269,6 +88086,12 @@ export interface paths {
                                     resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                     isActive: boolean;
                                     sortOrder: number;
+                                    /** @enum {string|null} */
+                                    procedureForm: "IUD" | "IMPLANT" | "COLPOSCOPY" | "CERVICAL_TREATMENT" | "OTHER" | null;
+                                    /** @enum {string|null} */
+                                    screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                    riskText: string | null;
+                                    adviceText: string | null;
                                     version: number;
                                     currentPrices: {
                                         priceTypeCode: string;
@@ -84281,6 +88104,7 @@ export interface paths {
                                     LAB: number;
                                     IMAGING: number;
                                     FUNCTIONAL: number;
+                                    PROCEDURE: number;
                                     total: number;
                                 };
                             };
@@ -84351,7 +88175,13 @@ export interface paths {
                         /** @default 0 */
                         sortOrder?: number;
                         /** @enum {string} */
-                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                        procedureForm?: "IUD" | "IMPLANT" | "COLPOSCOPY" | "CERVICAL_TREATMENT" | "OTHER";
+                        /** @enum {string} */
+                        screeningKind?: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY";
+                        riskText?: string;
+                        adviceText?: string;
+                        /** @enum {string} */
+                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                         partnerPrices?: {
                             /** Format: uuid */
                             supplierId: string;
@@ -84390,7 +88220,7 @@ export interface paths {
                                 shortName: string | null;
                                 nationalCode: string | null;
                                 /** @enum {string} */
-                                serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                 categoryCode: string | null;
                                 specimenTypeCode: string | null;
                                 isPerformedInHouse: boolean;
@@ -84403,6 +88233,12 @@ export interface paths {
                                 resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                 isActive: boolean;
                                 sortOrder: number;
+                                /** @enum {string|null} */
+                                procedureForm: "IUD" | "IMPLANT" | "COLPOSCOPY" | "CERVICAL_TREATMENT" | "OTHER" | null;
+                                /** @enum {string|null} */
+                                screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                riskText: string | null;
+                                adviceText: string | null;
                                 version: number;
                                 currentPrices: {
                                     priceTypeCode: string;
@@ -84549,7 +88385,7 @@ export interface paths {
                                 shortName: string | null;
                                 nationalCode: string | null;
                                 /** @enum {string} */
-                                serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                 categoryCode: string | null;
                                 specimenTypeCode: string | null;
                                 isPerformedInHouse: boolean;
@@ -84562,6 +88398,12 @@ export interface paths {
                                 resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                 isActive: boolean;
                                 sortOrder: number;
+                                /** @enum {string|null} */
+                                procedureForm: "IUD" | "IMPLANT" | "COLPOSCOPY" | "CERVICAL_TREATMENT" | "OTHER" | null;
+                                /** @enum {string|null} */
+                                screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                riskText: string | null;
+                                adviceText: string | null;
                                 version: number;
                                 currentPrices: {
                                     priceTypeCode: string;
@@ -84693,6 +88535,12 @@ export interface paths {
                         resultType?: "INDICATORS" | "NARRATIVE" | "BOTH";
                         isActive?: boolean;
                         sortOrder?: number;
+                        /** @enum {string} */
+                        procedureForm?: "IUD" | "IMPLANT" | "COLPOSCOPY" | "CERVICAL_TREATMENT" | "OTHER";
+                        /** @enum {string|null} */
+                        screeningKind?: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                        riskText?: string | null;
+                        adviceText?: string | null;
                         prices?: {
                             priceTypeCode: string;
                             amount: number;
@@ -84724,7 +88572,7 @@ export interface paths {
                                 shortName: string | null;
                                 nationalCode: string | null;
                                 /** @enum {string} */
-                                serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                 categoryCode: string | null;
                                 specimenTypeCode: string | null;
                                 isPerformedInHouse: boolean;
@@ -84737,6 +88585,12 @@ export interface paths {
                                 resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                 isActive: boolean;
                                 sortOrder: number;
+                                /** @enum {string|null} */
+                                procedureForm: "IUD" | "IMPLANT" | "COLPOSCOPY" | "CERVICAL_TREATMENT" | "OTHER" | null;
+                                /** @enum {string|null} */
+                                screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                riskText: string | null;
+                                adviceText: string | null;
                                 version: number;
                                 currentPrices: {
                                     priceTypeCode: string;
@@ -91201,7 +95055,7 @@ export interface paths {
                                         packageId: string | null;
                                         placeName: string | null;
                                         /** @enum {string|null} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | null;
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE" | null;
                                         note: string | null;
                                         /** @enum {string} */
                                         status: "ORDERED" | "CANCELLED" | "IN_PROGRESS" | "RESULTED" | "COMPLETED";
@@ -91362,7 +95216,7 @@ export interface paths {
                                         packageId: string | null;
                                         placeName: string | null;
                                         /** @enum {string|null} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | null;
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE" | null;
                                         note: string | null;
                                         /** @enum {string} */
                                         status: "ORDERED" | "CANCELLED" | "IN_PROGRESS" | "RESULTED" | "COMPLETED";
@@ -91940,7 +95794,7 @@ export interface paths {
                                     /** @enum {string|null} */
                                     gender: "male" | "female" | "other" | null;
                                     /** @enum {string} */
-                                    serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                    serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                     serviceNames: string[];
                                     specimenNames: string[];
                                     categoryNames: string[];
@@ -92382,7 +96236,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -92668,6 +96522,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -93101,7 +96963,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -93387,6 +97249,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -93568,6 +97438,12 @@ export interface paths {
                                 leftFollicles: number[];
                             } | null;
                             noFetalSexConfirmed?: boolean;
+                            screening?: {
+                                /** @enum {string} */
+                                method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                outcome: string;
+                                hpvTypes: ("16" | "18" | "OTHER")[];
+                            } | null;
                         }[];
                         /** Format: date-time */
                         resultedAt?: string;
@@ -93614,7 +97490,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -93900,6 +97776,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -94127,6 +98011,12 @@ export interface paths {
                                 leftFollicles: number[];
                             } | null;
                             noFetalSexConfirmed?: boolean;
+                            screening?: {
+                                /** @enum {string} */
+                                method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                outcome: string;
+                                hpvTypes: ("16" | "18" | "OTHER")[];
+                            } | null;
                         }[];
                         /** Format: date-time */
                         resultedAt?: string;
@@ -94173,7 +98063,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -94459,6 +98349,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -94644,7 +98542,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -94930,6 +98828,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -95094,7 +99000,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -95380,6 +99286,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -95622,7 +99536,7 @@ export interface paths {
                                     /** @enum {string|null} */
                                     gender: "male" | "female" | "other" | null;
                                     /** @enum {string} */
-                                    serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                    serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                     serviceNames: string[];
                                     specimenNames: string[];
                                     categoryNames: string[];
@@ -96064,7 +99978,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -96350,6 +100264,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -96867,7 +100789,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -97153,6 +101075,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -97334,6 +101264,12 @@ export interface paths {
                                 leftFollicles: number[];
                             } | null;
                             noFetalSexConfirmed?: boolean;
+                            screening?: {
+                                /** @enum {string} */
+                                method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                outcome: string;
+                                hpvTypes: ("16" | "18" | "OTHER")[];
+                            } | null;
                         }[];
                         /** Format: date-time */
                         resultedAt?: string;
@@ -97380,7 +101316,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -97666,6 +101602,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -97893,6 +101837,12 @@ export interface paths {
                                 leftFollicles: number[];
                             } | null;
                             noFetalSexConfirmed?: boolean;
+                            screening?: {
+                                /** @enum {string} */
+                                method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                outcome: string;
+                                hpvTypes: ("16" | "18" | "OTHER")[];
+                            } | null;
                         }[];
                         /** Format: date-time */
                         resultedAt?: string;
@@ -97939,7 +101889,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -98225,6 +102175,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -98410,7 +102368,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -98696,6 +102654,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -98860,7 +102826,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -99146,6 +103112,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -99398,7 +103372,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -99684,6 +103658,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -99848,7 +103830,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -100134,6 +104116,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;
@@ -100299,7 +104289,7 @@ export interface paths {
                                         code: string | null;
                                         name: string;
                                         /** @enum {string} */
-                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL";
+                                        serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE";
                                         /** @enum {string} */
                                         resultType: "INDICATORS" | "NARRATIVE" | "BOTH";
                                         specimenTypeName: string | null;
@@ -100585,6 +104575,14 @@ export interface paths {
                                         } | null;
                                         isFetal: boolean;
                                         noFetalSexConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        screeningKind: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | null;
+                                        screening: {
+                                            /** @enum {string} */
+                                            method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                            outcome: string;
+                                            hpvTypes: ("16" | "18" | "OTHER")[];
+                                        } | null;
                                     }[];
                                     /** Format: uuid */
                                     performedById: string | null;

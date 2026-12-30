@@ -1,5 +1,6 @@
 import type { ParaclinicalResultForm, ParaclinicalResultSection, SaveParaclinicalResultRequest, UltrasoundContext } from '@nexamed/shared';
 import { findFetalSexWords, freeTextsOf, isObstetricKind, type UltrasoundMeasurements } from '../ultrasound/ultrasound-model';
+import { EMPTY_SCREENING, toScreeningResult, type ScreeningDraft } from '../gyn-care/gyn-care-view';
 import { measurementsOf, reportTexts, scanDraft, scanErrors, type ReportDraft } from '../ultrasound/ultrasound-form';
 
 /** Bản đang nhập của một dịch vụ ở màn Nhập kết quả. */
@@ -7,6 +8,8 @@ export interface SectionDraft extends ReportDraft {
   values: Record<string, { valueText: string; note: string }>;
   /** Người duyệt đã xác nhận ảnh và tệp không ghi giới tính thai. */
   confirmed: boolean;
+  /** Phân loại tầm soát cổ tử cung (#368); chỉ dùng khi dịch vụ có khai. */
+  screening: ScreeningDraft;
 }
 
 export function initDraft(s: ParaclinicalResultSection): SectionDraft {
@@ -19,6 +22,7 @@ export function initDraft(s: ParaclinicalResultSection): SectionDraft {
     conclusion: s.conclusionText ?? '',
     conclusionSource: null,
     confirmed: s.noFetalSexConfirmed,
+    screening: s.screening ? { outcome: s.screening.outcome, hpvTypes: s.screening.hpvTypes } : EMPTY_SCREENING,
   };
 }
 export const initDrafts = (form: ParaclinicalResultForm): Record<string, SectionDraft> => Object.fromEntries(form.sections.map((s) => [s.itemId, initDraft(s)]));
@@ -33,6 +37,8 @@ export const isFetalDraft = (s: ParaclinicalResultSection, d: SectionDraft): boo
 export const hasFiles = (s: ParaclinicalResultSection): boolean => s.images.length + (s.dicomFiles?.length ?? 0) > 0;
 export const hasScanErrors = (d: SectionDraft): boolean => d.scan !== null && Object.keys(scanErrors(d.scan)).length > 0;
 
+export const missingScreening = (s: ParaclinicalResultSection, d: SectionDraft): boolean => s.screeningKind !== null && d.screening.outcome === '';
+
 export function toSaveSection(s: ParaclinicalResultSection, d: SectionDraft, on: string) {
   const measurements = draftMeasurements(s, d, on);
   const texts = reportTexts(d, measurements);
@@ -43,6 +49,7 @@ export function toSaveSection(s: ParaclinicalResultSection, d: SectionDraft, on:
     conclusionText: texts.conclusion.trim() || null,
     measurements,
     noFetalSexConfirmed: d.confirmed,
+    ...(s.screeningKind ? { screening: toScreeningResult(s.screeningKind, d.screening) } : {}),
   } satisfies SaveParaclinicalResultRequest['sections'][number];
 }
 

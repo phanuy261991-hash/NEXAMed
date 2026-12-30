@@ -110,7 +110,7 @@ function TemplateDialog({ template, readOnly, canManageMeasures, onReload, onClo
   const lastField = useRef<'rt-desc' | 'rt-concl'>('rt-concl');
   const pending = create.isPending || update.isPending;
 
-  const services = (servicesQuery.data?.items ?? []).filter((s) => kind === '' || (s.serviceKind !== 'LAB' && s.resultType !== 'INDICATORS'));
+  const services = (servicesQuery.data?.items ?? []).filter((s) => s.serviceKind !== 'PROCEDURE' && (kind === '' || (s.serviceKind !== 'LAB' && s.resultType !== 'INDICATORS')));
   const service = servicesQuery.data?.items.find((s) => s.id === serviceId);
   const serviceOptions = [
     ...(serviceId === '' ? [{ value: '', label: 'Chọn dịch vụ' }] : []),

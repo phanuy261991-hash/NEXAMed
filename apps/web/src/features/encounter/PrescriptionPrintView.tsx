@@ -3,6 +3,7 @@ import type { PrescriptionDocument, PrescriptionItem, PrescriptionPrintInfo, Pri
 import { formatPrintDate } from '../../shared/format/print-date';
 import { Code128Barcode } from '../../shared/print/Code128Barcode';
 import { PrintDocument } from '../../shared/print/PrintDocument';
+import { PrintStack } from '../../shared/print/PrintPortal';
 import { quantityInWords } from '../../shared/format/vietnamese-number-words';
 import { padSmallQuantity } from '../../shared/format/pad-small-quantity';
 import { pregnancyPrintText } from '../care-episode/pregnancy-view';
@@ -93,7 +94,7 @@ export function PrescriptionPrintView({
   }
   const shown = printDocumentId ? documents.filter((d) => d.id === printDocumentId) : documents;
   return (
-    <div className="print-stack">
+    <PrintStack>
       {shown.map((doc) => (
         <PrescriptionSheet
           key={doc.id}
@@ -103,7 +104,7 @@ export function PrescriptionPrintView({
           pageLabel={documents.length > 1 ? `Tờ ${documents.findIndex((d) => d.id === doc.id) + 1}/${documents.length}` : undefined}
         />
       ))}
-    </div>
+    </PrintStack>
   );
 }
 

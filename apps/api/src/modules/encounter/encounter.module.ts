@@ -118,6 +118,6 @@ import { EncounterReaderAdapter } from '../../infrastructure/encounter/encounter
     CareEpisodeRepository,
     { provide: ENCOUNTER_READER_PORT, useClass: EncounterReaderAdapter },
   ],
-  exports: [EncounterRepository, PrescriptionRepository, PatientExternalMedicationRepository, DiagnosisRepository, ENCOUNTER_READER_PORT, PrescriptionInteropDataService],
+  exports: [EncounterRepository, PrescriptionRepository, PatientExternalMedicationRepository, DiagnosisRepository, GynecologicalExamRepository, ENCOUNTER_READER_PORT, PrescriptionInteropDataService],
 })
 export class EncounterModule {}

@@ -3,6 +3,7 @@ import type { ClinicPrintHeader, PrintDocumentType, PrintPaperSize, PrintTemplat
 import { resolveApiUrl } from '../api/client';
 import { useClinicPrintHeaderQuery } from './clinic-print-header.queries';
 import { usePrintPaperChoice } from './print-paper-choice';
+import { PrintPortal, PrintStackContext } from './PrintPortal';
 import { PrintPreviewContext } from './print-preview.context';
 import { buildPageRule, usePrintPageStyle } from './print-page-style';
 import { useResolvedPrintTemplate } from './print-template.queries';
@@ -124,6 +125,7 @@ export function PrintDocument({
   children: ReactNode | ((context: PrintRenderContext) => ReactNode);
 }) {
   const preview = useContext(PrintPreviewContext);
+  const inStack = useContext(PrintStackContext);
   const resolved = useResolvedPrintTemplate(documentType);
   const headerQuery = useClinicPrintHeaderQuery(branchId);
 
@@ -160,7 +162,7 @@ export function PrintDocument({
     fillPage && heightMm ? { display: 'flex', flexDirection: 'column', minHeight: `${(heightMm - config.margins.topMm - config.margins.bottomMm - 1) / zoom}mm` } : {};
   const showSignatures = (fixedFooter || footer.showSignature) && signatures !== undefined && signatures.length > 0;
 
-  return (
+  const sheet = (
     <div className={`print-area ${visibleOnScreen ? '' : 'hidden print:block'}`}>
       {Array.from({ length: copyCount }, (_, copyIndex) => (
         <section
@@ -264,4 +266,5 @@ export function PrintDocument({
       ))}
     </div>
   );
+  return <PrintPortal active={!visibleOnScreen && !inStack}>{sheet}</PrintPortal>;
 }

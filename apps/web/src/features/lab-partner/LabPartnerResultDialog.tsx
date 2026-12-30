@@ -13,6 +13,8 @@ import { ReasonConfirmDialog } from '../../shared/ui/ReasonConfirmDialog';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { AmberNote } from '../care-episode/EpisodeDialog';
+import { ScreeningResultBlock } from '../gyn-care/ScreeningResultBlock';
+import { EMPTY_SCREENING, toScreeningResult, type ScreeningDraft } from '../gyn-care/gyn-care-view';
 import { CheckField } from '../obgyn-history/fields';
 import { FetalSexTextarea } from '../ultrasound/FetalSexTextarea';
 import { findFetalSexWords } from '../ultrasound/ultrasound-model';
@@ -68,8 +70,13 @@ export function LabPartnerResultDialog({
   // Số đang gõ (chữ nguyên văn) của dòng đang mở; nạp lần đầu khi bảng chỉ số về, KHÔNG nạp lại khi làm mới nền để không mất số đang gõ.
   const [drafts, setDrafts] = useState<{ itemId: string; values: Record<string, string> } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // Phân loại tầm soát cổ tử cung (#368): bác sĩ chọn lúc duyệt; giữ kèm mã dòng để chuyển sang kết quả kế tiếp thì về trống.
+  const [screeningEdit, setScreeningEdit] = useState<{ itemId: string; value: ScreeningDraft } | null>(null);
+  const [screeningError, setScreeningError] = useState<string>();
 
   const sheet = sheetQuery.data;
+  const screeningKind = sheet?.screeningKind ?? null;
+  const screening = screeningEdit?.itemId === row.itemId ? screeningEdit.value : (sheet?.screening ?? EMPTY_SCREENING);
   const indicators: ParaclinicalResultValueView[] = sheet?.indicators ?? [];
   const values = drafts?.itemId === row.itemId ? drafts.values : null;
   const canEditIndicators = pending && sheet?.editable === true && (canEnterIndicators || canApprove);
@@ -84,6 +91,7 @@ export function LabPartnerResultDialog({
     setFileChecked(false);
     setError(null);
     setFieldErrors({});
+    setScreeningError(undefined);
   }, [row.itemId, row.conclusionText]);
 
   useEffect(() => {
@@ -142,8 +150,11 @@ export function LabPartnerResultDialog({
     if (busy || blocked) return;
     setError(null);
     if (!validate()) return;
+    // Chưa tải được bảng thì chưa biết dịch vụ có phân loại hay không; máy chủ vẫn kiểm và báo lại.
+    const classified = screeningKind === null ? null : toScreeningResult(screeningKind, screening);
+    if (screeningKind !== null && classified === null) return setScreeningError('Chọn kết quả phân loại.');
     try {
-      await approve.mutateAsync({ itemId: row.itemId, body: { conclusionText: conclusion.trim(), ...(mustCheckFile ? { noFetalSexConfirmed: fileChecked } : {}), ...(canEditIndicators && changes.length > 0 ? { values: changes } : {}) } });
+      await approve.mutateAsync({ itemId: row.itemId, body: { conclusionText: conclusion.trim(), ...(mustCheckFile ? { noFetalSexConfirmed: fileChecked } : {}), ...(canEditIndicators && changes.length > 0 ? { values: changes } : {}), ...(classified ? { screening: classified } : {}) } });
       onApproved(openNext);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Không duyệt được kết quả. Nhận xét và số bạn nhập vẫn còn, thử lại sau.');
@@ -301,6 +312,21 @@ export function LabPartnerResultDialog({
                 <AmberNote>Kiểm cả tệp: không được ghi giới tính thai.</AmberNote>
                 <CheckField id="lrd-no-sex" label="Đã kiểm, tệp không ghi giới tính thai" checked={fileChecked} onChange={setFileChecked} />
                 {canReturn && <p className="text-[13px] text-slate-600">Tệp có ghi giới tính thì bấm Trả lại kỹ thuật viên để xin bản khác.</p>}
+              </div>
+            )}
+            {screeningKind !== null && (canApprove || sheet?.screening) && (
+              <div className="mt-3">
+                <ScreeningResultBlock
+                  id="lrd-sc"
+                  method={screeningKind}
+                  value={screening}
+                  onChange={(value) => {
+                    setScreeningEdit({ itemId: row.itemId, value });
+                    setScreeningError(undefined);
+                  }}
+                  disabled={!(pending && canApprove)}
+                  error={screeningError}
+                />
               </div>
             )}
             {indicatorSection}

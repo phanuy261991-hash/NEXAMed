@@ -46,8 +46,9 @@ function itemsCte(p: ClinicalPeriod, now: Date): Prisma.Sql {
   return Prisma.sql`
     SELECT i.id, i.name, i.performance::text AS performance, i.status::text AS status, ts.service_kind::text AS kind, ts.turnaround_minutes AS sla, i.created_at,
            e.id AS encounter_id, e.patient_id, e.branch_id,
-           (SELECT MIN(r.signed_at) FROM paraclinical_result r
-             WHERE r.tenant_id = i.tenant_id AND r.clinical_order_item_id = i.id AND r.signed_at IS NOT NULL) AS done_at,
+           COALESCE(
+             (SELECT MIN(r.signed_at) FROM paraclinical_result r WHERE r.tenant_id = i.tenant_id AND r.clinical_order_item_id = i.id AND r.signed_at IS NOT NULL),
+             (SELECT MIN(pr.signed_at) FROM procedure_record pr WHERE pr.tenant_id = i.tenant_id AND pr.order_item_id = i.id AND pr.signed_at IS NOT NULL)) AS done_at,
            (i.status::text <> 'COMPLETED' AND i.performance::text = 'IN_HOUSE' AND ts.turnaround_minutes IS NOT NULL
              AND i.created_at + make_interval(mins => ts.turnaround_minutes) < ${now}) AS overdue_open
       FROM clinical_order_item i

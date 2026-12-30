@@ -139,6 +139,8 @@ async function history(doctor) {
   token = (await post('/auth/login', { tenantId: TENANT, username: 'dev.admin', password: 'Dev@12345' })).accessToken;
   doctorToken = (await post('/auth/login', { tenantId: TENANT, username: 'rl.doctor', password: '12345678' })).accessToken;
   const doctor = await asDoctor('GET', '/auth/me');
+  // Bác sĩ thử còn ca ngày trước chưa đóng thì không nhận khám được.
+  await asDoctor('POST', `/doctor-availability/${doctor.id}/close-pending`, {});
   console.log(JSON.stringify({ run: RUN, ...(await parts[part](doctor)) }));
 })().catch((e) => {
   console.error('LỖI', e.message);

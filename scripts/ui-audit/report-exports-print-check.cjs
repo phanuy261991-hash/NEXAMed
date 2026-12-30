@@ -38,6 +38,11 @@ function check(name, ok, detail) {
     window.__printed = 0;
     window.print = () => {
       window.__printed += 1;
+      // Bản in lazy bị gỡ ngay sau khi in: giữ một bản chép để kiểm.
+      const copy = document.querySelector('.print-area').cloneNode(true);
+      setTimeout(() => {
+        if (!document.querySelector('.print-area')) document.body.appendChild(copy);
+      }, 300);
     };
   });
   const page = await ctx.newPage();

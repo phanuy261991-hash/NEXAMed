@@ -296,7 +296,7 @@ export function PrintTemplateConfigPanel({
   const setRecordBundle = (patch: Partial<typeof recordBundle>) => onConfigChange({ ...config, recordBundle: { ...recordBundle, ...patch } });
   const isGuide = documentType === 'MEDICATION_GUIDE';
   // Giấy cam kết mà bỏ phần cam kết thì tờ in vô nghĩa nên không cho tắt.
-  const isConsent = documentType === 'ABORTION_CONSENT' || documentType === 'ABORTION_GUARDIAN_CONSENT';
+  const isConsent = documentType === 'ABORTION_CONSENT' || documentType === 'ABORTION_GUARDIAN_CONSENT' || documentType === 'PROCEDURE_CONSENT';
   const isHomeGuide = documentType === 'ABORTION_HOME_GUIDE';
   const guideOptions = config.medicationGuide ?? DEFAULT_MEDICATION_GUIDE;
   const setGuide = (patch: Partial<MedicationGuideConfig>) => onConfigChange({ ...config, medicationGuide: { ...guideOptions, ...patch } });

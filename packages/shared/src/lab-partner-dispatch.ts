@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { screeningKindSchema, screeningResultSchema } from './cervical-screening';
 import { paraclinicalResultValueViewSchema } from './paraclinical-result';
 
 /**
@@ -165,6 +166,8 @@ export const approveLabPartnerResultRequestSchema = z.object({
   values: z.array(labPartnerIndicatorValueInputSchema).max(200).optional(),
   /** Bắt buộc `true` khi `isFetal` (#363). */
   noFetalSexConfirmed: z.boolean().optional(),
+  /** Bắt buộc khi dịch vụ có phân loại tầm soát (#368). */
+  screening: screeningResultSchema.optional(),
 });
 export type ApproveLabPartnerResultRequest = z.infer<typeof approveLabPartnerResultRequestSchema>;
 
@@ -180,6 +183,8 @@ export const labPartnerIndicatorSheetSchema = z.object({
   /** Người nhập số lần gần nhất và giờ lưu; `null` khi chưa ai nhập. */
   enteredByName: z.string().nullable(),
   enteredAt: z.string().nullable(),
+  screeningKind: screeningKindSchema.nullable(),
+  screening: screeningResultSchema.nullable(),
 });
 export type LabPartnerIndicatorSheet = z.infer<typeof labPartnerIndicatorSheetSchema>;
 

@@ -68,7 +68,7 @@ export const CLINICAL_CHAPTER_LIST_LIMIT = 10;
 // ---- Cận lâm sàng ----
 
 /** Nhóm dịch vụ: `OTHER` = chỉ định ngoài ghi tên tự do (không thuộc danh mục dịch vụ kỹ thuật). */
-export const clinicalServiceKindSchema = z.enum(['LAB', 'IMAGING', 'FUNCTIONAL', 'OTHER']);
+export const clinicalServiceKindSchema = z.enum(['LAB', 'IMAGING', 'FUNCTIONAL', 'PROCEDURE', 'OTHER']);
 export type ClinicalServiceKind = z.infer<typeof clinicalServiceKindSchema>;
 
 export const clinicalKindRowSchema = z.object({

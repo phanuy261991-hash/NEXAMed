@@ -54,6 +54,7 @@ import { InfoPill } from '../../shared/ui/InfoPill';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { formatWeightKg } from '../../shared/format/weight';
 import { AbortionRecordBlock } from '../abortion-record/AbortionRecordBlock';
+import { GynCareBlocks } from '../gyn-care/GynCareBlocks';
 import { GynecologicalExamBlock } from '../gynecological-exam/GynecologicalExamBlock';
 import { AntenatalExamBlock, PreviousAntenatalCard } from '../antenatal/AntenatalExamBlock';
 import { UltrasoundEncounterBlock } from '../ultrasound/UltrasoundEncounterBlock';
@@ -86,7 +87,7 @@ import { CLINICAL_SECTION_LABEL, DIAGNOSIS_TYPE_LABEL, VitalChip, classifyBmi, t
 import { EncounterHistoryDetailDialog } from './EncounterHistoryDetailDialog';
 import type { PatientFormValues } from '../patient/PatientFormFields';
 import { formatDobDisplay } from '../../shared/format/date';
-import { ClinicalOrderPanel } from '../clinical-order/ClinicalOrderPanel';
+import { ClinicalOrderPanel, type OrderKindFilter } from '../clinical-order/ClinicalOrderPanel';
 import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import { VaccinationOrderPanel } from '../vaccination-order/VaccinationOrderPanel';
 import { ClinicalOrderResultsTab } from '../clinical-order/ClinicalOrderResultsBlock';
@@ -214,6 +215,7 @@ export function EncounterConsultationPage() {
   const navigate = useNavigate();
   const query = useConsultationDetailQuery(encounterId);
   const canSeeClinicalOrders = useHasPermission('clinical_order', 'read');
+  const canOrderServices = useHasPermission('clinical_order', 'create');
   const canSeeVaccination = useModulePackEnabled('vaccination').enabled && canSeeClinicalOrders;
   /** Tab "Chỉ định tiêm" còn mũi chưa ký — "Hoàn tất khám" chặn và chuyển sang tab đó (#341 lát 4a). */
   const vaccinationPendingRef = useRef(false);
@@ -270,6 +272,7 @@ export function EncounterConsultationPage() {
   const [offlineDraftPendingAt, setOfflineDraftPendingAt] = useState<string | null>(null);
   const [vitalsDialogOpen, setVitalsDialogOpen] = useState(false);
   // Hộp "Diễn biến" (docs/DECISIONS.md #317): tab mở sẵn, `null` = đóng. Tab xét nghiệm cần quyền làm việc với kết quả xét nghiệm, tab sinh hiệu cần quyền xem lâm sàng (màn khám đã yêu cầu).
+  const [orderKind, setOrderKind] = useState<OrderKindFilter>('ALL');
   const [progressTab, setProgressTab] = useState<ProgressTab | null>(null);
   const canSeeLabProgress = useCanViewResultContent('lab');
   const canSeeVitalProgress = useHasPermission('encounter', 'read_clinical');
@@ -1366,6 +1369,21 @@ export function EncounterConsultationPage() {
                   <GynecologicalExamBlock encounterId={encounter.id} encounterNo={encounter.encounterNo} patientName={patient.fullName} mode={!isCompleted ? 'edit' : editingCompleted ? 'amend' : 'view'} />
                 )}
                 {encounterCaps.obgynRecords && !isCancelled && patient.gender !== 'male' && (
+                  <GynCareBlocks
+                    encounterId={encounter.id}
+                    patient={patient}
+                    ordering={encounter.status === 'IN_CONSULTATION'}
+                    onOrderProcedure={
+                      encounter.status === 'IN_CONSULTATION' && canSeeClinicalOrders && canOrderServices
+                        ? () => {
+                            setOrderKind('PROCEDURE');
+                            setActiveTabId('section-chidinh');
+                          }
+                        : null
+                    }
+                  />
+                )}
+                {encounterCaps.obgynRecords && !isCancelled && patient.gender !== 'male' && (
                   <AbortionRecordBlock encounterId={encounter.id} patient={patient} prescriptionItems={prescription?.items ?? []} onOpenPrescription={() => setActiveTabId('section-donthuoc')} />
                 )}
 
@@ -1526,6 +1544,8 @@ export function EncounterConsultationPage() {
             {activeTabId === 'section-chidinh' && canSeeClinicalOrders && <LabPartnerAwaitingBlock variant="encounter" encounterId={encounterId} />}
             {activeTabId === 'section-chidinh' && canSeeClinicalOrders && (
               <ClinicalOrderPanel
+                kind={orderKind}
+                onKindChange={setOrderKind}
                 encounterId={encounterId}
                 isEditableEncounter={!isCompleted && !isCancelled}
                 encounterNo={encounter.encounterNo}

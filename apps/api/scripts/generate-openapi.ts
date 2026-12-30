@@ -333,6 +333,26 @@ import {
   obgynHistoryResponseSchema,
   saveObgynHistoryRequestSchema,
   abortionEncounterResponseSchema,
+  gynCareQuerySchema,
+  gynCareResponseSchema,
+  gynDueResponseSchema,
+  saveExternalScreeningRequestSchema,
+  confirmScreeningStepRequestSchema,
+  voidGynCareEntryRequestSchema,
+  saveExternalContraceptiveRequestSchema,
+  createInjectionRequestSchema,
+  stopContraceptiveRequestSchema,
+  gynSupplyOptionsQuerySchema,
+  gynSupplyOptionsResponseSchema,
+  listContraceptiveTypesResponseSchema,
+  saveContraceptiveTypeRequestSchema,
+  procedureViewSchema,
+  saveProcedureRequestSchema,
+  amendProcedureRequestSchema,
+  procedureObservationInputSchema,
+  listGynFollowUpsQuerySchema,
+  listGynFollowUpsResponseSchema,
+  exportGynFollowUpsQuerySchema,
   amendAbortionRecordRequestSchema,
   cancelAbortionRecordRequestSchema,
   createAbortionContactRequestSchema,
@@ -5496,6 +5516,66 @@ registry.registerPath({
     400: errorResponse('Dữ liệu không hợp lệ (OBGYN_INVALID)'),
     404: errorResponse('Không tìm thấy hồ sơ thai kỳ hoặc mốc (không tồn tại hoặc thuộc công ty khác)'),
     409: errorResponse('Người khác vừa cập nhật (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+/** Phụ khoa ngoài thai kỳ (#368). Khai theo bảng vì các đường dẫn cùng một khuôn phản hồi. */
+const idParams = (name = 'id') => z.object({ [name]: z.string().uuid() });
+const savedEntrySchema = z.object({ id: z.string().uuid() });
+const GYN_CARE_PATHS: { method: 'get' | 'post' | 'put'; path: string; summary: string; permission: string; params?: string; query?: z.AnyZodObject; body?: z.ZodTypeAny; response: z.ZodTypeAny; created?: boolean }[] = [
+  { method: 'get', path: 'patients/{id}/gyn-care', summary: 'Tầm soát cổ tử cung, tránh thai, thủ thuật của người bệnh, mọi chi nhánh', permission: 'gyn_care.read', params: 'id', query: gynCareQuerySchema, response: gynCareResponseSchema },
+  { method: 'get', path: 'patients/{id}/gyn-due', summary: 'Ngày cần hẹn khám phụ khoa, không nói vì việc gì', permission: 'gyn_follow_up.read', params: 'id', response: gynDueResponseSchema },
+  { method: 'post', path: 'patients/{id}/cervical-screenings', summary: 'Ghi kết quả tầm soát làm nơi khác', permission: 'gyn_care.update', params: 'id', body: saveExternalScreeningRequestSchema, response: savedEntrySchema, created: true },
+  { method: 'put', path: 'cervical-screenings/{id}', summary: 'Sửa kết quả tầm soát làm nơi khác', permission: 'gyn_care.update', params: 'id', body: saveExternalScreeningRequestSchema, response: savedEntrySchema },
+  { method: 'put', path: 'cervical-screenings/{id}/next-step', summary: 'Bác sĩ xác nhận việc tiếp theo và ngày hẹn', permission: 'gyn_care.update', params: 'id', body: confirmScreeningStepRequestSchema, response: savedEntrySchema },
+  { method: 'post', path: 'cervical-screenings/{id}/void', summary: 'Xoá kết quả nơi khác ghi nhầm', permission: 'gyn_care.update', params: 'id', body: voidGynCareEntryRequestSchema, response: savedEntrySchema },
+  { method: 'post', path: 'patients/{id}/contraceptive-uses', summary: 'Ghi biện pháp tránh thai đặt nơi khác hoặc đã dùng', permission: 'gyn_care.update', params: 'id', body: saveExternalContraceptiveRequestSchema, response: savedEntrySchema, created: true },
+  { method: 'post', path: 'patients/{id}/contraceptive-injections', summary: 'Ghi mũi tiêm tránh thai', permission: 'gyn_care.support', params: 'id', body: createInjectionRequestSchema, response: savedEntrySchema, created: true },
+  { method: 'post', path: 'contraceptive-uses/{id}/stop', summary: 'Ngừng biện pháp tránh thai', permission: 'gyn_care.update', params: 'id', body: stopContraceptiveRequestSchema, response: savedEntrySchema },
+  { method: 'post', path: 'contraceptive-uses/{id}/void', summary: 'Xoá biện pháp ghi nhầm', permission: 'gyn_care.update', params: 'id', body: voidGynCareEntryRequestSchema, response: savedEntrySchema },
+  { method: 'get', path: 'gyn-supplies', summary: 'Mặt hàng và lô còn tồn ở chi nhánh, không có giá vốn', permission: 'gyn_care.support', query: gynSupplyOptionsQuerySchema, response: gynSupplyOptionsResponseSchema },
+  { method: 'get', path: 'contraceptive-types', summary: 'Danh mục loại tránh thai', permission: 'reference_catalog.read', response: listContraceptiveTypesResponseSchema },
+  { method: 'post', path: 'contraceptive-types', summary: 'Thêm loại tránh thai của phòng khám', permission: 'reference_catalog.manage', body: saveContraceptiveTypeRequestSchema, response: listContraceptiveTypesResponseSchema, created: true },
+  { method: 'put', path: 'contraceptive-types/{id}', summary: 'Sửa loại tránh thai phòng khám thêm', permission: 'reference_catalog.manage', params: 'id', body: saveContraceptiveTypeRequestSchema, response: listContraceptiveTypesResponseSchema },
+  { method: 'get', path: 'procedures/{id}', summary: 'Phiếu thủ thuật của một dòng chỉ định', permission: 'gyn_care.read', params: 'id', response: procedureViewSchema },
+  { method: 'put', path: 'procedures/{id}', summary: 'Lưu nháp phiếu thủ thuật', permission: 'procedure_record.update', params: 'id', body: saveProcedureRequestSchema, response: procedureViewSchema },
+  { method: 'post', path: 'procedures/{id}/sign', summary: 'Ký phiếu thủ thuật', permission: 'procedure_record.update', params: 'id', body: saveProcedureRequestSchema, response: procedureViewSchema },
+  { method: 'post', path: 'procedures/{id}/amend', summary: 'Đính chính phiếu đã ký', permission: 'procedure_record.update', params: 'id', body: amendProcedureRequestSchema, response: procedureViewSchema },
+  { method: 'post', path: 'procedures/{id}/observations', summary: 'Ghi một lần theo dõi sau thủ thuật', permission: 'gyn_care.support', params: 'id', body: procedureObservationInputSchema, response: procedureViewSchema, created: true },
+  { method: 'get', path: 'gyn-follow-ups', summary: 'Danh sách theo dõi phụ khoa của chi nhánh', permission: 'gyn_follow_up.read', query: listGynFollowUpsQuerySchema, response: listGynFollowUpsResponseSchema },
+  { method: 'get', path: 'gyn-follow-ups/{patientId}/contacts', summary: 'Nhật ký cuộc gọi nhắc khám phụ khoa', permission: 'gyn_follow_up.read', params: 'patientId', response: listPregnancyContactsResponseSchema },
+  { method: 'post', path: 'gyn-follow-ups/{patientId}/contacts', summary: 'Ghi một cuộc gọi nhắc khám phụ khoa', permission: 'gyn_follow_up.contact', params: 'patientId', body: createPregnancyContactRequestSchema, response: listPregnancyContactsResponseSchema },
+];
+for (const p of GYN_CARE_PATHS) {
+  registry.registerPath({
+    method: p.method,
+    path: `/api/v1/${p.path}`,
+    tags: ['gyn-care'],
+    summary: `${p.summary} (#368)`,
+    security: [{ bearerAuth: [] }],
+    request: { ...(p.params ? { params: idParams(p.params) } : {}), ...(p.query ? { query: p.query } : {}), ...(p.body ? { body: { content: { 'application/json': { schema: p.body } } } } : {}) },
+    responses: {
+      [p.created ? 201 : 200]: jsonResponse('Thành công', envelope(p.response)),
+      ...(p.body || p.query ? { 400: errorResponse('Dữ liệu không hợp lệ (OBGYN_INVALID)') } : {}),
+      401: errorResponse('Thiếu hoặc sai access token'),
+      403: errorResponse(`Không có quyền ${p.permission}`),
+      ...(p.params ? { 404: errorResponse('Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác)') } : {}),
+      ...(p.body ? { 409: errorResponse('Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION)') } : {}),
+    },
+  });
+}
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/gyn-follow-ups/export',
+  tags: ['gyn-care'],
+  summary: 'Xuất Excel danh sách theo dõi phụ khoa (#368)',
+  security: [{ bearerAuth: [] }],
+  request: { query: exportGynFollowUpsQuerySchema },
+  responses: {
+    200: { description: 'Tệp .xlsx', content: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: { type: 'string', format: 'binary' } } } },
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền gyn_follow_up.read'),
   },
 });
 

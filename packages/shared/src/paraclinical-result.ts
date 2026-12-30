@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { screeningKindSchema, screeningResultSchema } from './cervical-screening';
 import { queueTubeSchema } from './specimen-tube';
 import { labIndicatorValueTypeSchema, technicalServiceKindSchema, technicalServiceResultTypeSchema } from './technical-service';
 import { ultrasoundContextSchema, ultrasoundMeasurementsSchema } from './ultrasound';
@@ -186,6 +187,9 @@ export const paraclinicalResultSectionSchema = z.object({
   isFetal: z.boolean(),
   /** Người duyệt đã xác nhận ảnh và tệp không ghi giới tính thai. */
   noFetalSexConfirmed: z.boolean(),
+  /** Phân loại tầm soát cổ tử cung khai ở dịch vụ (#368); khác `null` thì phải chọn phân loại mới gửi duyệt được. */
+  screeningKind: screeningKindSchema.nullable(),
+  screening: screeningResultSchema.nullable(),
 });
 export type ParaclinicalResultSection = z.infer<typeof paraclinicalResultSectionSchema>;
 
@@ -247,6 +251,8 @@ export const paraclinicalSectionInputSchema = z.object({
   measurements: ultrasoundMeasurementsSchema.nullable().optional(),
   /** Chỉ có tác dụng với người có quyền Duyệt; vắng = giữ nguyên. */
   noFetalSexConfirmed: z.boolean().optional(),
+  /** Vắng = giữ nguyên. */
+  screening: screeningResultSchema.nullable().optional(),
 });
 export type ParaclinicalSectionInput = z.infer<typeof paraclinicalSectionInputSchema>;
 

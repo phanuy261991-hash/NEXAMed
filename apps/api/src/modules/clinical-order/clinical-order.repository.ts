@@ -70,7 +70,7 @@ const QUEUE_ITEM_INCLUDE = {
     },
   },
   technicalService: {
-    select: { id: true, code: true, name: true, serviceKind: true, resultType: true, sentToPartner: true, specimenTypeCode: true, categoryCode: true, departmentId: true, department: { select: { id: true, name: true } } },
+    select: { id: true, code: true, name: true, serviceKind: true, resultType: true, screeningKind: true, sentToPartner: true, specimenTypeCode: true, categoryCode: true, departmentId: true, department: { select: { id: true, name: true } } },
   },
   invoiceLines: INVOICE_STATUS_SELECT,
   results: { where: { deletedAt: null }, select: { supersedesId: true, signedAt: true } },
@@ -80,6 +80,17 @@ const QUEUE_ITEM_INCLUDE = {
 } satisfies Prisma.ClinicalOrderItemInclude;
 
 export type QueueItemRow = Prisma.ClinicalOrderItemGetPayload<{ include: typeof QUEUE_ITEM_INCLUDE }>;
+
+/** Thủ thuật (#368) ghi ở phiếu thủ thuật, không có kết quả để chờ nên không tính vào tiến độ cận lâm sàng. */
+const NOT_PROCEDURE = { serviceKind: { not: 'PROCEDURE' } } satisfies Prisma.TechnicalServiceWhereInput;
+
+const PROCEDURE_ITEM_INCLUDE = {
+  order: { select: { orderNo: true, encounter: { select: { id: true, branchId: true, status: true, patient: { select: { id: true, fullName: true, patientCode: true, dob: true, mergedIntoId: true } } } } } },
+  technicalService: { select: { procedureForm: true, riskText: true, adviceText: true } },
+  invoiceLines: INVOICE_STATUS_SELECT,
+  package: { select: { invoiceLines: INVOICE_STATUS_SELECT } },
+} satisfies Prisma.ClinicalOrderItemInclude;
+export type ProcedureItemRow = Prisma.ClinicalOrderItemGetPayload<{ include: typeof PROCEDURE_ITEM_INCLUDE }>;
 
 export type OrderBookGroup = 'LAB' | 'IMAGING' | 'EXTERNAL';
 
@@ -258,6 +269,7 @@ export class ClinicalOrderRepository {
         deletedAt: null,
         performance: 'IN_HOUSE',
         technicalServiceId: { not: null },
+        technicalService: NOT_PROCEDURE,
         status: { not: 'CANCELLED' },
         // Chi nhánh (docs/DECISIONS.md #231): hàng đợi chỉ gồm lượt khám của chi nhánh đang làm việc.
         order: { deletedAt: null, encounter: { status: { not: 'CANCELLED' }, branchId } },
@@ -430,6 +442,31 @@ export class ClinicalOrderRepository {
     return r.count;
   }
 
+  /** Các dòng chỉ định Thủ thuật (#368): một dòng, hoặc mọi dòng của một lượt khám. Mọi chi nhánh, người gọi tự kiểm khi ghi. */
+  findProcedureItems(tx: Prisma.TransactionClient, tenantId: string, filter: { id: string } | { encounterId: string }): Promise<ProcedureItemRow[]> {
+    return tx.clinicalOrderItem.findMany({
+      where: {
+        tenantId,
+        deletedAt: null,
+        status: { not: 'CANCELLED' },
+        technicalService: { serviceKind: 'PROCEDURE' },
+        ...('id' in filter ? { id: filter.id, order: { deletedAt: null } } : { order: { deletedAt: null, encounterId: filter.encounterId } }),
+      },
+      include: PROCEDURE_ITEM_INCLUDE,
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    });
+  }
+
+  /** Ký phiếu thủ thuật (#368): ORDERED → COMPLETED. Chính bác sĩ vừa ghi nên không báo "kết quả mới". Trả số dòng thật sự chuyển. */
+  async completeProcedure(tx: Prisma.TransactionClient, tenantId: string, id: string, actorId: string): Promise<number> {
+    const now = new Date();
+    const r = await tx.clinicalOrderItem.updateMany({
+      where: { tenantId, id, deletedAt: null, status: 'ORDERED' },
+      data: { status: 'COMPLETED', collectedAt: now, collectedBy: actorId, doctorSeenAt: now, updatedBy: actorId, version: { increment: 1 } },
+    });
+    return r.count;
+  }
+
   /** Mỗi lượt khám: số dịch vụ cận lâm sàng tại phòng khám chưa có kết quả được duyệt + số kết quả đã duyệt mà bác sĩ chưa xem. Lượt không có dịch vụ nào thì không có khoá (#221). */
   async progressByEncounterIds(tx: Prisma.TransactionClient, tenantId: string, encounterIds: string[]): Promise<Map<string, { pendingCount: number; unseenResultCount: number }>> {
     const result = new Map<string, { pendingCount: number; unseenResultCount: number }>();
@@ -441,6 +478,7 @@ export class ClinicalOrderRepository {
              count(*) FILTER (WHERE i.status = 'COMPLETED' AND i.doctor_seen_at IS NULL) AS unseen
         FROM clinical_order_item i
         JOIN clinical_order o ON o.tenant_id = i.tenant_id AND o.id = i.clinical_order_id
+        JOIN technical_service s ON s.tenant_id = i.tenant_id AND s.id = i.technical_service_id AND s.service_kind <> 'PROCEDURE'
        WHERE i.tenant_id = ${tenantId}::uuid
          AND i.deleted_at IS NULL
          AND i.item_kind = 'TECHNICAL_SERVICE'
@@ -463,6 +501,7 @@ export class ClinicalOrderRepository {
              count(*) FILTER (WHERE i.status = 'COMPLETED' AND i.doctor_seen_at IS NULL) AS unseen
         FROM clinical_order_item i
         JOIN clinical_order o ON o.tenant_id = i.tenant_id AND o.id = i.clinical_order_id
+        JOIN technical_service s ON s.tenant_id = i.tenant_id AND s.id = i.technical_service_id AND s.service_kind <> 'PROCEDURE'
         JOIN encounter e ON e.tenant_id = o.tenant_id AND e.id = o.encounter_id
        WHERE i.tenant_id = ${tenantId}::uuid
          AND i.deleted_at IS NULL
@@ -489,6 +528,7 @@ export class ClinicalOrderRepository {
         deletedAt: null,
         itemKind: 'TECHNICAL_SERVICE',
         performance: 'IN_HOUSE',
+        technicalService: NOT_PROCEDURE,
         status: { in: ['ORDERED', 'IN_PROGRESS', 'RESULTED', 'COMPLETED'] },
         order: { encounterId: { in: encounterIds }, deletedAt: null },
       },

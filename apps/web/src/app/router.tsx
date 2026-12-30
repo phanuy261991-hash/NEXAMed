@@ -65,6 +65,7 @@ const AppointmentSchedulePage = lazyRoute(() =>
   import('../features/appointment/AppointmentSchedulePage').then((m) => ({ default: m.AppointmentSchedulePage })),
 );
 const AntenatalRegisterPage = lazyRoute(() => import('../features/antenatal/AntenatalRegisterPage').then((m) => ({ default: m.AntenatalRegisterPage })));
+const GynFollowUpPage = lazyRoute(() => import('../features/gyn-care/GynFollowUpPage').then((m) => ({ default: m.GynFollowUpPage })));
 const PregnancyFollowUpPage = lazyRoute(() => import('../features/antenatal/PregnancyFollowUpPage').then((m) => ({ default: m.PregnancyFollowUpPage })));
 const FollowUpListPage = lazyRoute(() => import('../features/follow-up/FollowUpListPage').then((m) => ({ default: m.FollowUpListPage })));
 const ReceptionListPage = lazyRoute(() => import('../features/reception/ReceptionListPage').then((m) => ({ default: m.ReceptionListPage })));
@@ -209,6 +210,7 @@ export const router = createBrowserRouter([
       { path: 'patients/:id', element: <RequirePermissionRoute module="patient" action="read"><PatientDetailPage /></RequirePermissionRoute> },
       { path: 'appointments', element: <RequirePermissionRoute module="appointment" action="read"><AppointmentSchedulePage /></RequirePermissionRoute> },
       { path: 'antenatal-register', element: <RequirePermissionRoute module="antenatal_register" action="read"><AntenatalRegisterPage /></RequirePermissionRoute> },
+      { path: 'gyn-follow-ups', element: <RequirePermissionRoute module="gyn_follow_up" action="read"><GynFollowUpPage /></RequirePermissionRoute> },
       { path: 'pregnancy-follow-ups', element: <RequirePermissionRoute module="pregnancy_follow_up" action="read"><PregnancyFollowUpPage /></RequirePermissionRoute> },
       { path: 'follow-ups', element: <RequirePermissionRoute module="follow_up" action="read"><FollowUpListPage /></RequirePermissionRoute> },
       { path: 'reception', element: <RequirePermissionRoute module="encounter" action="read"><ReceptionListPage /></RequirePermissionRoute> },

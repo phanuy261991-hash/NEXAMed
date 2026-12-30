@@ -18,6 +18,7 @@ import {
   Scan,
   FolderSimple,
   Baby,
+  GenderFemale,
   Notebook,
   GearSix,
   GraduationCap,
@@ -96,6 +97,7 @@ import { useAutoCollapseSidebarOnNavigate, useSidebar } from './sidebar.context'
  * `examination` thật ở web), chỉ đổi vị trí hiển thị sang nhóm "Khám bệnh" trong sidebar. */
 const EXAMINATION_GROUP_PATH = '/reception/doctor-queue';
 const PREGNANCY_FOLLOW_UP_PATH = '/pregnancy-follow-ups';
+const GYN_FOLLOW_UP_PATH = '/gyn-follow-ups';
 const ANTENATAL_REGISTER_PATH = '/antenatal-register';
 /** Nhóm "Liên thông" (#353, thay chỗ cũ trong "Quản trị"): mỗi mục chỉ hiện khi loại liên thông đó đang bật và người dùng có quyền của route; không mục nào hiện thì ẩn cả nhóm. */
 const INTEROP_SUBMISSIONS_PATH = '/prescription-interop/submissions';
@@ -240,7 +242,7 @@ export function Sidebar() {
       !location.pathname.startsWith(EXAMINATION_GROUP_PATH),
   );
   const [examinationGroupOpen, setExaminationGroupOpen] = useState(
-    [EXAMINATION_GROUP_PATH, PREGNANCY_FOLLOW_UP_PATH, ANTENATAL_REGISTER_PATH].some((path) => location.pathname.startsWith(path)),
+    [EXAMINATION_GROUP_PATH, PREGNANCY_FOLLOW_UP_PATH, ANTENATAL_REGISTER_PATH, GYN_FOLLOW_UP_PATH].some((path) => location.pathname.startsWith(path)),
   );
   const [paraclinicalGroupOpen, setParaclinicalGroupOpen] = useState(location.pathname.startsWith(PARACLINICAL_GROUP_PATH));
   const [vaccinationGroupOpen, setVaccinationGroupOpen] = useState(location.pathname.startsWith(`${VACCINATION_GROUP_PATH}/`));
@@ -375,6 +377,7 @@ export function Sidebar() {
   // "Theo dõi thai kỳ" (#362): chỉ hiện khi chi nhánh đang làm việc có loại Sản phụ khoa.
   const hasObstetric = useBranchSpecialties().includes('obstetric');
   const canSeePregnancyFollowUp = useHasPermission('pregnancy_follow_up', 'read') && hasObstetric;
+  const canSeeGynFollowUp = useHasPermission('gyn_follow_up', 'read') && hasObstetric;
   const canSeeAntenatalRegister = useHasPermission('antenatal_register', 'read') && hasObstetric;
   // Chấm số bệnh nhân có kết quả cận lâm sàng mới chưa xem ở "Hàng đợi khám" (#221).
   const doctorUnseenResultsQuery = useDoctorUnseenResultsQuery(canSeeDoctorQueue);
@@ -492,7 +495,7 @@ export function Sidebar() {
             </li>
           )}
 
-          {(canSeeDoctorQueue || canSeePregnancyFollowUp || canSeeAntenatalRegister) && (
+          {(canSeeDoctorQueue || canSeePregnancyFollowUp || canSeeAntenatalRegister || canSeeGynFollowUp) && (
             <li>
               <button
                 type="button"
@@ -529,6 +532,7 @@ export function Sidebar() {
                 <ul className="mt-0.5 flex flex-col gap-0.5 border-l border-slate-800 pl-3.5">
                   {canSeeDoctorQueue && <NavItem to={EXAMINATION_GROUP_PATH} label="Hàng đợi khám" icon={ListChecks} collapsed={false} indent badge={doctorUnseenResultCount} badgeTone="emerald" />}
                   {canSeePregnancyFollowUp && <NavItem to={PREGNANCY_FOLLOW_UP_PATH} label="Theo dõi thai kỳ" icon={Baby} collapsed={false} indent />}
+                  {canSeeGynFollowUp && <NavItem to={GYN_FOLLOW_UP_PATH} label="Theo dõi phụ khoa" icon={GenderFemale} collapsed={false} indent />}
                   {canSeeAntenatalRegister && <NavItem to={ANTENATAL_REGISTER_PATH} label="Sổ khám thai" icon={Notebook} collapsed={false} indent />}
                 </ul>
               )}

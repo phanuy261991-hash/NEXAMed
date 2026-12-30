@@ -10,10 +10,12 @@ export const TECHNICAL_SERVICE_KIND_LABELS = {
   LAB: 'Xét nghiệm',
   IMAGING: 'Chẩn đoán hình ảnh',
   FUNCTIONAL: 'Thăm dò chức năng',
+  PROCEDURE: 'Thủ thuật',
 } as const satisfies Record<TechnicalServiceKind, string>;
 
 export const DEFAULT_RESULT_TYPE_BY_KIND = {
   LAB: 'INDICATORS',
   IMAGING: 'NARRATIVE',
   FUNCTIONAL: 'BOTH',
+  PROCEDURE: 'NARRATIVE',
 } as const satisfies Record<TechnicalServiceKind, TechnicalServiceResultType>;
