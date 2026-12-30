@@ -190,16 +190,21 @@ import {
   updateAdviceTemplateRequestSchema,
   adviceTemplateSchema,
   createDrugInteractionRequestSchema,
-  approvePregnancyDrugRulesRequestSchema,
-  approvePregnancyDrugRulesResponseSchema,
+  approveDefaultRulesRequestSchema,
+  approveDefaultRulesResponseSchema,
+  createIngredientDoseRuleRequestSchema,
+  ingredientDoseImportPreviewResponseSchema,
+  ingredientDoseRuleItemSchema,
+  listIngredientDoseRulesResponseSchema,
+  updateIngredientDoseRuleRequestSchema,
   createPregnancyDrugRuleRequestSchema,
   listPregnancyDrugRulesResponseSchema,
-  pregnancyDrugReviewersResponseSchema,
+  ruleReviewersResponseSchema,
   pregnancyDrugImportPreviewResponseSchema,
   catalogImportCommitResponseSchema,
   importInspectResponseSchema,
   pregnancyDrugRuleItemSchema,
-  pregnancyDrugVersionQuerySchema,
+  ruleVersionQuerySchema,
   savePregnancyStatusRequestSchema,
   updatePregnancyDrugRuleRequestSchema,
   createVaccineRequestSchema,
@@ -3628,7 +3633,7 @@ registry.registerPath({
   security: [{ bearerAuth: [] }],
   summary: 'Bác sĩ chọn được làm người duyệt chuyên môn',
   responses: {
-    200: jsonResponse('Thành công', envelope(pregnancyDrugReviewersResponseSchema)),
+    200: jsonResponse('Thành công', envelope(ruleReviewersResponseSchema)),
     401: errorResponse('Chưa đăng nhập'),
     403: errorResponse('Không có quyền drug_interaction.manage'),
   },
@@ -3640,9 +3645,9 @@ registry.registerPath({
   tags: ['pregnancy-drug'],
   security: [{ bearerAuth: [] }],
   summary: 'Duyệt và kích hoạt quy tắc mặc định',
-  request: { body: { content: { 'application/json': { schema: approvePregnancyDrugRulesRequestSchema } } } },
+  request: { body: { content: { 'application/json': { schema: approveDefaultRulesRequestSchema } } } },
   responses: {
-    200: jsonResponse('Thành công', envelope(approvePregnancyDrugRulesResponseSchema)),
+    200: jsonResponse('Thành công', envelope(approveDefaultRulesResponseSchema)),
     400: errorResponse('Dữ liệu gửi lên không hợp lệ'),
     401: errorResponse('Chưa đăng nhập'),
     403: errorResponse('Không có quyền drug_interaction.manage'),
@@ -3690,7 +3695,7 @@ registry.registerPath({
   tags: ['pregnancy-drug'],
   security: [{ bearerAuth: [] }],
   summary: 'Xoá quy tắc của phòng khám',
-  request: { params: z.object({ id: z.string().uuid() }), query: pregnancyDrugVersionQuerySchema },
+  request: { params: z.object({ id: z.string().uuid() }), query: ruleVersionQuerySchema },
   responses: {
     200: jsonResponse('Thành công', envelope(z.object({ ok: z.boolean() }))),
     400: errorResponse('Dữ liệu gửi lên không hợp lệ'),
@@ -3762,6 +3767,172 @@ registry.registerPath({
   method: 'post',
   path: '/api/v1/pregnancy-drug-rules/import/commit',
   tags: ['pregnancy-drug'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Nhập Excel, bước ghi các dòng hợp lệ',
+  request: { body: { content: { 'multipart/form-data': { schema: z.object({ file: z.string().openapi({ format: 'binary' }), sheet: z.string().optional() }) } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(catalogImportCommitResponseSchema)),
+    400: errorResponse('Thiếu tệp hoặc tệp không đúng mẫu'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+  },
+});
+
+// Liều trẻ em theo hoạt chất (#366).
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/ingredient-dose-rules',
+  tags: ['ingredient-dose'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Danh mục Liều trẻ em',
+  responses: {
+    200: jsonResponse('Thành công', envelope(listIngredientDoseRulesResponseSchema)),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/ingredient-dose-rules/reviewers',
+  tags: ['ingredient-dose'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Bác sĩ chọn được làm người duyệt chuyên môn',
+  responses: {
+    200: jsonResponse('Thành công', envelope(ruleReviewersResponseSchema)),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/ingredient-dose-rules/approve',
+  tags: ['ingredient-dose'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Duyệt và kích hoạt quy tắc mặc định',
+  request: { body: { content: { 'application/json': { schema: approveDefaultRulesRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(approveDefaultRulesResponseSchema)),
+    400: errorResponse('Dữ liệu gửi lên không hợp lệ'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+    422: errorResponse('Người duyệt không hợp lệ hoặc bộ quy tắc vừa thay đổi'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/ingredient-dose-rules',
+  tags: ['ingredient-dose'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Thêm quy tắc của phòng khám',
+  request: { body: { content: { 'application/json': { schema: createIngredientDoseRuleRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(ingredientDoseRuleItemSchema)),
+    400: errorResponse('Dữ liệu gửi lên không hợp lệ'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+    422: errorResponse('Trùng quy tắc hoặc nhóm không còn trong danh mục'),
+  },
+});
+
+registry.registerPath({
+  method: 'patch',
+  path: '/api/v1/ingredient-dose-rules/{id}',
+  tags: ['ingredient-dose'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Sửa quy tắc của phòng khám',
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: updateIngredientDoseRuleRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(ingredientDoseRuleItemSchema)),
+    400: errorResponse('Dữ liệu gửi lên không hợp lệ'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+    404: errorResponse('Không tìm thấy'),
+    409: errorResponse('Người khác vừa sửa'),
+    422: errorResponse('Vi phạm quy tắc nghiệp vụ'),
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/api/v1/ingredient-dose-rules/{id}',
+  tags: ['ingredient-dose'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Xoá quy tắc của phòng khám',
+  request: { params: z.object({ id: z.string().uuid() }), query: ruleVersionQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(z.object({ ok: z.boolean() }))),
+    400: errorResponse('Dữ liệu gửi lên không hợp lệ'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+    404: errorResponse('Không tìm thấy'),
+    409: errorResponse('Người khác vừa sửa'),
+    422: errorResponse('Vi phạm quy tắc nghiệp vụ'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/ingredient-dose-rules/import-template',
+  tags: ['ingredient-dose'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Tải tệp Excel mẫu',
+  responses: {
+    200: { description: 'Tệp .xlsx', content: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: { type: 'string', format: 'binary' } } } },
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/ingredient-dose-rules/export',
+  tags: ['ingredient-dose'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Xuất Excel danh mục Liều trẻ em',
+  responses: {
+    200: { description: 'Tệp .xlsx', content: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: { type: 'string', format: 'binary' } } } },
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/ingredient-dose-rules/import/inspect',
+  tags: ['ingredient-dose'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Nhập Excel, bước đọc tệp: các sheet và cột',
+  request: { body: { content: { 'multipart/form-data': { schema: z.object({ file: z.string().openapi({ format: 'binary' }), sheet: z.string().optional() }) } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(importInspectResponseSchema)),
+    400: errorResponse('Thiếu tệp hoặc tệp không đúng mẫu'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/ingredient-dose-rules/import/preview',
+  tags: ['ingredient-dose'],
+  security: [{ bearerAuth: [] }],
+  summary: 'Nhập Excel, bước xem trước: dòng hợp lệ, trùng, lỗi',
+  request: { body: { content: { 'multipart/form-data': { schema: z.object({ file: z.string().openapi({ format: 'binary' }), sheet: z.string().optional() }) } } } },
+  responses: {
+    200: jsonResponse('Thành công', envelope(ingredientDoseImportPreviewResponseSchema)),
+    400: errorResponse('Thiếu tệp hoặc tệp không đúng mẫu'),
+    401: errorResponse('Chưa đăng nhập'),
+    403: errorResponse('Không có quyền drug_interaction.manage'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/ingredient-dose-rules/import/commit',
+  tags: ['ingredient-dose'],
   security: [{ bearerAuth: [] }],
   summary: 'Nhập Excel, bước ghi các dòng hợp lệ',
   request: { body: { content: { 'multipart/form-data': { schema: z.object({ file: z.string().openapi({ format: 'binary' }), sheet: z.string().optional() }) } } } },

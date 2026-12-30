@@ -3,7 +3,7 @@ import { daysBetweenDates } from '../growth/growth-age';
 /**
  * Kiểm soát liều khi kê đơn (docs/DECISIONS.md #334): đối chiếu liều trên đơn với quy tắc phòng khám nhập ở từng thuốc (khoảng tuổi/cân nặng, mg/kg hoặc liều cố định,
  * trần mỗi lần/mỗi ngày, chống chỉ định theo tuổi) và tính gợi ý liều. Hàm THUẦN: không đọc đồng hồ, không gọi CSDL — ngày hôm nay (`asOf`) do nơi gọi truyền vào.
- * Chỉ CẢNH BÁO và GỢI Ý, kết luận thuộc về bác sĩ; hệ thống KHÔNG nạp sẵn quy tắc nào. Cảnh báo "chặn được" (`blockable`) là loại phòng khám có thể bật chặn ký.
+ * Chỉ CẢNH BÁO và GỢI Ý, kết luận thuộc về bác sĩ. Quy tắc có thể là của riêng thuốc (#334) hoặc theo hoạt chất cho trẻ em (#366, `ingredientNameByDrugId`). Cảnh báo "chặn được" (`blockable`) là loại phòng khám có thể bật chặn ký.
  */
 
 export type DoseRuleKind = 'PER_KG_PER_DAY' | 'PER_KG_PER_DOSE' | 'FIXED_PER_DOSE' | 'CONTRAINDICATED';
@@ -94,7 +94,7 @@ export interface DoseWeightNotice {
   message: string;
 }
 
-/** Dòng xác nhận "Trong quy tắc ..." của thuốc khớp một quy tắc mà không có cảnh báo nào. */
+/** Dòng xác nhận "... trong khoảng quy tắc ..." của thuốc khớp một quy tắc mà không có cảnh báo nào. */
 export interface DoseInRule {
   drugId: string;
   lineKey: string;
@@ -240,8 +240,14 @@ function weightNoticeFor(patient: DoseCheckPatient): DoseWeightNotice | null {
  * Kiểm tra toàn bộ đơn. Các dòng CÙNG MỘT thuốc được CỘNG DỒN khi so trần mỗi ngày (không lách được bằng cách tách dòng); cảnh báo theo ngày hiện ở dòng cuối của thuốc đó.
  * `rulesByDrugId` chỉ cần có thuốc nào có quy tắc; thuốc không có quy tắc (hoặc không khớp dòng nào) không bị kiểm.
  */
-export function evaluateDoseCheck(input: { lines: readonly DoseCheckLine[]; rulesByDrugId: Readonly<Record<string, readonly DoseRule[]>>; patient: DoseCheckPatient }): DoseCheckResult {
-  const { lines, rulesByDrugId, patient } = input;
+export function evaluateDoseCheck(input: {
+  lines: readonly DoseCheckLine[];
+  rulesByDrugId: Readonly<Record<string, readonly DoseRule[]>>;
+  patient: DoseCheckPatient;
+  /** Thuốc đang kiểm theo quy tắc của HOẠT CHẤT (#366): tên hoạt chất dùng tính liều, mở đầu câu cảnh báo. Không có mặt = quy tắc riêng của thuốc. */
+  ingredientNameByDrugId?: Readonly<Record<string, string>>;
+}): DoseCheckResult {
+  const { lines, rulesByDrugId, patient, ingredientNameByDrugId = {} } = input;
   const findings: DoseFinding[] = [];
   const suggestions: DoseSuggestion[] = [];
   const inRule: DoseInRule[] = [];
@@ -261,11 +267,12 @@ export function evaluateDoseCheck(input: { lines: readonly DoseCheckLine[]; rule
     }
     if (!rule) continue;
     const last = group[group.length - 1]!;
+    const ingredient = ingredientNameByDrugId[drugId] ?? null;
     const push = (code: DoseFindingCode, severity: DoseFinding['severity'], lineKey: string, message: string) =>
       findings.push({ key: `dose:${code}:${drugId}:${rule.id}`, code, drugId, lineKey, ruleId: rule.id, severity, message });
 
     if (rule.kind === 'CONTRAINDICATED') {
-      push('CONTRAINDICATED_AGE', 'blockable', last.lineKey, `Quy tắc của phòng khám: ${last.drugName} không dùng ${describeRuleAge(rule)} (bệnh nhân ${formatDoseAge(patient.dob, patient.asOf)}).`);
+      push('CONTRAINDICATED_AGE', 'blockable', last.lineKey, `${ingredient === null ? `Quy tắc của phòng khám: ${last.drugName} không dùng` : `${ingredient}: không dùng cho trẻ`} ${describeRuleAge(rule)} (bệnh nhân ${formatDoseAge(patient.dob, patient.asOf)}).`);
       continue;
     }
 
@@ -288,15 +295,15 @@ export function evaluateDoseCheck(input: { lines: readonly DoseCheckLine[]; rule
         dosesCount += 1;
         const unitText = `${formatDoseNumber(amount, 2)} ${line.doseUnitName}`;
         if (rule.maxPerDoseMg !== null && mg > rule.maxPerDoseMg + EPS) {
-          push('OVER_MAX_PER_DOSE', 'blockable', line.lineKey, `Mỗi lần ${unitText} (${formatDoseNumber(mg)} mg) vượt mức tối đa ${formatDoseNumber(rule.maxPerDoseMg)} mg/lần.`);
+          push('OVER_MAX_PER_DOSE', 'blockable', line.lineKey, ingredientText(ingredient, `${formatDoseNumber(mg)} mg/lần, vượt mức tối đa ${formatDoseNumber(rule.maxPerDoseMg)} mg/lần.`) ?? `Mỗi lần ${unitText} (${formatDoseNumber(mg)} mg) vượt mức tối đa ${formatDoseNumber(rule.maxPerDoseMg)} mg/lần.`);
         }
         if (rule.kind === 'PER_KG_PER_DAY') continue;
         const value = rule.kind === 'PER_KG_PER_DOSE' ? mg / weight : mg;
         const unit = rule.kind === 'PER_KG_PER_DOSE' ? 'mg/kg/lần' : 'mg/lần';
         if (rule.doseHigh !== null && value > rule.doseHigh + EPS) {
-          push('ABOVE_RULE_DOSE', 'warning', line.lineKey, `Liều vượt quy tắc: ${unitText} = ${formatDoseNumber(value)} ${unit} (quy tắc ${formatDoseNumber(rule.doseLow ?? 0)} – ${formatDoseNumber(rule.doseHigh)}).`);
+          push('ABOVE_RULE_DOSE', 'warning', line.lineKey, outOfRange(ingredient, rule, value, unit, 'cao') ?? `Liều vượt quy tắc: ${unitText} = ${formatDoseNumber(value)} ${unit} (quy tắc ${formatDoseNumber(rule.doseLow ?? 0)} – ${formatDoseNumber(rule.doseHigh)}).`);
         } else if (rule.doseLow !== null && value < rule.doseLow - EPS) {
-          push('BELOW_RULE_DOSE', 'warning', line.lineKey, `Liều thấp hơn quy tắc: ${unitText} = ${formatDoseNumber(value)} ${unit} (quy tắc ${formatDoseNumber(rule.doseLow)} – ${formatDoseNumber(rule.doseHigh ?? rule.doseLow)}).`);
+          push('BELOW_RULE_DOSE', 'warning', line.lineKey, outOfRange(ingredient, rule, value, unit, 'thấp') ?? `Liều thấp hơn quy tắc: ${unitText} = ${formatDoseNumber(value)} ${unit} (quy tắc ${formatDoseNumber(rule.doseLow)} – ${formatDoseNumber(rule.doseHigh ?? rule.doseLow)}).`);
         }
       }
     }
@@ -305,30 +312,32 @@ export function evaluateDoseCheck(input: { lines: readonly DoseCheckLine[]; rule
       const dailyValue = perKg ? dailyMg / weight : dailyMg;
       const dailyUnit = perKg ? 'mg/kg' : 'mg';
       if (rule.maxPerDay !== null && dailyValue > rule.maxPerDay + EPS) {
-        push('OVER_MAX_PER_DAY', 'blockable', last.lineKey, `Cả ngày ${formatDoseNumber(dailyValue)} ${dailyUnit} vượt mức tối đa ${formatDoseNumber(rule.maxPerDay)} ${dailyUnit}/ngày.`);
+        push('OVER_MAX_PER_DAY', 'blockable', last.lineKey, ingredientText(ingredient, `${formatDoseNumber(dailyValue)} ${dailyUnit}/ngày, vượt mức tối đa ${formatDoseNumber(rule.maxPerDay)} ${dailyUnit}/ngày.`) ?? `Cả ngày ${formatDoseNumber(dailyValue)} ${dailyUnit} vượt mức tối đa ${formatDoseNumber(rule.maxPerDay)} ${dailyUnit}/ngày.`);
       }
       if (rule.kind === 'PER_KG_PER_DAY') {
         if (rule.doseHigh !== null && dailyValue > rule.doseHigh + EPS && !(rule.maxPerDay !== null && dailyValue > rule.maxPerDay + EPS)) {
-          push('ABOVE_RULE_DOSE', 'warning', last.lineKey, `Liều cả ngày vượt quy tắc: ${formatDoseNumber(dailyValue)} mg/kg/ngày (quy tắc ${formatDoseNumber(rule.doseLow ?? 0)} – ${formatDoseNumber(rule.doseHigh)}).`);
+          push('ABOVE_RULE_DOSE', 'warning', last.lineKey, outOfRange(ingredient, rule, dailyValue, 'mg/kg/ngày', 'cao') ?? `Liều cả ngày vượt quy tắc: ${formatDoseNumber(dailyValue)} mg/kg/ngày (quy tắc ${formatDoseNumber(rule.doseLow ?? 0)} – ${formatDoseNumber(rule.doseHigh)}).`);
         } else if (rule.doseLow !== null && dailyValue < rule.doseLow - EPS) {
-          push('BELOW_RULE_DOSE', 'warning', last.lineKey, `Liều cả ngày thấp hơn quy tắc: ${formatDoseNumber(dailyValue)} mg/kg/ngày (quy tắc ${formatDoseNumber(rule.doseLow)} – ${formatDoseNumber(rule.doseHigh ?? rule.doseLow)}).`);
+          push('BELOW_RULE_DOSE', 'warning', last.lineKey, outOfRange(ingredient, rule, dailyValue, 'mg/kg/ngày', 'thấp') ?? `Liều cả ngày thấp hơn quy tắc: ${formatDoseNumber(dailyValue)} mg/kg/ngày (quy tắc ${formatDoseNumber(rule.doseLow)} – ${formatDoseNumber(rule.doseHigh ?? rule.doseLow)}).`);
         }
       }
       const byInterval = rule.minIntervalHours !== null && rule.minIntervalHours > 0 ? Math.floor(24 / rule.minIntervalHours) : null;
       const maxDoses = [rule.dosesPerDayMax, byInterval].filter((n): n is number => n !== null).reduce<number | null>((a, n) => (a === null ? n : Math.min(a, n)), null);
       if ((maxDoses !== null && dosesCount > maxDoses) || (rule.dosesPerDayMin !== null && dosesCount < rule.dosesPerDayMin)) {
         const range = rule.dosesPerDayMin !== null && dosesCount < rule.dosesPerDayMin ? `ít nhất ${rule.dosesPerDayMin}` : `tối đa ${maxDoses}`;
-        push('DOSES_PER_DAY_OUT_OF_RULE', 'warning', last.lineKey, `Số lần dùng ${dosesCount}/ngày, quy tắc ${range} lần/ngày${rule.minIntervalHours ? ` (cách ≥ ${formatDoseNumber(rule.minIntervalHours)} giờ)` : ''}.`);
+        push('DOSES_PER_DAY_OUT_OF_RULE', 'warning', last.lineKey, `${ingredient === null ? 'Số' : `${ingredient}: số`} lần dùng ${dosesCount}/ngày, quy tắc ${range} lần/ngày${rule.minIntervalHours ? ` (cách ≥ ${formatDoseNumber(rule.minIntervalHours)} giờ)` : ''}.`);
       }
     }
 
-    if (findings.length === findingsBefore && dailyKnown && dosesCount > 0) {
-      inRule.push({ drugId, lineKey: last.lineKey, ruleId: rule.id, message: inRuleMessage(rule, group, dosesCount, dailyMg, weight) });
+    // Kiểu "Khi cần" không biết tổng ngày nên chỉ xác nhận được liều mỗi lần.
+    const confirmed = findings.length === findingsBefore && dosesCount > 0 && (dailyKnown || rule.kind !== 'PER_KG_PER_DAY');
+    if (confirmed) {
+      inRule.push({ drugId, lineKey: last.lineKey, ruleId: rule.id, message: inRuleMessage(rule, group, dailyMg, weight, ingredient) });
     }
 
-    // Gợi ý theo dòng cuối của thuốc (một gợi ý cho mỗi thuốc).
-    if (last.mgPerDoseUnit !== null && last.mgPerDoseUnit > 0 && (rule.doseLow !== null || rule.doseHigh !== null)) {
-      const suggestion = buildSuggestion(rule, last, group, patient);
+    // Gợi ý theo dòng cuối của thuốc (một gợi ý cho mỗi thuốc). Theo hoạt chất (#366) thì liều đã trong khoảng không gợi ý nữa.
+    if (!(ingredient !== null && confirmed) && last.mgPerDoseUnit !== null && last.mgPerDoseUnit > 0 && (rule.doseLow !== null || rule.doseHigh !== null)) {
+      const suggestion = buildSuggestion(rule, last, group, patient, ingredient !== null);
       if (suggestion) suggestions.push(suggestion);
     }
   }
@@ -344,21 +353,23 @@ export function evaluateDoseCheck(input: { lines: readonly DoseCheckLine[]; rule
   return { findings: unique, inRule, suggestions, weightNotice: weightRelevant ? weightNoticeFor(patient) : null };
 }
 
-function inRuleMessage(rule: DoseRule, group: readonly DoseCheckLine[], dosesCount: number, dailyMg: number, weight: number): string {
-  const head = rule.label.trim() ? `Trong quy tắc “${rule.label.trim()}”: ` : `Trong quy tắc: `;
-  const max = () => (rule.maxPerDay !== null ? ` (tối đa ${formatDoseNumber(rule.maxPerDay)})` : '');
-  const firstMg = group.flatMap((l) => l.doseAmounts.map((a) => a * (l.mgPerDoseUnit ?? 0)))[0] ?? 0;
-  const range = (low: number | null, high: number | null) => (low !== null && high !== null ? ` (${formatDoseNumber(low)} – ${formatDoseNumber(high)})` : '');
-  if (rule.kind === 'PER_KG_PER_DOSE') {
-    return `${head}${formatDoseNumber(firstMg / weight)} mg/kg/lần${range(rule.doseLow, rule.doseHigh)}, ${dosesCount} lần = ${formatDoseNumber(dailyMg / weight)} mg/kg/ngày${max()}.`;
-  }
-  if (rule.kind === 'PER_KG_PER_DAY') {
-    return `${head}${formatDoseNumber(dailyMg / weight)} mg/kg/ngày${range(rule.doseLow, rule.doseHigh)}, chia ${dosesCount} lần.`;
-  }
-  return `${head}${formatDoseNumber(firstMg)} mg/lần${range(rule.doseLow, rule.doseHigh)}, ${dosesCount} lần = ${formatDoseNumber(dailyMg)} mg/ngày${rule.maxPerDay !== null ? ` (tối đa ${formatDoseNumber(rule.maxPerDay)})` : ''}.`;
+const ingredientText = (ingredient: string | null, text: string): string | null => (ingredient === null ? null : `${ingredient}: ${text}`);
+
+/** "Paracetamol: 21,4 mg/kg/lần, cao hơn mức 10 đến 15 mg/kg/lần cho trẻ từ 1 tháng đến dưới 12 tuổi." */
+function outOfRange(ingredient: string | null, rule: DoseRule, value: number, unit: string, side: 'cao' | 'thấp'): string | null {
+  const low = formatDoseNumber(rule.doseLow ?? rule.doseHigh ?? 0);
+  const high = formatDoseNumber(rule.doseHigh ?? rule.doseLow ?? 0);
+  return ingredientText(ingredient, `${formatDoseNumber(value)} ${unit}, ${side} hơn mức ${low === high ? low : `${low} đến ${high}`} ${unit} cho trẻ ${describeRuleAge(rule)}.`);
 }
 
-function buildSuggestion(rule: DoseRule, line: DoseCheckLine, group: readonly DoseCheckLine[], patient: DoseCheckPatient): DoseSuggestion | null {
+function inRuleMessage(rule: DoseRule, group: readonly DoseCheckLine[], dailyMg: number, weight: number, ingredient: string | null): string {
+  const firstMg = group.flatMap((l) => l.doseAmounts.map((a) => a * (l.mgPerDoseUnit ?? 0)))[0] ?? 0;
+  const value =
+    rule.kind === 'PER_KG_PER_DOSE' ? `${formatDoseNumber(firstMg / weight)} mg/kg/lần` : rule.kind === 'PER_KG_PER_DAY' ? `${formatDoseNumber(dailyMg / weight)} mg/kg/ngày` : `${formatDoseNumber(firstMg)} mg mỗi lần`;
+  return `${value}, trong khoảng quy tắc ${ingredient === null ? 'riêng của thuốc này' : `của hoạt chất ${ingredient}`}.`;
+}
+
+function buildSuggestion(rule: DoseRule, line: DoseCheckLine, group: readonly DoseCheckLine[], patient: DoseCheckPatient, byIngredient: boolean): DoseSuggestion | null {
   const mgPerUnit = line.mgPerDoseUnit!;
   const low = rule.doseLow ?? rule.doseHigh!;
   const high = rule.doseHigh ?? rule.doseLow!;
@@ -399,5 +410,8 @@ function buildSuggestion(rule: DoseRule, line: DoseCheckLine, group: readonly Do
   const apply = Math.min(Math.max(mid, lo), hi);
   const weightText = rule.kind === 'FIXED_PER_DOSE' ? '' : ` theo ${formatDoseNumber(patient.weightKg!)} kg`;
   const range = lo === hi ? formatDoseNumber(lo, 2) : `${formatDoseNumber(lo, 2)} – ${formatDoseNumber(hi, 2)}`;
-  return { lineKey: line.lineKey, drugId: line.drugId, ruleId: rule.id, text: `Gợi ý${weightText}: ${range} ${line.doseUnitName}/lần (${basis})`, low: lo, high: hi, applyValue: apply, unit: line.doseUnitName };
+  const applyMg = apply * mgPerUnit;
+  const applyText = rule.kind === 'FIXED_PER_DOSE' ? `${formatDoseNumber(applyMg)} mg` : `${formatDoseNumber(applyMg / patient.weightKg!)} mg/kg`;
+  const text = byIngredient ? `Gợi ý: ${formatDoseNumber(apply, 2)} ${line.doseUnitName} mỗi lần (${applyText}).` : `Gợi ý${weightText}: ${range} ${line.doseUnitName}/lần (${basis})`;
+  return { lineKey: line.lineKey, drugId: line.drugId, ruleId: rule.id, text, low: lo, high: hi, applyValue: apply, unit: line.doseUnitName };
 }

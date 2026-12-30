@@ -18359,6 +18359,62 @@
                                     "code",
                                     "message"
                                   ]
+                                },
+                                "ingredientRules": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "itemId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "drugId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "ruleId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "message": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "itemId",
+                                      "drugId",
+                                      "ruleId",
+                                      "message"
+                                    ]
+                                  }
+                                },
+                                "unchecked": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "itemId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "drugId": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                      },
+                                      "message": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "itemId",
+                                      "drugId",
+                                      "message"
+                                    ]
+                                  }
+                                },
+                                "defaultRulesPending": {
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -18367,7 +18423,10 @@
                                 "findings",
                                 "inRule",
                                 "suggestions",
-                                "weightNotice"
+                                "weightNotice",
+                                "ingredientRules",
+                                "unchecked",
+                                "defaultRulesPending"
                               ]
                             },
                             "interactionCheck": {
@@ -23256,6 +23315,62 @@
                                 "code",
                                 "message"
                               ]
+                            },
+                            "ingredientRules": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "ruleId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "ruleId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "unchecked": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "defaultRulesPending": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -23264,7 +23379,10 @@
                             "findings",
                             "inRule",
                             "suggestions",
-                            "weightNotice"
+                            "weightNotice",
+                            "ingredientRules",
+                            "unchecked",
+                            "defaultRulesPending"
                           ]
                         },
                         "interactionCheck": {
@@ -24593,6 +24711,62 @@
                                 "code",
                                 "message"
                               ]
+                            },
+                            "ingredientRules": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "ruleId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "ruleId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "unchecked": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "defaultRulesPending": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -24601,7 +24775,10 @@
                             "findings",
                             "inRule",
                             "suggestions",
-                            "weightNotice"
+                            "weightNotice",
+                            "ingredientRules",
+                            "unchecked",
+                            "defaultRulesPending"
                           ]
                         },
                         "interactionCheck": {
@@ -26467,6 +26644,62 @@
                                 "code",
                                 "message"
                               ]
+                            },
+                            "ingredientRules": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "ruleId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "ruleId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "unchecked": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "defaultRulesPending": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -26475,7 +26708,10 @@
                             "findings",
                             "inRule",
                             "suggestions",
-                            "weightNotice"
+                            "weightNotice",
+                            "ingredientRules",
+                            "unchecked",
+                            "defaultRulesPending"
                           ]
                         },
                         "interactionCheck": {
@@ -28016,6 +28252,62 @@
                                 "code",
                                 "message"
                               ]
+                            },
+                            "ingredientRules": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "ruleId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "ruleId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "unchecked": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "defaultRulesPending": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -28024,7 +28316,10 @@
                             "findings",
                             "inRule",
                             "suggestions",
-                            "weightNotice"
+                            "weightNotice",
+                            "ingredientRules",
+                            "unchecked",
+                            "defaultRulesPending"
                           ]
                         },
                         "interactionCheck": {
@@ -29251,6 +29546,62 @@
                                 "code",
                                 "message"
                               ]
+                            },
+                            "ingredientRules": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "ruleId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "ruleId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "unchecked": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "defaultRulesPending": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -29259,7 +29610,10 @@
                             "findings",
                             "inRule",
                             "suggestions",
-                            "weightNotice"
+                            "weightNotice",
+                            "ingredientRules",
+                            "unchecked",
+                            "defaultRulesPending"
                           ]
                         },
                         "interactionCheck": {
@@ -30568,6 +30922,62 @@
                                 "code",
                                 "message"
                               ]
+                            },
+                            "ingredientRules": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "ruleId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "ruleId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "unchecked": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "defaultRulesPending": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -30576,7 +30986,10 @@
                             "findings",
                             "inRule",
                             "suggestions",
-                            "weightNotice"
+                            "weightNotice",
+                            "ingredientRules",
+                            "unchecked",
+                            "defaultRulesPending"
                           ]
                         },
                         "interactionCheck": {
@@ -78285,6 +78698,3200 @@
         }
       }
     },
+    "/api/v1/ingredient-dose-rules": {
+      "get": {
+        "tags": [
+          "ingredient-dose"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Danh mục Liều trẻ em",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "ageFrom": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "ageTo": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1200
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                      "DAY",
+                                      "MONTH",
+                                      "YEAR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "unit"
+                                ]
+                              },
+                              "weightFromKg": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "weightToKg": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "PER_KG_PER_DAY",
+                                  "PER_KG_PER_DOSE",
+                                  "FIXED_PER_DOSE",
+                                  "CONTRAINDICATED"
+                                ]
+                              },
+                              "doseLow": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "doseHigh": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "dosesPerDayMin": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "dosesPerDayMax": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "minIntervalHours": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "maxPerDoseMg": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "maxPerDay": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "tier": {
+                                "type": "string",
+                                "enum": [
+                                  "DEFAULT",
+                                  "CLINIC"
+                                ]
+                              },
+                              "sourceVersion": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "names": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "basisName": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "approval": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "at": {
+                                    "type": "string"
+                                  },
+                                  "reviewerName": {
+                                    "type": "string"
+                                  },
+                                  "note": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "at",
+                                  "reviewerName",
+                                  "note"
+                                ]
+                              },
+                              "version": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "ageFrom",
+                              "ageTo",
+                              "weightFromKg",
+                              "weightToKg",
+                              "kind",
+                              "doseLow",
+                              "doseHigh",
+                              "dosesPerDayMin",
+                              "dosesPerDayMax",
+                              "minIntervalHours",
+                              "maxPerDoseMg",
+                              "maxPerDay",
+                              "tier",
+                              "sourceVersion",
+                              "names",
+                              "basisName",
+                              "source",
+                              "approval",
+                              "version"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "ingredient-dose"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Thêm quy tắc của phòng khám",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ageFrom": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "value": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1200
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "DAY",
+                          "MONTH",
+                          "YEAR"
+                        ]
+                      }
+                    },
+                    "default": null,
+                    "required": [
+                      "value",
+                      "unit"
+                    ]
+                  },
+                  "ageTo": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1200
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "DAY",
+                          "MONTH",
+                          "YEAR"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "unit"
+                    ]
+                  },
+                  "weightFromKg": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 500,
+                    "default": null
+                  },
+                  "weightToKg": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 500,
+                    "default": null
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "PER_KG_PER_DAY",
+                      "PER_KG_PER_DOSE",
+                      "FIXED_PER_DOSE",
+                      "CONTRAINDICATED"
+                    ]
+                  },
+                  "doseLow": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000,
+                    "default": null
+                  },
+                  "doseHigh": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000,
+                    "default": null
+                  },
+                  "dosesPerDayMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 24,
+                    "default": null
+                  },
+                  "dosesPerDayMax": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 24,
+                    "default": null
+                  },
+                  "minIntervalHours": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 72,
+                    "default": null
+                  },
+                  "maxPerDoseMg": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000,
+                    "default": null
+                  },
+                  "maxPerDay": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000,
+                    "default": null
+                  },
+                  "names": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "minItems": 1,
+                    "maxItems": 10
+                  },
+                  "basisName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "source": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                },
+                "required": [
+                  "ageTo",
+                  "kind",
+                  "names",
+                  "basisName",
+                  "source"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "ageFrom": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "MONTH",
+                                "YEAR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "ageTo": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "MONTH",
+                                "YEAR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "weightFromKg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "weightToKg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "PER_KG_PER_DAY",
+                            "PER_KG_PER_DOSE",
+                            "FIXED_PER_DOSE",
+                            "CONTRAINDICATED"
+                          ]
+                        },
+                        "doseLow": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "doseHigh": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "dosesPerDayMin": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "dosesPerDayMax": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "minIntervalHours": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "maxPerDoseMg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "maxPerDay": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "tier": {
+                          "type": "string",
+                          "enum": [
+                            "DEFAULT",
+                            "CLINIC"
+                          ]
+                        },
+                        "sourceVersion": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "names": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "basisName": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "approval": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "at": {
+                              "type": "string"
+                            },
+                            "reviewerName": {
+                              "type": "string"
+                            },
+                            "note": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "at",
+                            "reviewerName",
+                            "note"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "ageFrom",
+                        "ageTo",
+                        "weightFromKg",
+                        "weightToKg",
+                        "kind",
+                        "doseLow",
+                        "doseHigh",
+                        "dosesPerDayMin",
+                        "dosesPerDayMax",
+                        "minIntervalHours",
+                        "maxPerDoseMg",
+                        "maxPerDay",
+                        "tier",
+                        "sourceVersion",
+                        "names",
+                        "basisName",
+                        "source",
+                        "approval",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Trùng quy tắc hoặc nhóm không còn trong danh mục",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingredient-dose-rules/reviewers": {
+      "get": {
+        "tags": [
+          "ingredient-dose"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Bác sĩ chọn được làm người duyệt chuyên môn",
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "fullName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "fullName"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingredient-dose-rules/approve": {
+      "post": {
+        "tags": [
+          "ingredient-dose"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Duyệt và kích hoạt quy tắc mặc định",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "minItems": 1,
+                    "maxItems": 1000
+                  },
+                  "reviewerId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "note": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "ids",
+                  "reviewerId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "approvedCount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "approvedCount"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Người duyệt không hợp lệ hoặc bộ quy tắc vừa thay đổi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingredient-dose-rules/{id}": {
+      "patch": {
+        "tags": [
+          "ingredient-dose"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Sửa quy tắc của phòng khám",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ageFrom": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "value": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1200
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "DAY",
+                          "MONTH",
+                          "YEAR"
+                        ]
+                      }
+                    },
+                    "default": null,
+                    "required": [
+                      "value",
+                      "unit"
+                    ]
+                  },
+                  "ageTo": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1200
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "DAY",
+                          "MONTH",
+                          "YEAR"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "unit"
+                    ]
+                  },
+                  "weightFromKg": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 500,
+                    "default": null
+                  },
+                  "weightToKg": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 500,
+                    "default": null
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "PER_KG_PER_DAY",
+                      "PER_KG_PER_DOSE",
+                      "FIXED_PER_DOSE",
+                      "CONTRAINDICATED"
+                    ]
+                  },
+                  "doseLow": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000,
+                    "default": null
+                  },
+                  "doseHigh": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000,
+                    "default": null
+                  },
+                  "dosesPerDayMin": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 24,
+                    "default": null
+                  },
+                  "dosesPerDayMax": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 24,
+                    "default": null
+                  },
+                  "minIntervalHours": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 72,
+                    "default": null
+                  },
+                  "maxPerDoseMg": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000,
+                    "default": null
+                  },
+                  "maxPerDay": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000,
+                    "default": null
+                  },
+                  "names": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "minItems": 1,
+                    "maxItems": 10
+                  },
+                  "basisName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "source": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "version": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "ageTo",
+                  "kind",
+                  "names",
+                  "basisName",
+                  "source",
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "ageFrom": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "MONTH",
+                                "YEAR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "ageTo": {
+                          "type": "object",
+                          "properties": {
+                            "value": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1200
+                            },
+                            "unit": {
+                              "type": "string",
+                              "enum": [
+                                "DAY",
+                                "MONTH",
+                                "YEAR"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "unit"
+                          ]
+                        },
+                        "weightFromKg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "weightToKg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "PER_KG_PER_DAY",
+                            "PER_KG_PER_DOSE",
+                            "FIXED_PER_DOSE",
+                            "CONTRAINDICATED"
+                          ]
+                        },
+                        "doseLow": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "doseHigh": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "dosesPerDayMin": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "dosesPerDayMax": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "minIntervalHours": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "maxPerDoseMg": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "maxPerDay": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "tier": {
+                          "type": "string",
+                          "enum": [
+                            "DEFAULT",
+                            "CLINIC"
+                          ]
+                        },
+                        "sourceVersion": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "names": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "basisName": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "approval": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "at": {
+                              "type": "string"
+                            },
+                            "reviewerName": {
+                              "type": "string"
+                            },
+                            "note": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "at",
+                            "reviewerName",
+                            "note"
+                          ]
+                        },
+                        "version": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "ageFrom",
+                        "ageTo",
+                        "weightFromKg",
+                        "weightToKg",
+                        "kind",
+                        "doseLow",
+                        "doseHigh",
+                        "dosesPerDayMin",
+                        "dosesPerDayMax",
+                        "minIntervalHours",
+                        "maxPerDoseMg",
+                        "maxPerDay",
+                        "tier",
+                        "sourceVersion",
+                        "names",
+                        "basisName",
+                        "source",
+                        "approval",
+                        "version"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Người khác vừa sửa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Vi phạm quy tắc nghiệp vụ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ingredient-dose"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Xoá quy tắc của phòng khám",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0
+            },
+            "required": true,
+            "name": "version",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ok"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Người khác vừa sửa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Vi phạm quy tắc nghiệp vụ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingredient-dose-rules/import-template": {
+      "get": {
+        "tags": [
+          "ingredient-dose"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Tải tệp Excel mẫu",
+        "responses": {
+          "200": {
+            "description": "Tệp .xlsx",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingredient-dose-rules/export": {
+      "get": {
+        "tags": [
+          "ingredient-dose"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Xuất Excel danh mục Liều trẻ em",
+        "responses": {
+          "200": {
+            "description": "Tệp .xlsx",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingredient-dose-rules/import/inspect": {
+      "post": {
+        "tags": [
+          "ingredient-dose"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Nhập Excel, bước đọc tệp: các sheet và cột",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "sheet": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "selectable": {
+                          "type": "boolean"
+                        },
+                        "sheets": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "rowCount": {
+                                "type": "integer"
+                              },
+                              "usable": {
+                                "type": "boolean"
+                              },
+                              "note": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "rowCount",
+                              "usable"
+                            ]
+                          }
+                        },
+                        "sheet": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "columns": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "header": {
+                                "type": "string"
+                              },
+                              "target": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "required": {
+                                "type": "boolean"
+                              },
+                              "note": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "header",
+                              "target",
+                              "required"
+                            ]
+                          }
+                        },
+                        "missing": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "required": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "hints": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "selectable",
+                        "sheets",
+                        "sheet",
+                        "columns",
+                        "missing",
+                        "required"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Thiếu tệp hoặc tệp không đúng mẫu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingredient-dose-rules/import/preview": {
+      "post": {
+        "tags": [
+          "ingredient-dose"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Nhập Excel, bước xem trước: dòng hợp lệ, trùng, lỗi",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "sheet": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "validRows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rowNumber": {
+                                "type": "integer"
+                              },
+                              "rule": {
+                                "type": "object",
+                                "properties": {
+                                  "names": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "basisName": {
+                                    "type": "string"
+                                  },
+                                  "ageFrom": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "value": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1200
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "DAY",
+                                          "MONTH",
+                                          "YEAR"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "unit"
+                                    ]
+                                  },
+                                  "ageTo": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1200
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "DAY",
+                                          "MONTH",
+                                          "YEAR"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "unit"
+                                    ]
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PER_KG_PER_DAY",
+                                      "PER_KG_PER_DOSE",
+                                      "FIXED_PER_DOSE",
+                                      "CONTRAINDICATED"
+                                    ]
+                                  },
+                                  "doseLow": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "doseHigh": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "dosesPerDayMax": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "names",
+                                  "basisName",
+                                  "ageFrom",
+                                  "ageTo",
+                                  "kind",
+                                  "doseLow",
+                                  "doseHigh",
+                                  "dosesPerDayMax"
+                                ]
+                              },
+                              "matchedTier": {
+                                "type": "string",
+                                "enum": [
+                                  "DEFAULT",
+                                  "CLINIC"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "rowNumber",
+                              "rule"
+                            ]
+                          }
+                        },
+                        "duplicateRows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rowNumber": {
+                                "type": "integer"
+                              },
+                              "rule": {
+                                "type": "object",
+                                "properties": {
+                                  "names": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "basisName": {
+                                    "type": "string"
+                                  },
+                                  "ageFrom": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "value": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1200
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "DAY",
+                                          "MONTH",
+                                          "YEAR"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "unit"
+                                    ]
+                                  },
+                                  "ageTo": {
+                                    "type": "object",
+                                    "properties": {
+                                      "value": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 1200
+                                      },
+                                      "unit": {
+                                        "type": "string",
+                                        "enum": [
+                                          "DAY",
+                                          "MONTH",
+                                          "YEAR"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "value",
+                                      "unit"
+                                    ]
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PER_KG_PER_DAY",
+                                      "PER_KG_PER_DOSE",
+                                      "FIXED_PER_DOSE",
+                                      "CONTRAINDICATED"
+                                    ]
+                                  },
+                                  "doseLow": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "doseHigh": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "dosesPerDayMax": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "names",
+                                  "basisName",
+                                  "ageFrom",
+                                  "ageTo",
+                                  "kind",
+                                  "doseLow",
+                                  "doseHigh",
+                                  "dosesPerDayMax"
+                                ]
+                              },
+                              "matchedTier": {
+                                "type": "string",
+                                "enum": [
+                                  "DEFAULT",
+                                  "CLINIC"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "rowNumber",
+                              "rule"
+                            ]
+                          }
+                        },
+                        "errorRows": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "sheet": {
+                                "type": "string"
+                              },
+                              "rowNumber": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "column": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "sheet",
+                              "rowNumber",
+                              "name",
+                              "reason"
+                            ]
+                          }
+                        },
+                        "newCatalogItems": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "category": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "category",
+                              "name"
+                            ]
+                          }
+                        },
+                        "mapping": {
+                          "type": "object",
+                          "properties": {
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "category": {
+                                    "type": "string"
+                                  },
+                                  "categoryLabel": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "rowCount": {
+                                    "type": "integer"
+                                  },
+                                  "choice": {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "action": {
+                                            "type": "string",
+                                            "enum": [
+                                              "MAP"
+                                            ]
+                                          },
+                                          "code": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 100
+                                          }
+                                        },
+                                        "required": [
+                                          "action",
+                                          "code"
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "action": {
+                                            "type": "string",
+                                            "enum": [
+                                              "CREATE"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "action"
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "action": {
+                                            "type": "string",
+                                            "enum": [
+                                              "SKIP"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "action"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "remembered": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "category",
+                                  "categoryLabel",
+                                  "name",
+                                  "rowCount",
+                                  "choice",
+                                  "remembered"
+                                ]
+                              }
+                            },
+                            "options": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "code": {
+                                      "type": "string"
+                                    },
+                                    "name": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "code",
+                                    "name"
+                                  ]
+                                }
+                              }
+                            },
+                            "canCreate": {
+                              "type": "boolean"
+                            },
+                            "canSkip": {
+                              "type": "boolean"
+                            },
+                            "rowLabel": {
+                              "type": "string"
+                            },
+                            "pendingCount": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "items",
+                            "options",
+                            "canCreate",
+                            "pendingCount"
+                          ]
+                        },
+                        "exampleRowCount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "validRows",
+                        "duplicateRows",
+                        "errorRows",
+                        "newCatalogItems",
+                        "mapping",
+                        "exampleRowCount"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Thiếu tệp hoặc tệp không đúng mẫu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingredient-dose-rules/import/commit": {
+      "post": {
+        "tags": [
+          "ingredient-dose"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Nhập Excel, bước ghi các dòng hợp lệ",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "sheet": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "createdCount": {
+                          "type": "integer"
+                        },
+                        "duplicateCount": {
+                          "type": "integer"
+                        },
+                        "errorCount": {
+                          "type": "integer"
+                        },
+                        "newCatalogItemCount": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "createdCount",
+                        "duplicateCount",
+                        "errorCount",
+                        "newCatalogItemCount"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Thiếu tệp hoặc tệp không đúng mẫu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền drug_interaction.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/encounters/{id}/pregnancy-status": {
       "put": {
         "tags": [
@@ -78926,6 +82533,62 @@
                                 "code",
                                 "message"
                               ]
+                            },
+                            "ingredientRules": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "ruleId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "ruleId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "unchecked": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "itemId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "drugId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "message": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "itemId",
+                                  "drugId",
+                                  "message"
+                                ]
+                              }
+                            },
+                            "defaultRulesPending": {
+                              "type": "boolean"
                             }
                           },
                           "required": [
@@ -78934,7 +82597,10 @@
                             "findings",
                             "inRule",
                             "suggestions",
-                            "weightNotice"
+                            "weightNotice",
+                            "ingredientRules",
+                            "unchecked",
+                            "defaultRulesPending"
                           ]
                         },
                         "interactionCheck": {

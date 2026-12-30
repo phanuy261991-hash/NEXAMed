@@ -102,6 +102,11 @@ export class ReferenceCatalogRepository {
     return tx.referenceCatalog.findMany({ where: { tenantId, category: { in: categories } }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] });
   }
 
+  /** Tra tên theo mã, kể cả mục đã ẩn. */
+  listByCodes(tx: Prisma.TransactionClient, tenantId: string, category: ReferenceCatalogCategory, codes: readonly string[]): Promise<ReferenceCatalog[]> {
+    return tx.referenceCatalog.findMany({ where: { tenantId, category, code: { in: [...new Set(codes)] } } });
+  }
+
   /** `data` có thể rỗng (PATCH chỉ đổi đơn giá bảng con) — vẫn tăng `version` để khoá lạc quan có hiệu lực. */
   async update(
     tx: Prisma.TransactionClient,

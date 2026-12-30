@@ -4,18 +4,18 @@ import {
   ConcurrentModificationError,
   DOCTOR_DIRECTORY_PORT,
   normalizeImportName,
-  PregnancyDrugApprovalStaleError,
-  PregnancyDrugDefaultReadOnlyError,
+  DefaultRuleApprovalStaleError,
+  DefaultRuleReadOnlyError,
   PregnancyDrugDuplicateError,
-  PregnancyDrugReviewerInvalidError,
+  DefaultRuleReviewerInvalidError,
   PregnancyDrugUnknownGroupError,
   type DoctorDirectoryPort,
 } from '@nexamed/core';
 import type {
-  ApprovePregnancyDrugRulesRequest,
+  ApproveDefaultRulesRequest,
   CreatePregnancyDrugRuleRequest,
   ListPregnancyDrugRulesResponse,
-  PregnancyDrugReviewersResponse,
+  RuleReviewersResponse,
   PregnancyDrugRuleItem,
   UpdatePregnancyDrugRuleRequest,
 } from '@nexamed/shared';
@@ -67,7 +67,7 @@ export class PregnancyDrugService {
   }
 
   /** Bác sĩ chọn được ở ô "Người duyệt chuyên môn". */
-  async reviewers(tenantId: string, branchId: string): Promise<PregnancyDrugReviewersResponse> {
+  async reviewers(tenantId: string, branchId: string): Promise<RuleReviewersResponse> {
     return { items: (await this.doctorDirectory.listActiveDoctors(tenantId, branchId)).map((d) => ({ id: d.id, fullName: d.displayName ?? d.fullName })) };
   }
 
@@ -104,13 +104,13 @@ export class PregnancyDrugService {
     });
   }
 
-  async approve(tenantId: string, branchId: string, actorId: string, dto: ApprovePregnancyDrugRulesRequest, meta: RequestMeta): Promise<{ approvedCount: number }> {
+  async approve(tenantId: string, branchId: string, actorId: string, dto: ApproveDefaultRulesRequest, meta: RequestMeta): Promise<{ approvedCount: number }> {
     const doctors = await this.doctorDirectory.listActiveDoctors(tenantId, branchId);
-    if (!doctors.some((d) => d.id === dto.reviewerId)) throw new PregnancyDrugReviewerInvalidError();
+    if (!doctors.some((d) => d.id === dto.reviewerId)) throw new DefaultRuleReviewerInvalidError();
     const ids = [...new Set(dto.ids)];
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const approvedCount = await this.repository.approve(tx, tenantId, ids, actorId, dto.reviewerId, dto.note);
-      if (approvedCount !== ids.length) throw new PregnancyDrugApprovalStaleError();
+      if (approvedCount !== ids.length) throw new DefaultRuleApprovalStaleError();
       await this.audit(tx, tenantId, actorId, 'approved', tenantId, meta, { afterJson: { count: approvedCount, reviewerId: dto.reviewerId, note: dto.note, ids } });
       return { approvedCount };
     });
@@ -123,7 +123,7 @@ export class PregnancyDrugService {
   private async requireClinic(tx: Prisma.TransactionClient, tenantId: string, id: string): Promise<PregnancyDrugRow> {
     const row = await this.repository.findById(tx, tenantId, id);
     if (!row) throw new NotFoundException();
-    if (row.tier !== 'CLINIC') throw new PregnancyDrugDefaultReadOnlyError();
+    if (row.tier !== 'CLINIC') throw new DefaultRuleReadOnlyError();
     return row;
   }
 

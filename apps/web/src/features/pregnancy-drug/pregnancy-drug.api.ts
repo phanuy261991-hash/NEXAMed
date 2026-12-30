@@ -1,11 +1,11 @@
 import type {
-  ApprovePregnancyDrugRulesRequest,
+  ApproveDefaultRulesRequest,
   CatalogImportCommitResponse,
   CreatePregnancyDrugRuleRequest,
   ImportInspectResponse,
   ListPregnancyDrugRulesResponse,
   PregnancyDrugImportPreviewResponse,
-  PregnancyDrugReviewersResponse,
+  RuleReviewersResponse,
   PregnancyDrugRuleItem,
   UpdatePregnancyDrugRuleRequest,
 } from '@nexamed/shared';
@@ -17,8 +17,8 @@ export async function listPregnancyDrugRules(): Promise<ListPregnancyDrugRulesRe
   return unwrap(await getApiClient().GET('/api/v1/pregnancy-drug-rules')) as ListPregnancyDrugRulesResponse;
 }
 
-export async function listPregnancyDrugReviewers(): Promise<PregnancyDrugReviewersResponse> {
-  return unwrap(await getApiClient().GET('/api/v1/pregnancy-drug-rules/reviewers')) as PregnancyDrugReviewersResponse;
+export async function listPregnancyDrugReviewers(): Promise<RuleReviewersResponse> {
+  return unwrap(await getApiClient().GET('/api/v1/pregnancy-drug-rules/reviewers')) as RuleReviewersResponse;
 }
 
 export async function createPregnancyDrugRule(body: CreatePregnancyDrugRuleRequest): Promise<PregnancyDrugRuleItem> {
@@ -33,7 +33,7 @@ export async function deletePregnancyDrugRule(id: string, version: number): Prom
   unwrap(await getApiClient().DELETE('/api/v1/pregnancy-drug-rules/{id}', { params: { path: { id }, query: { version } } }));
 }
 
-export async function approvePregnancyDrugRules(body: ApprovePregnancyDrugRulesRequest): Promise<{ approvedCount: number }> {
+export async function approvePregnancyDrugRules(body: ApproveDefaultRulesRequest): Promise<{ approvedCount: number }> {
   return unwrap(await getApiClient().POST('/api/v1/pregnancy-drug-rules/approve', { body })) as { approvedCount: number };
 }
 

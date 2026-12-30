@@ -360,3 +360,12 @@ Migration `20270107100000_pregnancy_drug_rule`, chỉ thêm. Hai bảng có RLS.
 - **`pregnancy_drug_rule`** (chung cả công ty): `tier` (`DEFAULT` nạp sẵn, `CLINIC` phòng khám thêm), `source_ref` và `source_version` (chỉ tầng mặc định), `label`, `names`, `group_codes`; bốn cột mức `trimester_1` đến `trimester_3`, `breastfeeding` (`CONTRAINDICATED`, `CAUTION` hoặc trống); `reason`, `alternative`, `source` bắt buộc. Duyệt: `approved_at`, `approved_by`, `reviewer_id` có đủ cả ba hoặc trống cả ba, kèm `approval_note`.
 - **`encounter_pregnancy_status`** (theo lượt khám, chi nhánh lấy qua `encounter`): `status` (`NONE`, `PREGNANT`, `BREASTFEEDING`), `due_date` chỉ khi `PREGNANT`, `answered_at`, `answered_by`. Mỗi lượt một dòng còn hiệu lực.
 - Ba công tắc nằm ở `tenant_setting`.
+
+## Liều trẻ em theo hoạt chất — `ingredient_dose_rule` (v2.37, #366)
+
+Migration `20270108100000_ingredient_dose_rule`, chỉ thêm. Bảng có RLS, chung cả công ty.
+
+- `tier`, `source_ref`, `source_version`, `source` và bốn cột duyệt giống `pregnancy_drug_rule`.
+- `names` là đúng bộ hoạt chất của thuốc (1 đến 10), `basis_name` là hoạt chất tính liều, phải nằm trong `names`.
+- Khoảng tuổi (`age_to_*` bắt buộc, tối đa 16 tuổi), khoảng cân nặng, `kind` và các cột liều cùng kiểu, cùng đơn vị với `drug_dose_rule`: liều ×1000, cân nặng gram.
+- Kiểm chồng khoảng nằm ở tầng ứng dụng, chỉ trong các quy tắc `CLINIC` cùng bộ hoạt chất.

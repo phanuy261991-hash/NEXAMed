@@ -349,6 +349,7 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.interopDoctorCredential.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // cashier_shift đã xoá sớm hơn ở trên (cùng cash_voucher/cash_account, xem comment ở đó).
       // Người duyệt quy tắc thuốc thai phụ (#364) trỏ tới user_account.
+      await prisma.ingredientDoseRule.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.pregnancyDrugRule.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.userAccount.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // warehouse (#146) tham chiếu department (FK RESTRICT, tuỳ chọn) — xoá trước department.

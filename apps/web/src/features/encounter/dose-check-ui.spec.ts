@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PrescriptionDoseCheck } from '@nexamed/shared';
-import { applySuggestionPatch, blockedDoseDrugNames, doseFindingState, formatDoseValue } from './dose-check-ui';
+import { applySuggestionPatch, doseFindingState, doseSignBlock, formatDoseValue } from './dose-check-ui';
 
 const ACK = { at: '2026-12-10T01:00:00.000Z', byName: 'BS A', reason: null };
 const finding = (over: Partial<PrescriptionDoseCheck['findings'][number]> = {}): PrescriptionDoseCheck['findings'][number] => ({
@@ -13,7 +13,7 @@ const finding = (over: Partial<PrescriptionDoseCheck['findings'][number]> = {}):
   acknowledged: null,
   ...over,
 });
-const check = (over: Partial<PrescriptionDoseCheck> = {}): PrescriptionDoseCheck => ({ blockEnabled: false, unavailable: false, findings: [], inRule: [], suggestions: [], weightNotice: null, ...over });
+const check = (over: Partial<PrescriptionDoseCheck> = {}): PrescriptionDoseCheck => ({ blockEnabled: false, unavailable: false, findings: [], inRule: [], suggestions: [], weightNotice: null, ingredientRules: [], unchecked: [], defaultRulesPending: false, ...over });
 
 describe('doseFindingState', () => {
   it('chặn chỉ khi bật chặn và vi phạm loại chặn được — đã bỏ qua trước đó cũng không còn hiệu lực', () => {
@@ -25,20 +25,14 @@ describe('doseFindingState', () => {
   });
 });
 
-describe('blockedDoseDrugNames', () => {
-  const lines = [
-    { drugId: 'd1', drugName: 'Paracetamol' },
-    { drugId: null, drugName: 'Thuốc tự do' },
-    { drugId: 'd2', drugName: 'Amoxicillin' },
-  ];
-  it('liệt kê thuốc bị chặn khi bật chặn', () => {
-    expect(blockedDoseDrugNames(check({ blockEnabled: true, findings: [finding(), finding({ key: 'k2' })] }), lines)).toEqual(['Paracetamol']);
-  });
-  it('không chặn khi tắt chặn, khi chưa kiểm được liều, hoặc cảnh báo thường', () => {
-    expect(blockedDoseDrugNames(check({ findings: [finding()] }), lines)).toEqual([]);
-    expect(blockedDoseDrugNames(check({ blockEnabled: true, unavailable: true, findings: [finding()] }), lines)).toEqual([]);
-    expect(blockedDoseDrugNames(check({ blockEnabled: true, findings: [finding({ severity: 'warning' })] }), lines)).toEqual([]);
-    expect(blockedDoseDrugNames(null, lines)).toEqual([]);
+describe('doseSignBlock', () => {
+  it('chỉ chặn khi phòng khám bật chặn và có vi phạm loại chặn được', () => {
+    expect(doseSignBlock(check({ blockEnabled: true, findings: [finding()] }))).toBe('Có liều vượt mức tối đa. Sửa liều trước khi ký.');
+    expect(doseSignBlock(check({ blockEnabled: true, findings: [finding(), finding({ code: 'CONTRAINDICATED_AGE' })] }))).toBe('Có thuốc không dùng cho tuổi này. Đổi thuốc trước khi ký.');
+    expect(doseSignBlock(check({ findings: [finding()] }))).toBe('');
+    expect(doseSignBlock(check({ blockEnabled: true, unavailable: true, findings: [finding()] }))).toBe('');
+    expect(doseSignBlock(check({ blockEnabled: true, findings: [finding({ severity: 'warning' })] }))).toBe('');
+    expect(doseSignBlock(null)).toBe('');
   });
 });
 

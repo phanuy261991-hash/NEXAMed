@@ -119,7 +119,7 @@ describe('evaluateDoseCheck — mg/kg/lần (ví dụ mockup, bé 11,3 kg)', () 
   it('trong quy tắc: không cảnh báo, có dòng xác nhận và gợi ý làm tròn VÀO TRONG khoảng', () => {
     const r = run([5.9, 5.9, 5.9]);
     expect(r.findings).toEqual([]);
-    expect(r.inRule[0]!.message).toBe('Trong quy tắc “Trẻ nhỏ”: 12,5 mg/kg/lần (10 – 15), 3 lần = 37,6 mg/kg/ngày (tối đa 60).');
+    expect(r.inRule[0]!.message).toBe('12,5 mg/kg/lần, trong khoảng quy tắc riêng của thuốc này.');
     const s = r.suggestions[0]!;
     expect([s.low, s.high, s.applyValue]).toEqual([4.8, 7, 5.9]);
     expect(s.text).toBe('Gợi ý theo 11,3 kg: 4,8 – 7 mL/lần (10 – 15 mg/kg/lần)');
@@ -218,7 +218,7 @@ describe('evaluateDoseCheck — chống chỉ định, liều cố định, thi�
 
   it('quy tắc không đặt tên nhóm: dòng xác nhận không có ngoặc kép rỗng', () => {
     const r = evaluateDoseCheck({ lines: [paracetamolLine([5.9])], rulesByDrugId: { para: [{ ...toddlerRule, label: '' }] }, patient });
-    expect(r.inRule[0]!.message.startsWith('Trong quy tắc: ')).toBe(true);
+    expect(r.inRule[0]!.message).toContain('trong khoảng quy tắc riêng của thuốc này');
   });
 
   it('thuốc không có quy tắc, hoặc quy tắc không khớp tuổi: không bị kiểm', () => {

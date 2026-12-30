@@ -15,7 +15,7 @@ import {
   type PrescriptionLegalState,
 } from './prescription-compliance-ui';
 import { DoseCheckBanner, DoseLineCheck } from './DoseCheckNotes';
-import { applySuggestionPatch, blockedDoseDrugNames } from './dose-check-ui';
+import { applySuggestionPatch, doseSignBlock } from './dose-check-ui';
 import { PregnancyStatusBlock, PregnancyUncheckedNote } from '../pregnancy-drug/PregnancyStatusBlock';
 import { pregnancySignBlock, pregnancyWarningDetail, pregnancyWarningDrug, pregnancyWarningTitle } from '../pregnancy-drug/pregnancy-drug-view';
 import { useInvalidateConsultation } from './encounter.queries';
@@ -646,7 +646,7 @@ export function PrescriptionPanel({
   const unverifiedInteractionNames = prescription?.interactionCheck?.unverifiedDrugNames ?? [];
   const pregnancyCheck = isSigned ? null : (prescription?.pregnancyCheck ?? null);
   const pregnancyBlockEnabled = pregnancyCheck?.blockEnabled ?? false;
-  const doseBlockedNames = blockedDoseDrugNames(doseCheck, draftLines);
+  const doseBlockedMessage = doseSignBlock(doseCheck);
   const compliance = prescription?.compliance ?? null;
   const complianceIssues = compliance?.issues ?? [];
   const complianceBlocked = complianceIssues.some((i) => i.blocking);
@@ -659,8 +659,8 @@ export function PrescriptionPanel({
   const amendAsksStable = amendLegal.stableConfirmed || amendIssues.some((i) => i.code === 'STABLE_NOT_CONFIRMED');
   const signBlockedMessage = splitBlocked
     ? 'Còn thuốc không chia được đang kê liều lẻ.'
-    : doseBlockedNames.length > 0
-      ? `Còn ${doseBlockedNames.length} thuốc bị chặn (${doseBlockedNames.join(', ')}), chưa ký được.`
+    : doseBlockedMessage !== ''
+      ? doseBlockedMessage
       : hasLineWithoutDose
         ? 'Còn thuốc chưa nhập liều dùng.'
         : pregnancySignBlock(pregnancyCheck, warnings);
@@ -1050,6 +1050,8 @@ export function PrescriptionPanel({
                         findings={doseCheck.findings.filter((f) => f.drugId === line.drugId)}
                         inRule={doseCheck.inRule.filter((r) => r.drugId === line.drugId).map((r) => r.message)}
                         suggestion={doseCheck.suggestions.find((x) => x.drugId === line.drugId) ?? null}
+                        ingredientRule={doseCheck.ingredientRules.find((r) => r.drugId === line.drugId) ?? null}
+                        unchecked={doseCheck.unchecked.filter((u) => u.drugId === line.drugId).map((u) => u.message)}
                         blockEnabled={doseCheck.blockEnabled}
                         canEdit={canEdit}
                         pending={ackMutation.isPending}

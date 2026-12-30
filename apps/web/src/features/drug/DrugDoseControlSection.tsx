@@ -6,6 +6,12 @@ import { Combobox, type ComboboxOption } from '../../shared/ui/Combobox';
 import { DataTable } from '../../shared/ui/DataTable';
 import { RowActionButton } from '../../shared/ui/RowActionButton';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { InfoStrip } from '../../shared/ui/InfoStrip';
+import { useHasPermission } from '../auth/usePermission';
+import { activeRulesFor } from '../ingredient-dose/ingredient-dose-view';
+import { useIngredientDoseRulesQuery } from '../ingredient-dose/ingredient-dose.queries';
+import { IngredientDoseViewDialog } from '../ingredient-dose/IngredientDoseViewDialog';
+import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
 import { DoseRuleDialog } from './DoseRuleDialog';
 import {
   MAX_DOSE_RULES,
@@ -74,11 +80,11 @@ export function DoseRulesTable({ items, onEdit, onDelete }: { items: DrugDoseRul
 
 /**
  * Khối "Kiểm soát liều" của form Thuốc (docs/DECISIONS.md #334, mockup đã duyệt 10/12/2026): hàm lượng hoạt chất, bước liều và bảng quy tắc liều theo tuổi/cân nặng.
- * HỆ THỐNG KHÔNG NẠP SẴN quy tắc nào — người dùng tự nhập theo tờ hướng dẫn. Điều khiển từ ngoài (form cha giữ state).
+ * Chưa có quy tắc riêng thì trẻ dưới 16 tuổi được kiểm theo quy tắc của hoạt chất (#366), khối này báo đang theo quy tắc nào. Điều khiển từ ngoài (form cha giữ state).
  */
 export function DrugDoseControlSection({
   drugName,
-  ingredientText,
+  ingredientNames,
   strengthMg,
   onStrengthMgChange,
   strengthPer,
@@ -91,8 +97,8 @@ export function DrugDoseControlSection({
   issues,
 }: {
   drugName: string;
-  /** Tên hoạt chất đã chọn ở khối trên (chỉ đọc); rỗng nếu chưa chọn. */
-  ingredientText: string;
+  /** Tên các hoạt chất đã chọn ở khối trên (chỉ đọc). */
+  ingredientNames: string[];
   strengthMg: string;
   onStrengthMgChange: (text: string) => void;
   strengthPer: string;
@@ -106,6 +112,12 @@ export function DrugDoseControlSection({
   issues: string[];
 }) {
   const [dialog, setDialog] = useState<{ index: number | null } | null>(null);
+  const canReadIngredientRules = useHasPermission('drug_interaction', 'read');
+  const ingredientRulesQuery = useIngredientDoseRulesQuery(canReadIngredientRules);
+  const [viewingIngredientRules, setViewingIngredientRules] = useState(false);
+  const ingredientCatalog = useReferenceCatalogQuery('ACTIVE_INGREDIENT').data?.items ?? [];
+  const ingredients = ingredientNames.map((name) => ({ name, altNames: ingredientCatalog.find((c) => c.name === name)?.altNames ?? [] }));
+  const ingredientRules = rules.length === 0 ? activeRulesFor(ingredientRulesQuery.data?.items ?? [], ingredients) : [];
   const mg = parsePositive(strengthMg);
   const per = parsePositive(strengthPer);
   const mgPerDoseUnit = mg !== null && per !== null ? mg / per : null;
@@ -127,7 +139,7 @@ export function DrugDoseControlSection({
       <div className="grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-4">
         <div className="sm:col-span-2">
           <span className="mb-1.5 block text-sm font-semibold text-slate-800">Hoạt chất tính liều</span>
-          <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-[15px] text-slate-800">{ingredientText || 'Chưa chọn hoạt chất ở khối trên'}</p>
+          <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-[15px] text-slate-800">{ingredientNames.join(' + ') || 'Chưa chọn hoạt chất ở khối trên'}</p>
         </div>
         <div>
           <label htmlFor="drug-dose-strength" className="mb-1.5 block text-sm font-semibold text-slate-800">
@@ -158,8 +170,20 @@ export function DrugDoseControlSection({
 
       <div className="mt-5">
         <span className="block text-sm font-semibold text-slate-800">Quy tắc liều</span>
-        <p className="mb-2.5 text-[13px] text-slate-600">Hệ thống KHÔNG nạp sẵn quy tắc nào. Nhập theo tờ hướng dẫn sử dụng của thuốc; không có quy tắc thì thuốc không bị kiểm liều.</p>
-        {rules.length === 0 ? (
+        <p className="mb-2.5 text-[13px] text-slate-600">
+          {ingredientRules.length > 0 ? 'Thêm quy tắc riêng thì thuốc này không dùng quy tắc của hoạt chất nữa.' : 'Nhập theo tờ hướng dẫn sử dụng của thuốc.'}
+        </p>
+        {ingredientRules.length > 0 ? (
+          <InfoStrip
+            action={
+              <Button type="button" variant="secondary" className="shrink-0 px-3 py-1 text-xs" onClick={() => setViewingIngredientRules(true)}>
+                Xem quy tắc
+              </Button>
+            }
+          >
+            Thuốc này chưa có quy tắc riêng. Trẻ dưới 16 tuổi đang được kiểm theo quy tắc của hoạt chất {ingredientNames.join(' và ')}.
+          </InfoStrip>
+        ) : rules.length === 0 ? (
           <p className="border-y border-slate-200 px-2 py-4 text-[14px] text-slate-600">Thuốc này chưa có quy tắc liều.</p>
         ) : (
           <DoseRulesTable items={rules.map(itemFromRow)} onEdit={(index) => setDialog({ index })} onDelete={(index) => onRulesChange(rules.filter((_, i) => i !== index))} />
@@ -171,11 +195,12 @@ export function DrugDoseControlSection({
         ))}
         <Button type="button" variant="secondary" className="mt-3" disabled={rules.length >= MAX_DOSE_RULES} onClick={() => setDialog({ index: null })}>
           <Plus size={14} weight="bold" aria-hidden="true" />
-          Thêm quy tắc
+          Thêm quy tắc riêng
         </Button>
         {rules.length >= MAX_DOSE_RULES && <p className="mt-1.5 text-xs text-slate-500">Tối đa {MAX_DOSE_RULES} quy tắc cho mỗi thuốc.</p>}
       </div>
 
+      {viewingIngredientRules && ingredientRules.length > 0 && <IngredientDoseViewDialog rules={ingredientRules} onClose={() => setViewingIngredientRules(false)} />}
       {dialog && (
         <DoseRuleDialog
           key={dialog.index === null ? 'new' : rules[dialog.index]?.key}

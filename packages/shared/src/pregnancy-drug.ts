@@ -1,19 +1,17 @@
 import { z } from 'zod';
+import { ruleApprovalSchema, ruleTierSchema } from './default-rule';
 import { DRUG_INTERACTION_LABEL_MAX, DRUG_INTERACTION_SIDE_MAX_ITEMS, DRUG_INTERACTION_TEXT_MAX, drugInteractionSeveritySchema } from './drug-interaction';
 
 /**
  * Thuốc cho thai phụ và người cho con bú (docs/DECISIONS.md #364). Quy tắc CHUNG cả công ty: tầng `DEFAULT` nạp sẵn, duyệt xong mới áp dụng và không sửa được;
  * tầng `CLINIC` phòng khám tự thêm, sửa, xoá. Ô để trống là chưa khai, không có nghĩa là an toàn.
  */
-export const pregnancyDrugTierSchema = z.enum(['DEFAULT', 'CLINIC']);
-export type PregnancyDrugTier = z.infer<typeof pregnancyDrugTierSchema>;
-
 const levelSchema = drugInteractionSeveritySchema.nullable();
 const levelShape = { trimester1: levelSchema, trimester2: levelSchema, trimester3: levelSchema, breastfeeding: levelSchema };
 
 export const pregnancyDrugRuleItemSchema = z.object({
   id: z.string().uuid(),
-  tier: pregnancyDrugTierSchema,
+  tier: ruleTierSchema,
   /** Bản quy tắc, chỉ có ở quy tắc mặc định. */
   sourceVersion: z.string().nullable(),
   label: z.string(),
@@ -23,8 +21,7 @@ export const pregnancyDrugRuleItemSchema = z.object({
   reason: z.string().nullable(),
   alternative: z.string().nullable(),
   source: z.string(),
-  /** Quy tắc mặc định đã duyệt; `null` là chờ duyệt (chưa áp dụng) hoặc quy tắc phòng khám. */
-  approval: z.object({ at: z.string(), reviewerName: z.string(), note: z.string().nullable() }).nullable(),
+  approval: ruleApprovalSchema,
   version: z.number().int(),
 });
 export type PregnancyDrugRuleItem = z.infer<typeof pregnancyDrugRuleItemSchema>;
@@ -65,24 +62,6 @@ export const createPregnancyDrugRuleRequestSchema = ruleBody.refine(hasTarget, T
 export type CreatePregnancyDrugRuleRequest = z.infer<typeof createPregnancyDrugRuleRequestSchema>;
 export const updatePregnancyDrugRuleRequestSchema = ruleBody.extend({ version: z.number().int().positive() }).refine(hasTarget, TARGET_MESSAGE).refine(hasLevel, LEVEL_MESSAGE);
 export type UpdatePregnancyDrugRuleRequest = z.infer<typeof updatePregnancyDrugRuleRequestSchema>;
-export const pregnancyDrugVersionQuerySchema = z.object({ version: z.coerce.number().int().positive() });
-
-/** Duyệt và kích hoạt các quy tắc mặc định đã chọn. */
-export const approvePregnancyDrugRulesRequestSchema = z.object({
-  ids: z.array(z.string().uuid()).min(1, 'Cần chọn ít nhất một quy tắc.').max(1000),
-  reviewerId: z.string().uuid({ message: 'Cần chọn người duyệt chuyên môn.' }),
-  note: z
-    .string()
-    .trim()
-    .max(500)
-    .nullish()
-    .transform((v) => v || null),
-});
-export type ApprovePregnancyDrugRulesRequest = z.infer<typeof approvePregnancyDrugRulesRequestSchema>;
-export const approvePregnancyDrugRulesResponseSchema = z.object({ approvedCount: z.number().int() });
-
-export const pregnancyDrugReviewersResponseSchema = z.object({ items: z.array(z.object({ id: z.string().uuid(), fullName: z.string() })) });
-export type PregnancyDrugReviewersResponse = z.infer<typeof pregnancyDrugReviewersResponseSchema>;
 
 const dateSchema = z.string().date();
 

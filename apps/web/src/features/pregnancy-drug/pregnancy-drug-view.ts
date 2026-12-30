@@ -14,8 +14,6 @@ export const RULE_STAGES = [
 ] as const satisfies readonly { key: keyof PregnancyDrugRuleItem; label: string; range: string }[];
 export type RuleStageKey = (typeof RULE_STAGES)[number]['key'];
 
-export const isPendingRule = (rule: Pick<PregnancyDrugRuleItem, 'tier' | 'approval'>): boolean => rule.tier === 'DEFAULT' && rule.approval === null;
-
 // ---- Cảnh báo trong đơn
 
 const CONTRAINDICATED_TITLE: Record<NonNullable<PrescriptionWarning['pregnancy']>['stage'], string> = {

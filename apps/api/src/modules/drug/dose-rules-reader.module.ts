@@ -1,6 +1,8 @@
 import { Global, Module } from '@nestjs/common';
 import { DOSE_RULES_READER_PORT } from '@nexamed/core';
 import { DoseRulesReaderAdapter } from '../../infrastructure/drug/dose-rules-reader.adapter';
+import { IngredientDoseModule } from '../ingredient-dose/ingredient-dose.module';
+import { ReferenceCatalogModule } from '../reference-catalog/reference-catalog.module';
 import { DrugModule } from './drug.module';
 
 /**
@@ -9,7 +11,7 @@ import { DrugModule } from './drug.module';
  */
 @Global()
 @Module({
-  imports: [DrugModule],
+  imports: [DrugModule, IngredientDoseModule, ReferenceCatalogModule],
   providers: [{ provide: DOSE_RULES_READER_PORT, useClass: DoseRulesReaderAdapter }],
   exports: [DOSE_RULES_READER_PORT],
 })

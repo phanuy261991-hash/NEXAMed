@@ -28,7 +28,7 @@ export const catalogImportRowErrorSchema = z.object({
 });
 export type CatalogImportRowError = z.infer<typeof catalogImportRowErrorSchema>;
 
-const catalogImportPreviewShape = {
+export const catalogImportPreviewShape = {
   errorRows: z.array(catalogImportRowErrorSchema),
   newCatalogItems: z.array(z.object({ category: z.string(), name: z.string() })),
   mapping: importMappingViewSchema,

@@ -1,7 +1,7 @@
 /* global require, process, console, document, fetch, window, getComputedStyle, crypto */
 // KIỂM Gói N3 — "Kiểm soát liều khi kê đơn" (docs/DECISIONS.md #334) trên Chrome thật qua IP LAN HTTP: khối "Kiểm soát liều" ở form Thuốc (hàm lượng, bước liều, hộp "Thêm quy tắc liều", chồng khoảng, bảng quy tắc),
 // hai công tắc ở Cấu hình thanh toán, cảnh báo/gợi ý/"Áp dụng"/"Bỏ qua cảnh báo này"/khung chặn ở màn kê đơn, nhắc cân nặng thiếu, độ đậm chữ, nhiều cỡ màn hình.
-// Chạy trên công ty THỬ; dữ liệu thử có tiền tố KIEMLIEU. Cuối chạy trả hai công tắc về mặc định.
+// Chạy trên công ty THỬ; dữ liệu thử có tiền tố KIEMLIEU. Xong (kể cả khi lỗi giữa chừng) thì trả hai công tắc về mặc định, ngưng thuốc và khoá tài khoản thử.
 //   PLAYWRIGHT_CORE=<thư mục tạm>/node_modules/playwright-core UI_AUDIT_WEB=http://<IP LAN>:5174 UI_AUDIT_TENANT=<id công ty thử> UI_AUDIT_OUT=<thư mục tạm> node scripts/ui-audit/dose-control-check.cjs
 const os = require('os');
 const path = require('path');
@@ -33,6 +33,8 @@ function dateAgo(years, days = 0) {
   d.setDate(d.getDate() - days);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
+
+let teardown = async () => {};
 
 (async () => {
   const login = await (await fetch(`${WEB}/api/v1/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tenantId: TENANT, username: USER, password: PASS }) })).json();
@@ -66,6 +68,15 @@ function dateAgo(years, days = 0) {
   const created = await api('POST', '/drugs', drugBody);
   check('tạo thuốc thử qua API', created.status === 200 || created.status === 201, String(created.status));
   const drug = created.body;
+  const tempUsers = [];
+  teardown = async () => {
+    await resetSettings();
+    const version = async (url) => { const { body } = await api('GET', url); return (body?.user ?? body)?.version; };
+    for (const url of [`/drugs/${drug.id}`, ...tempUsers.map((id) => `/users/${id}`)]) {
+      const res = await api('PATCH', url, { isActive: false, version: await version(url) });
+      if (res.status !== 200) console.error('Chưa dọn được', url, res.status);
+    }
+  };
 
   const doctorRole = ((await api('GET', '/roles')).body?.items ?? []).find((r) => r.name === 'doctor');
   const docUser = `kiemlieu.bs.${Date.now() % 100000}`;
@@ -73,6 +84,7 @@ function dateAgo(years, days = 0) {
   const docCreated = await api('POST', '/users', { username: docUser, password: docPass, fullName: `${stamp} Bác sĩ`, displayName: `BS. ${stamp}`, roleIds: [doctorRole.id] });
   check('tạo bác sĩ thử', docCreated.status === 200, String(JSON.stringify(docCreated.raw?.error ?? '')));
   const doctor = docCreated.body;
+  tempUsers.push(doctor.id);
   const docLogin = await (await fetch(`${WEB}/api/v1/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tenantId: TENANT, username: docUser, password: docPass }) })).json();
   const docApi = apiWith(docLogin.data.accessToken);
   const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999));
@@ -131,13 +143,13 @@ function dateAgo(years, days = 0) {
   const section = page.getByLabel('Kiểm soát liều', { exact: true });
   await section.scrollIntoViewIfNeeded();
   let t = await text();
-  check('khối "Kiểm soát liều" có hàm lượng, bước liều và ghi chú không nạp sẵn', t.includes('Hàm lượng') && t.includes('Bước liều') && t.includes('KHÔNG nạp sẵn'));
+  check('khối "Kiểm soát liều" có hàm lượng, bước liều và ghi chú nguồn nhập', t.includes('Hàm lượng') && t.includes('Bước liều') && t.includes('Nhập theo tờ hướng dẫn sử dụng của thuốc.'));
   check('chưa có quy tắc: hiện trạng thái trống', t.includes('Thuốc này chưa có quy tắc liều'));
   check('hoạt chất tính liều chỉ đọc', t.includes('Hoạt chất tính liều'));
   await shot('A1-khoi-kiem-soat-lieu');
   await page.fill('#drug-dose-strength', '250');
   await page.fill('#drug-dose-strength-per', '1');
-  await page.getByRole('button', { name: 'Thêm quy tắc' }).click();
+  await page.getByRole('button', { name: 'Thêm quy tắc riêng' }).click();
   const dialog = page.getByRole('dialog', { name: 'Thêm quy tắc liều' });
   await dialog.waitFor({ timeout: 10000 });
   t = await dialog.innerText();
@@ -165,7 +177,7 @@ function dateAgo(years, days = 0) {
   t = await section.innerText();
   check('bảng quy tắc hiện đúng dòng vừa nhập', t.includes('Trẻ 1 tháng – dưới 12 tuổi') && t.includes('1 tháng – dưới 12 tuổi') && t.includes('10 – 15 mg/kg') && t.includes('Cách ≥ 4 giờ, tối đa 4 lần/ngày') && t.includes('60 mg/kg/ngày'));
   // Thêm dòng chồng khoảng → cảnh báo vàng, không lưu được
-  await page.getByRole('button', { name: 'Thêm quy tắc' }).click();
+  await page.getByRole('button', { name: 'Thêm quy tắc riêng' }).click();
   await dialog.waitFor();
   await dialog.getByLabel('Tuổi từ').fill('5');
   await dialog.getByLabel('Đến (không tính)').fill('15');
@@ -180,7 +192,7 @@ function dateAgo(years, days = 0) {
   await page.waitForTimeout(300);
   check('Esc đóng hộp quy tắc, không đóng form Thuốc', (await dialog.count()) === 0 && (await section.count()) === 1);
   // thêm quy tắc "Không dùng" cho dưới 1 tháng bằng Enter để lưu
-  await page.getByRole('button', { name: 'Thêm quy tắc' }).click();
+  await page.getByRole('button', { name: 'Thêm quy tắc riêng' }).click();
   await dialog.waitFor();
   await dialog.getByRole('button', { name: /Không dùng/ }).click();
   await dialog.getByLabel('Đến (không tính)').fill('1');
@@ -235,7 +247,7 @@ function dateAgo(years, days = 0) {
 
   // ---------------------------------------------------------------- C. Màn kê đơn (đăng nhập bằng bác sĩ thử: kê đơn chỉ phạm vi cá nhân)
   page = (await newSession(docUser, docPass)).page;
-  const items = (qty) => [{ drugId: drug.id, doseMode: 'SCHEDULED', doseMorning: qty, doseNoon: qty, doseAfternoon: qty, doseEvening: qty, durationDays: 3 }];
+  const items = (qty) => [{ drugId: drug.id, doseMode: 'SCHEDULED', doseMorning: qty, doseNoon: qty, doseAfternoon: qty, doseEvening: qty, durationDays: 3, usageTiming: 'AFTER_MEAL' }];
   const openRx = async (encounterId, p = page) => {
     await p.goto(`${WEB}/encounters/${encounterId}`);
     await p.getByRole('button', { name: /Kê đơn thuốc/ }).first().click({ timeout: 20000 });
@@ -251,7 +263,7 @@ function dateAgo(years, days = 0) {
   check('không lộ mã/thông điệp thô ở màn kê đơn', !FORBIDDEN.test(t));
   await shot('C1-canh-bao-vang');
   const signBtn = page.getByRole('button', { name: /^Ký đơn/ });
-  check('chế độ mặc định chỉ cảnh báo: nút Ký đơn vẫn bật', await signBtn.isEnabled());
+  check('chế độ mặc định chỉ cảnh báo: nút Ký đơn vẫn bật', await signBtn.isEnabled(), (t.match(/Chưa ký được[\s\S]{0,250}/) ?? [])[0]);
   await page.getByRole('button', { name: 'Bỏ qua cảnh báo này' }).first().click();
   await page.waitForTimeout(1200);
   t = await text();
@@ -278,7 +290,7 @@ function dateAgo(years, days = 0) {
   const redBox = page.locator('[role="alert"]', { hasText: 'Phòng khám đang chặn ký' });
   check('chế độ chặn: khung đỏ vượt trần ngày, KHÔNG có nút "Bỏ qua cảnh báo này" trong khung đó', (await redBox.count()) === 1 && (await redBox.getByRole('button').count()) === 0);
   await redBox.scrollIntoViewIfNeeded();
-  check('chế độ chặn: Ký đơn khoá + nêu tên thuốc', (await signBtn.isDisabled()) && /Còn 1 thuốc bị chặn/.test(t) && t.includes(drug.name));
+  check('chế độ chặn: Ký đơn khoá + nêu lý do', (await signBtn.isDisabled()) && /Có (liều vượt mức tối đa|thuốc không dùng cho tuổi này)/.test(t));
   await shot('C4-khung-do');
   await api('PATCH', '/clinic-settings', { prescriptionDoseBlockEnabled: false });
 
@@ -315,11 +327,12 @@ function dateAgo(years, days = 0) {
   await page.setViewportSize({ width: 1440, height: 900 });
   check('không có lỗi JS trên trang', page.errors.length === 0, page.errors.join(' | ').slice(0, 200));
 
-  await resetSettings();
+  await teardown();
   await browser.close();
   console.log(failed === 0 ? '\nTẤT CẢ ĐẠT' : `\n${failed} MỤC LỖI`);
   process.exit(failed === 0 ? 0 : 1);
-})().catch((e) => {
+})().catch(async (e) => {
   console.error('LỖI KỊCH BẢN:', e);
+  await teardown().catch((err) => console.error('Chưa dọn được', err.message));
   process.exit(2);
 });

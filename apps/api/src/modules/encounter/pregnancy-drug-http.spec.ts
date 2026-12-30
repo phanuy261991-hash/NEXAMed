@@ -193,11 +193,11 @@ describe('HTTP e2e — thuốc cho thai phụ và người cho con bú', () => {
     const rowsB = await listRules(adminBToken);
     const approve = (body: object, token = clinicAdminToken) => http().post(`${RULES}/approve`).set(authed(token)).send(body);
 
-    expect(errCode(await approve({ ids: [alpha.id], reviewerId: randomUUID() }).expect(422))).toBe('PREGNANCY_DRUG_REVIEWER_INVALID');
+    expect(errCode(await approve({ ids: [alpha.id], reviewerId: randomUUID() }).expect(422))).toBe('DEFAULT_RULE_REVIEWER_INVALID');
     // Công ty B không dùng được bác sĩ của công ty A.
     await approve({ ids: [rowsB[0]!.id], reviewerId: doctorUserId }, adminBToken).expect(422);
     // Trộn id của công ty B: cả lô bị huỷ, dòng của A chưa bị duyệt.
-    expect(errCode(await approve({ ids: [alpha.id, rowsB[0]!.id], reviewerId: doctorUserId }).expect(422))).toBe('PREGNANCY_DRUG_APPROVAL_STALE');
+    expect(errCode(await approve({ ids: [alpha.id, rowsB[0]!.id], reviewerId: doctorUserId }).expect(422))).toBe('DEFAULT_RULE_APPROVAL_STALE');
     expect((await listRules()).every((r) => r.approval === null)).toBe(true);
     expect((await listRules(adminBToken)).every((r) => r.approval === null)).toBe(true);
 

@@ -497,4 +497,19 @@ Mockup đã duyệt: https://claude.ai/artifact/LSXYkkYLyfKqGZNbt2zaU7.
 - **Ô "đi khám ngay" ở mẫu in Phiếu hướng dẫn dùng thuốc vẫn để trống** (giữ #351): ô này in cho cả người lớn, còn danh sách có nguồn chỉ dành cho trẻ em.
 - Câu chữ mẫu kết quả và lời dặn do người viết mã soạn, **cần bác sĩ đọc lại trước khi phát hành**.
 - **Chi nhánh**: danh mục chung cả công ty.
-- **Liều trẻ em** làm riêng, đã chốt 8 câu (`docs/TASK.md`), chờ mockup.
+- **Liều trẻ em** làm riêng, xem #366.
+
+## 366 — Liều trẻ em theo hoạt chất (30/12/2026, chủ dự án chốt 8 câu và duyệt mockup)
+
+Mockup đã duyệt: https://claude.ai/artifact/Aum75V4KWLBCXZnJkU3pgg.
+
+- **Quy tắc khai theo hoạt chất**, áp cho người dưới 16 tuổi, với thuốc chưa có quy tắc liều riêng (#334). Thuốc có quy tắc riêng thì chỉ dùng quy tắc riêng.
+- **Thuốc phối hợp** phải có quy tắc cho đúng bộ hoạt chất, kèm hoạt chất dùng để tính liều. Không lấy quy tắc của từng hoạt chất ghép lại.
+- **Hai tầng quy tắc** như #364: mặc định phải duyệt mới áp dụng, duyệt rồi thì không sửa, xoá, tắt; phòng khám thêm thì sửa, xoá tự do, có Nhập và Xuất Excel. Cùng hoạt chất và khoảng tuổi thì quy tắc phòng khám được ưu tiên. Các quy tắc phòng khám của cùng bộ hoạt chất không được chồng khoảng tuổi và cân nặng.
+- **Bộ mặc định hiện CHƯA có dữ liệu**, chờ nguồn đọc được ở bản gốc và bác sĩ xem. Không ghi theo trí nhớ.
+- **Đổi mg sang đơn vị liều**: ưu tiên hàm lượng tính liều đã khai ở thuốc. Chưa khai thì chỉ suy từ hàm lượng hoạt chất với viên, nang, gói; chai, lọ, ống không suy, phần mềm ghi rõ chưa kiểm được.
+- **Thuốc chưa có quy tắc** luôn được ghi ra khi phòng khám đã có ít nhất một quy tắc đang áp dụng, kèm câu "Không có cảnh báo không có nghĩa là liều đúng".
+- **Không thêm quyền, không thêm công tắc**: dùng `drug_interaction.read`, `drug_interaction.manage` và hai công tắc kiểm liều, chặn ký ở Cấu hình thanh toán.
+- **Chi nhánh**: quy tắc chung cả công ty.
+- **Khác mockup**: thêm dòng "Thuốc này chưa khai hàm lượng để tính liều…"; câu nhắc thiếu cân nặng giữ nguyên câu của #334; đơn vị nằm ở cuối ô nhập thay vì trong nhãn; hộp Nhập Excel dùng hộp nhiều bước chung; quy tắc chặn vì "Không dùng" có câu riêng ở cạnh nút ký.
+- Câu cạnh nút ký khi liều bị chặn đổi cho cả quy tắc riêng của thuốc (#334): nêu việc cần làm, không còn liệt kê tên thuốc.

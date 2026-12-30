@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CaretDown } from '@phosphor-icons/react';
+import { foldText } from '../format/fold-text';
 import type { ComboboxOption } from './Combobox';
 
 /**
@@ -17,6 +18,7 @@ export function MultiSelectCombobox({
   disabled = false,
   placeholder = 'Chọn...',
   chips = false,
+  searchPlaceholder,
 }: {
   id: string;
   values: string[];
@@ -26,8 +28,11 @@ export function MultiSelectCombobox({
   placeholder?: string;
   /** Hiện giá trị đã chọn dạng chip có nút ✕ (thay vì nối bằng dấu phẩy) — dùng khi số mục ít và cần gỡ nhanh từng mục. */
   chips?: boolean;
+  /** Có thì hiện ô tìm ở đầu danh sách, dùng cho danh mục dài. */
+  searchPlaceholder?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
 
   const selectedLabels = useMemo(
@@ -49,6 +54,14 @@ export function MultiSelectCombobox({
   function toggle(value: string) {
     onChange(values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
   }
+
+  // Mục đã chọn đứng đầu khi chưa gõ tìm, để thấy ngay đang chọn gì trong danh sách dài.
+  const listed = useMemo(() => {
+    if (searchPlaceholder === undefined) return options;
+    const q = foldText(search);
+    if (q !== '') return options.filter((o) => foldText(o.label).includes(q));
+    return [...options.filter((o) => values.includes(o.value)), ...options.filter((o) => !values.includes(o.value))];
+  }, [options, values, search, searchPlaceholder]);
 
   const selectedOptions = useMemo(() => options.filter((o) => values.includes(o.value)), [options, values]);
 
@@ -117,33 +130,45 @@ export function MultiSelectCombobox({
       </div>
 
       {open && (
-        <ul
-          id={`${id}-listbox`}
-          role="listbox"
-          aria-multiselectable="true"
-          style={{ maxHeight: 220 }}
-          className="absolute left-0 right-0 top-full z-20 mt-1 overflow-y-auto rounded-md border border-slate-300 bg-white py-1 shadow-lg"
-        >
-          {options.length === 0 ? (
-            <li className="px-3 py-2 text-sm text-slate-400">Không có lựa chọn nào</li>
-          ) : (
-            options.map((opt) => {
-              const checked = values.includes(opt.value);
-              return (
-                <li
-                  key={opt.value}
-                  role="option"
-                  aria-selected={checked}
-                  onClick={() => toggle(opt.value)}
-                  className={`flex h-9 cursor-pointer items-center gap-2 px-3 text-sm ${checked ? 'bg-blue-50 text-blue-700' : 'text-slate-900'}`}
-                >
-                  <input type="checkbox" checked={checked} readOnly className="pointer-events-none" />
-                  {opt.label}
-                </li>
-              );
-            })
+        <div className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-slate-300 bg-white shadow-lg">
+          {searchPlaceholder !== undefined && (
+            <input
+              type="text"
+              autoFocus
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter ở ô tìm không được lưu cả form.
+                if (e.key === 'Enter') e.preventDefault();
+                else if (e.key === 'Escape') setOpen(false);
+              }}
+              placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
+              className="w-full border-b border-slate-200 px-3 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400"
+            />
           )}
-        </ul>
+          <ul id={`${id}-listbox`} role="listbox" aria-multiselectable="true" style={{ maxHeight: 220 }} className="overflow-y-auto py-1">
+            {listed.length === 0 ? (
+              <li className="px-3 py-2 text-sm text-slate-400">{options.length === 0 ? 'Không có lựa chọn nào' : 'Không tìm thấy'}</li>
+            ) : (
+              listed.map((opt) => {
+                const checked = values.includes(opt.value);
+                return (
+                  <li
+                    key={opt.value}
+                    role="option"
+                    aria-selected={checked}
+                    onClick={() => toggle(opt.value)}
+                    className={`flex h-9 cursor-pointer items-center gap-2 px-3 text-sm ${checked ? 'bg-blue-50 text-blue-700' : 'text-slate-900'}`}
+                  >
+                    <input type="checkbox" checked={checked} readOnly className="pointer-events-none" />
+                    {opt.label}
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </div>
       )}
     </div>
   );

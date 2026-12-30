@@ -537,6 +537,12 @@ export const prescriptionDoseCheckSchema = z.object({
     }),
   ),
   weightNotice: z.object({ code: z.enum(['WEIGHT_MISSING', 'WEIGHT_STALE']), message: z.string() }).nullable(),
+  /** Thuốc đang kiểm theo quy tắc liều trẻ em của HOẠT CHẤT (#366): câu nói rõ theo quy tắc nào, `ruleId` để mở xem. */
+  ingredientRules: z.array(z.object({ itemId: z.string().uuid(), drugId: z.string().uuid(), ruleId: z.string().uuid(), message: z.string() })),
+  /** Thuốc của trẻ em chưa kiểm được theo hoạt chất: chưa có quy tắc, hoặc chưa khai hàm lượng để đổi ra mg. */
+  unchecked: z.array(z.object({ itemId: z.string().uuid(), drugId: z.string().uuid(), message: z.string() })),
+  /** Có bộ quy tắc liều trẻ em mặc định nhưng phòng khám chưa duyệt dòng nào. */
+  defaultRulesPending: z.boolean(),
 });
 export type PrescriptionDoseCheck = z.infer<typeof prescriptionDoseCheckSchema>;
 

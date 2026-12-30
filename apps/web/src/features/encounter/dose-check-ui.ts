@@ -13,13 +13,12 @@ export function doseFindingState(finding: DoseFinding, blockEnabled: boolean): '
   return finding.acknowledged ? 'ack' : 'warn';
 }
 
-/** Tên các thuốc đang bị chặn ký (không trùng, theo thứ tự dòng); rỗng nếu không chặn hoặc chưa kiểm được liều. */
-export function blockedDoseDrugNames(doseCheck: PrescriptionDoseCheck | null | undefined, lines: Pick<DoseLineState, 'drugId' | 'drugName'>[]): string[] {
-  if (!doseCheck || doseCheck.unavailable || !doseCheck.blockEnabled) return [];
-  const blocked = new Set(doseCheck.findings.filter((f) => f.severity === 'blockable').map((f) => f.drugId));
-  const names: string[] = [];
-  for (const l of lines) if (l.drugId && blocked.has(l.drugId) && !names.includes(l.drugName)) names.push(l.drugName);
-  return names;
+/** Câu cạnh nút ký khi có liều đang bị chặn; rỗng là không chặn. */
+export function doseSignBlock(doseCheck: PrescriptionDoseCheck | null | undefined): string {
+  if (!doseCheck || doseCheck.unavailable || !doseCheck.blockEnabled) return '';
+  const blocked = doseCheck.findings.filter((f) => f.severity === 'blockable');
+  if (blocked.length === 0) return '';
+  return blocked.some((f) => f.code === 'CONTRAINDICATED_AGE') ? 'Có thuốc không dùng cho tuổi này. Đổi thuốc trước khi ký.' : 'Có liều vượt mức tối đa. Sửa liều trước khi ký.';
 }
 
 export function formatDoseValue(value: number): string {

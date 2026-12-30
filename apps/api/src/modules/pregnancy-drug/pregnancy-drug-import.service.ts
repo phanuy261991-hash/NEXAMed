@@ -13,7 +13,7 @@ import {
   type ImportInspectResponse,
   type PregnancyDrugImportPreviewResponse,
   type PregnancyDrugImportRow,
-  type PregnancyDrugTier,
+  type RuleTier,
 } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
@@ -120,7 +120,7 @@ export class PregnancyDrugImportService {
       throw new BadRequestException(`File có ${realRows.length.toLocaleString('vi-VN')} dòng, tối đa ${DRUG_INTERACTION_IMPORT_MAX_ROWS.toLocaleString('vi-VN')} dòng mỗi lần nhập. Hãy chia nhỏ file.`);
     }
     const catalog = await loadIngredientCatalog(tx, tenantId, this.referenceCatalogRepository);
-    const tierByKey = new Map<string, PregnancyDrugTier>((await this.repository.list(tx, tenantId)).map((r) => [pregnancyRuleKey(r), r.tier as PregnancyDrugTier]));
+    const tierByKey = new Map<string, RuleTier>((await this.repository.list(tx, tenantId)).map((r) => [pregnancyRuleKey(r), r.tier as RuleTier]));
     const firstRowByKey = new Map<string, number>();
     const result: Analysis = { valid: [], existing: [], errors: [], exampleRowCount: rows.length - realRows.length };
 

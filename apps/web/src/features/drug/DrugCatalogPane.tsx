@@ -1922,7 +1922,7 @@ function DrugFormModal({
           {isMedicine && (
             <DrugDoseControlSection
               drugName={name.trim()}
-              ingredientText={validIngredientRows.map((r) => activeIngredientOptions.find((o) => o.value === r.activeIngredientCode)?.label ?? r.activeIngredientCode).join(' + ')}
+              ingredientNames={validIngredientRows.map((r) => activeIngredientOptions.find((o) => o.value === r.activeIngredientCode)?.label ?? r.activeIngredientCode)}
               strengthMg={doseStrengthMg}
               onStrengthMgChange={setDoseStrengthMg}
               strengthPer={doseStrengthPer}

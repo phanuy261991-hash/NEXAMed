@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
-import { approvePregnancyDrugRulesRequestSchema, createPregnancyDrugRuleRequestSchema, pregnancyDrugVersionQuerySchema, updatePregnancyDrugRuleRequestSchema } from '@nexamed/shared';
+import { approveDefaultRulesRequestSchema, createPregnancyDrugRuleRequestSchema, ruleVersionQuerySchema, updatePregnancyDrugRuleRequestSchema } from '@nexamed/shared';
 import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
@@ -30,7 +30,7 @@ export class PregnancyDrugController {
   @RequirePermission('drug_interaction', 'manage')
   @HttpCode(200)
   approve(@Body() body: unknown, @Req() req: Request) {
-    const dto = approvePregnancyDrugRulesRequestSchema.parse(body);
+    const dto = approveDefaultRulesRequestSchema.parse(body);
     return this.service.approve(req.user!.tenantId, requireBranchId(req.user!), req.user!.userId, dto, extractRequestMeta(req));
   }
 
@@ -53,7 +53,7 @@ export class PregnancyDrugController {
   @RequirePermission('drug_interaction', 'manage')
   @HttpCode(200)
   async remove(@Param('id', ParseUUIDPipe) id: string, @Query() query: unknown, @Req() req: Request) {
-    const { version } = pregnancyDrugVersionQuerySchema.parse(query);
+    const { version } = ruleVersionQuerySchema.parse(query);
     await this.service.remove(req.user!.tenantId, req.user!.userId, id, version, extractRequestMeta(req));
     return { ok: true };
   }

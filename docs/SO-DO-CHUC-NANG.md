@@ -34,8 +34,8 @@ Danh mục, phân quyền và cấu hình áp dụng cho mọi nhóm trên.
 | LH | [Lịch hẹn và tái khám](#lh-lịch-hẹn-và-tái-khám) | 8 | Lễ tân |
 | TN | [Tiếp nhận và hàng đợi](#tn-tiếp-nhận-và-hàng-đợi) | 10 | Lễ tân, điều dưỡng |
 | BN | [Hồ sơ bệnh nhân](#bn-hồ-sơ-bệnh-nhân) | 12 | Lễ tân, bác sĩ |
-| KB | [Khám bệnh](#kb-khám-bệnh) | 12 | Bác sĩ |
-| KD | [Kê đơn thuốc](#kd-kê-đơn-thuốc) | 13 | Bác sĩ |
+| KB | [Khám bệnh](#kb-khám-bệnh) | 22 | Bác sĩ |
+| KD | [Kê đơn thuốc](#kd-kê-đơn-thuốc) | 16 | Bác sĩ |
 | CL | [Cận lâm sàng](#cl-cận-lâm-sàng) | 10 | Bác sĩ, kỹ thuật viên |
 | TC | [Tiêm chủng](#tc-tiêm-chủng) | 11 | Bác sĩ, điều dưỡng |
 | TH | [Thu ngân](#th-thu-ngân) | 10 | Thu ngân |
@@ -48,7 +48,7 @@ Danh mục, phân quyền và cấu hình áp dụng cho mọi nhóm trên.
 | DM | [Danh mục](#dm-danh-mục) | 6 | Quản trị |
 | QT | [Quản trị và an toàn dữ liệu](#qt-quản-trị-và-an-toàn-dữ-liệu) | 13 | Quản trị |
 | HT | [Triển khai và nhiều công ty](#ht-triển-khai-và-nhiều-công-ty) | 4 | Kỹ thuật, nhà vận hành |
-| | **Tổng** | **153** | |
+| | **Tổng** | **171** | |
 
 Một "chức năng" ở đây là một việc người dùng làm trọn được, không phải một màn hình hay một nút.
 
@@ -208,6 +208,7 @@ Trong màn khám, mục Kê đơn thuốc
 | KD-06 | Cảnh báo tương tác thuốc | Tính cả thuốc đang dùng, có thể chặn ký | Công tắc |
 | KD-15 | Cảnh báo thuốc cho thai phụ, người cho con bú | Theo giai đoạn thai lấy từ hồ sơ thai kỳ hoặc hỏi nhanh bác sĩ; tính cả thuốc đang dùng, có thể chặn ký. Chỉ báo thuốc đã có quy tắc ở DM-03; bộ quy tắc mặc định chưa có dữ liệu | Công tắc |
 | KD-07 | Kiểm soát liều | Theo cân nặng, tuổi, liều tối đa, có thể chặn ký | Công tắc |
+| KD-16 | Kiểm liều trẻ em theo hoạt chất | Trẻ dưới 16 tuổi, với thuốc chưa có quy tắc liều riêng; thuốc phối hợp cần quy tắc cho đúng bộ hoạt chất. Chỉ kiểm hoạt chất đã có quy tắc ở DM-03; bộ quy tắc mặc định chưa có dữ liệu | Chung công tắc KD-07 |
 | KD-08 | Ký, in, sửa đơn đã ký | In mã vạch, sửa đơn phải tạo bản mới | |
 | KD-09 | Mã đơn chuẩn Bộ Y tế | Tự tách đơn thường, gây nghiện, hướng thần, Đông y; chưa bật mã chuẩn thì vẫn tách riêng tờ gây nghiện, hướng thần | Cần khai mã cơ sở |
 | KD-10 | Liên thông đơn thuốc | Gửi đơn lên cổng, gửi lại khi lỗi. Theo dõi ở menu Liên thông › Đơn thuốc (`/prescription-interop/submissions`). Mới thử với cổng giả lập, chưa thử cổng thật | Cần khai tài khoản liên thông |
@@ -363,10 +364,10 @@ Menu: Quản trị
 |---|---|---|---|
 | DM-01 | Danh mục dùng chung (`/admin/catalog`) | Địa giới, dân tộc, nghề nghiệp, nguồn khách, loại tiếp nhận, hình thức thanh toán, loại thu chi, loại lịch hẹn... | "Cách sinh": có chi nhánh Nhi |
 | DM-02 | Tổ chức và Nhân sự (`/admin/catalog-organization`) | Khoa/phòng, học vị, chức danh, trạng thái và hình thức làm việc | |
-| DM-03 | Chuyên môn (`/admin/catalog-clinical`) | ICD-10, bệnh được kê trên 30 ngày, từ viết tắt chẩn đoán, dị nguyên, tương tác thuốc, thuốc cho thai phụ, dịch vụ khám, mẫu lời dặn (công ty mới có sẵn 5 mẫu) | Vắc-xin, gói tiêm: Gói Tiêm chủng |
+| DM-03 | Chuyên môn (`/admin/catalog-clinical`) | ICD-10, bệnh được kê trên 30 ngày, từ viết tắt chẩn đoán, dị nguyên, tương tác thuốc, thuốc cho thai phụ, liều trẻ em, dịch vụ khám, mẫu lời dặn (công ty mới có sẵn 5 mẫu) | Vắc-xin, gói tiêm: Gói Tiêm chủng |
 | DM-04 | Cận lâm sàng (`/admin/catalog-paraclinical`) | Dịch vụ kỹ thuật, chỉ số xét nghiệm, gói dịch vụ, mẫu bệnh phẩm, mẫu kết quả. Công ty mới có sẵn 12 dịch vụ xét nghiệm, 4 dịch vụ hình ảnh và điện tim kèm mẫu kết quả, chưa có giá và khoảng tham chiếu | |
 | DM-05 | Danh mục kho (`/admin/catalog-warehouse`) | Kho, hoạt chất, nhóm dị ứng chéo, nhóm thuốc, đường dùng, hãng và nước sản xuất... | |
-| DM-06 | Nhập danh mục từ Excel | Thuốc, vật tư, dịch vụ kỹ thuật, hoạt chất, tương tác thuốc, thuốc cho thai phụ, giá đối tác xét nghiệm | |
+| DM-06 | Nhập danh mục từ Excel | Thuốc, vật tư, dịch vụ kỹ thuật, hoạt chất, tương tác thuốc, thuốc cho thai phụ, liều trẻ em, giá đối tác xét nghiệm | |
 
 ### QT. Quản trị và an toàn dữ liệu
 
@@ -417,7 +418,7 @@ Vị trí: Quản trị › Cấu hình hệ thống. Mỗi phòng khám tự ch
 | Chặn kê vượt tồn | Tắt | KD-04 |
 | Cảnh báo tương tác thuốc / chặn ký | Bật / Tắt | KD-06 |
 | Cảnh báo thuốc cho thai phụ / chặn ký | Bật / Tắt | KD-15 |
-| Kiểm soát liều / chặn ký | Bật / Tắt | KD-07 |
+| Kiểm soát liều / chặn ký | Bật / Tắt | KD-07, KD-16 |
 | Phiếu hướng dẫn dùng thuốc | Bật | KD-11 |
 | Được kê đơn “N” | Tắt, tự bật nếu trước đó đã kê thuốc gây nghiện | KD-14 |
 | Làm cận lâm sàng trước khi thu tiền | Tắt | CL-01 |
@@ -453,7 +454,7 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 
 **Mới có từ bản `0.11.0`, bản `0.10.3` trở về trước không có:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), TC-11 (liên thông tiêm chủng) và nhóm menu Liên thông, màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), tab "Tỷ lệ quay lại" (BC-04) và "Mùa bệnh" (BC-05), kiểu bảng danh sách mới.
 
-**Chưa có ở bản `0.11.0`:** KD-12, KD-13, TN-10, KB-12 đến KB-22 và loại Sản phụ khoa, che kết quả HIV và giang mai ở CL-10, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
+**Chưa có ở bản `0.11.0`:** KD-12, KD-13, KD-16, TN-10, KB-12 đến KB-22 và loại Sản phụ khoa, che kết quả HIV và giang mai ở CL-10, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
 
 **Phần mềm chưa làm:**
 

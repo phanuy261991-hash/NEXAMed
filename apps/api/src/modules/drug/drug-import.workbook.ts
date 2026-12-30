@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
 import { DRUG_IMPORT_MAX_ROWS } from '@nexamed/shared';
-import { addCatalogSheet, addDataSheet, addListValidation, IMPORT_HEADER_FILL, workbookToBuffer } from '../../common/excel-import/excel-import-workbook';
+import { addCatalogSheet, addDataSheet, addDoseRuleListValidations, addListValidation, IMPORT_HEADER_FILL, workbookToBuffer } from '../../common/excel-import/excel-import-workbook';
 import {
   columnHeaderText,
   INGREDIENT_COLUMNS,
@@ -66,18 +66,6 @@ function addListValidations(sheet: ExcelJS.Worksheet): void {
     controlType: '"Thường,Độc,Gây nghiện,Hướng thần,Tiền chất"',
   };
   ITEM_COLUMNS.forEach((c, i) => {
-    const list = lists[c.key];
-    if (list) addListValidation(sheet, i + 1, list, DRUG_IMPORT_MAX_ROWS);
-  });
-}
-
-function addDoseRuleListValidations(sheet: ExcelJS.Worksheet): void {
-  const lists: Record<string, string> = {
-    ageFromUnit: '"ngày,tháng,tuổi"',
-    ageToUnit: '"ngày,tháng,tuổi"',
-    kind: '"mg/kg/ngày,mg/kg/lần,Cố định mỗi lần,Không dùng"',
-  };
-  DOSE_RULE_COLUMNS.forEach((c, i) => {
     const list = lists[c.key];
     if (list) addListValidation(sheet, i + 1, list, DRUG_IMPORT_MAX_ROWS);
   });
@@ -152,7 +140,7 @@ export async function buildDrugImportTemplate(catalogNames: Record<DrugImportCat
   addDataSheet(workbook, SHEET_INGREDIENTS, INGREDIENT_COLUMNS, INGREDIENT_EXAMPLES, { example: true, headerText: columnHeaderText });
   addDataSheet(workbook, SHEET_UNITS, UNIT_COLUMNS, UNIT_EXAMPLES, { example: true, headerText: columnHeaderText });
   addDataSheet(workbook, SHEET_DOSE_PRESETS, DOSE_PRESET_COLUMNS, DOSE_PRESET_EXAMPLES, { example: true, headerText: columnHeaderText });
-  addDoseRuleListValidations(addDataSheet(workbook, SHEET_DOSE_RULES, DOSE_RULE_COLUMNS, DOSE_RULE_EXAMPLES, { example: true, headerText: columnHeaderText }));
+  addDoseRuleListValidations(addDataSheet(workbook, SHEET_DOSE_RULES, DOSE_RULE_COLUMNS, DOSE_RULE_EXAMPLES, { example: true, headerText: columnHeaderText }), DOSE_RULE_COLUMNS, DRUG_IMPORT_MAX_ROWS);
   addGuideSheet(workbook);
   addCatalogSheet(workbook, SHEET_CATALOG, DRUG_IMPORT_CATEGORIES, DRUG_IMPORT_CATEGORY_LABELS, catalogNames);
   return workbookToBuffer(workbook);
@@ -166,6 +154,6 @@ export async function buildDrugExportWorkbook(items: ImportRecord[], ingredients
   addDataSheet(workbook, SHEET_INGREDIENTS, INGREDIENT_COLUMNS, ingredients, { example: false, headerText: columnHeaderText });
   addDataSheet(workbook, SHEET_UNITS, UNIT_COLUMNS, units, { example: false, headerText: columnHeaderText });
   addDataSheet(workbook, SHEET_DOSE_PRESETS, DOSE_PRESET_COLUMNS, dosePresets, { example: false, headerText: columnHeaderText });
-  addDoseRuleListValidations(addDataSheet(workbook, SHEET_DOSE_RULES, DOSE_RULE_COLUMNS, doseRules, { example: false, headerText: columnHeaderText }));
+  addDoseRuleListValidations(addDataSheet(workbook, SHEET_DOSE_RULES, DOSE_RULE_COLUMNS, doseRules, { example: false, headerText: columnHeaderText }), DOSE_RULE_COLUMNS, DRUG_IMPORT_MAX_ROWS);
   return workbookToBuffer(workbook);
 }

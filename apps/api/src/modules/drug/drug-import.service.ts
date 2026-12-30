@@ -5,16 +5,12 @@ import {
   IMPORT_ITEM_TYPE_LABELS,
   IMPORT_NO_LABEL,
   IMPORT_YES_LABEL,
-  IMPORT_DOSE_AGE_UNIT_LABELS,
   IMPORT_DOSE_MODE_LABELS,
-  IMPORT_DOSE_RULE_KIND_LABELS,
   IMPORT_DOSE_STEP_LABELS,
   DrugDoseRuleInvalidError,
   maxDataScope,
   parseImportControlType,
-  parseImportDoseAgeUnit,
   parseImportDoseMode,
-  parseImportDoseRuleKind,
   parseImportDoseStep,
   parseImportInteger,
   parseImportItemType,
@@ -53,6 +49,7 @@ import { findScopesForUserPermission } from '../../infrastructure/persistence/pe
 import type { RequestMeta } from '../../common/request-meta';
 import { CatalogNameResolver, createNewCatalogItems, neededNewItems, replaceTemporaryCode, type NewCatalogItem } from '../../common/excel-import/catalog-name-resolver';
 import { cellText, collapseSpaces, IMPORT_TRANSACTION_TIMEOUT_MS, inspectImportFile, loadWorkbook, readSheetRows, type Cell } from '../../common/excel-import/excel-import';
+import { DOSE_RULE_ISSUE_COLUMN, doseRuleRecord, readDoseRuleCells } from '../../common/excel-import/dose-rule-cells';
 import { ImportAliasService } from '../import-alias/import-alias.service';
 import { ReferenceCatalogService } from '../reference-catalog/reference-catalog.service';
 import { DrugRepository } from './drug.repository';
@@ -139,23 +136,6 @@ function doseRuleProblem(rules: DrugDoseRuleInput[], strengthMg: number | null):
     throw error;
   }
 }
-
-/** Cột của sheet "Quy tắc liều" ứng với đường dẫn lỗi của `drugDoseRuleInputSchema` — để báo lỗi đúng ô. */
-const DOSE_RULE_ISSUE_COLUMN: Record<string, string> = {
-  label: 'label',
-  ageFrom: 'ageFrom',
-  ageTo: 'ageTo',
-  weightFromKg: 'weightFrom',
-  weightToKg: 'weightTo',
-  kind: 'kind',
-  doseLow: 'doseLow',
-  doseHigh: 'doseHigh',
-  dosesPerDayMin: 'dosesPerDayMin',
-  dosesPerDayMax: 'dosesPerDayMax',
-  minIntervalHours: 'minIntervalHours',
-  maxPerDoseMg: 'maxPerDoseMg',
-  maxPerDay: 'maxPerDay',
-};
 
 function isExampleCode(code: string): boolean {
   return code.toLowerCase().startsWith(DRUG_IMPORT_EXAMPLE_CODE_PREFIX.toLowerCase());
@@ -262,20 +242,7 @@ export class DrugImportService {
           doseRules.push({
             code: d.code,
             label: r.label,
-            ageFrom: r.ageFrom?.value ?? '',
-            ageFromUnit: r.ageFrom ? IMPORT_DOSE_AGE_UNIT_LABELS[r.ageFrom.unit] : '',
-            ageTo: r.ageTo?.value ?? '',
-            ageToUnit: r.ageTo ? IMPORT_DOSE_AGE_UNIT_LABELS[r.ageTo.unit] : '',
-            weightFrom: r.weightFromKg ?? '',
-            weightTo: r.weightToKg ?? '',
-            kind: IMPORT_DOSE_RULE_KIND_LABELS[r.kind],
-            doseLow: r.doseLow ?? '',
-            doseHigh: r.doseHigh ?? '',
-            dosesPerDayMin: r.dosesPerDayMin ?? '',
-            dosesPerDayMax: r.dosesPerDayMax ?? '',
-            minIntervalHours: r.minIntervalHours ?? '',
-            maxPerDoseMg: r.maxPerDoseMg ?? '',
-            maxPerDay: r.maxPerDay ?? '',
+            ...doseRuleRecord(r),
           });
         }
         for (const u of d.units) {
@@ -806,52 +773,9 @@ export class DrugImportService {
 
     /** Một dòng sheet "Quy tắc liều" → quy tắc hợp lệ, hoặc `null` (đã ghi lỗi đúng ô). */
     const parseDoseRuleRow = (c: Record<string, Cell>, e: (reason: string, key?: string) => void): DrugDoseRuleInput | null => {
-      let bad = false;
-      const fail = (reason: string, key: string): undefined => {
-        e(reason, key);
-        bad = true;
-        return undefined;
-      };
-      const age = (valueKey: string, unitKey: string): { value: number; unit: 'DAY' | 'MONTH' | 'YEAR' } | null | undefined => {
-        const v = parseImportInteger(c[valueKey]);
-        const u = parseImportDoseAgeUnit(c[unitKey]);
-        if (!v.ok) return fail('Tuổi phải là số nguyên không âm.', valueKey);
-        if (!u.ok) return fail('Đơn vị tuổi phải là ngày, tháng hoặc tuổi.', unitKey);
-        if (v.value === null && u.value === null) return null;
-        if (v.value === null) return fail('Thiếu số tuổi (đã có đơn vị).', valueKey);
-        if (u.value === null) return fail('Thiếu đơn vị tuổi (ngày, tháng hoặc tuổi).', unitKey);
-        return { value: v.value, unit: u.value };
-      };
-      const amount = (key: string, label: string): number | null | undefined => {
-        const v = parseImportStrength(c[key]);
-        if (!v.ok) return fail(`${label} phải là số (tối đa 3 chữ số thập phân).`, key);
-        return v.value === null ? null : v.value / 1000;
-      };
-      const count = (key: string, label: string): number | null | undefined => {
-        const v = parseImportInteger(c[key]);
-        if (!v.ok) return fail(`${label} phải là số nguyên không âm.`, key);
-        return v.value;
-      };
-      const kind = parseImportDoseRuleKind(c.kind);
-      if (!kind.ok) fail('Kiểu liều phải là mg/kg/ngày, mg/kg/lần, Cố định mỗi lần hoặc Không dùng.', 'kind');
-      else if (kind.value === null) fail('Thiếu Kiểu liều.', 'kind');
-      const candidate = {
-        label: collapse(text(c.label)),
-        ageFrom: age('ageFrom', 'ageFromUnit'),
-        ageTo: age('ageTo', 'ageToUnit'),
-        weightFromKg: amount('weightFrom', 'Cân nặng từ'),
-        weightToKg: amount('weightTo', 'Cân nặng đến'),
-        kind: kind.ok ? kind.value : null,
-        doseLow: amount('doseLow', 'Liều thấp'),
-        doseHigh: amount('doseHigh', 'Liều cao'),
-        dosesPerDayMin: count('dosesPerDayMin', 'Số lần ngày tối thiểu'),
-        dosesPerDayMax: count('dosesPerDayMax', 'Số lần ngày tối đa'),
-        minIntervalHours: count('minIntervalHours', 'Cách nhau tối thiểu'),
-        maxPerDoseMg: amount('maxPerDoseMg', 'Trần mỗi lần'),
-        maxPerDay: amount('maxPerDay', 'Trần mỗi ngày'),
-      };
-      if (bad) return null;
-      const parsed = drugDoseRuleInputSchema.safeParse(candidate);
+      const fields = readDoseRuleCells(c, e);
+      if (fields === null) return null;
+      const parsed = drugDoseRuleInputSchema.safeParse({ label: collapse(text(c.label)), ...fields });
       if (!parsed.success) {
         for (const issue of parsed.error.issues) e(issue.message, DOSE_RULE_ISSUE_COLUMN[String(issue.path[0])] ?? 'kind');
         return null;

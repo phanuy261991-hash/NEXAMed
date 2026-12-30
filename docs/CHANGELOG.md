@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 30/12/2026 — Liều trẻ em theo hoạt chất
+
+- **Kiểm liều cho trẻ dưới 16 tuổi theo hoạt chất**, dùng khi thuốc chưa có quy tắc liều riêng: cảnh báo, gợi ý liều, chặn ký theo công tắc sẵn có. Thuốc chưa kiểm được thì ghi rõ lý do (#366).
+- **Danh mục "Liều trẻ em"** ở Danh mục Chuyên môn: thêm, sửa, xoá, Nhập và Xuất Excel; bộ mặc định phải được phòng khám duyệt mới áp dụng. Bản này giao với bộ mặc định trống, phòng khám tự thêm quy tắc.
+- **Form thuốc** cho biết thuốc đang được kiểm theo quy tắc của hoạt chất nào.
+- Kê "Khi cần" nay cũng có dòng xanh khi liều mỗi lần nằm trong khoảng.
+- Nâng cấp cần `pnpm db:deploy`. Không có quyền mới.
+- Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/ingredient-dose-check.cjs`; `dose-control-check.cjs` sửa theo Thông tư 26 và câu chữ mới.
+
 ## 29/12/2026 (phần 4) — Danh mục chuyên môn nạp sẵn
 
 - Công ty mới có sẵn 12 dịch vụ xét nghiệm (36 chỉ số), 4 dịch vụ hình ảnh và điện tim kèm mẫu kết quả, 5 mẫu lời dặn. Không có giá và khoảng tham chiếu (#365). Công ty đang chạy không đổi.

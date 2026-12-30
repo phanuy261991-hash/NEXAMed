@@ -7034,6 +7034,23 @@ export interface paths {
                                             code: "WEIGHT_MISSING" | "WEIGHT_STALE";
                                             message: string;
                                         } | null;
+                                        ingredientRules: {
+                                            /** Format: uuid */
+                                            itemId: string;
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            /** Format: uuid */
+                                            ruleId: string;
+                                            message: string;
+                                        }[];
+                                        unchecked: {
+                                            /** Format: uuid */
+                                            itemId: string;
+                                            /** Format: uuid */
+                                            drugId: string;
+                                            message: string;
+                                        }[];
+                                        defaultRulesPending: boolean;
                                     } | null;
                                     interactionCheck: {
                                         blockEnabled: boolean;
@@ -8652,6 +8669,23 @@ export interface paths {
                                         code: "WEIGHT_MISSING" | "WEIGHT_STALE";
                                         message: string;
                                     } | null;
+                                    ingredientRules: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** Format: uuid */
+                                        ruleId: string;
+                                        message: string;
+                                    }[];
+                                    unchecked: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        message: string;
+                                    }[];
+                                    defaultRulesPending: boolean;
                                 } | null;
                                 interactionCheck: {
                                     blockEnabled: boolean;
@@ -9001,6 +9035,23 @@ export interface paths {
                                         code: "WEIGHT_MISSING" | "WEIGHT_STALE";
                                         message: string;
                                     } | null;
+                                    ingredientRules: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** Format: uuid */
+                                        ruleId: string;
+                                        message: string;
+                                    }[];
+                                    unchecked: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        message: string;
+                                    }[];
+                                    defaultRulesPending: boolean;
                                 } | null;
                                 interactionCheck: {
                                     blockEnabled: boolean;
@@ -9579,6 +9630,23 @@ export interface paths {
                                         code: "WEIGHT_MISSING" | "WEIGHT_STALE";
                                         message: string;
                                     } | null;
+                                    ingredientRules: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** Format: uuid */
+                                        ruleId: string;
+                                        message: string;
+                                    }[];
+                                    unchecked: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        message: string;
+                                    }[];
+                                    defaultRulesPending: boolean;
                                 } | null;
                                 interactionCheck: {
                                     blockEnabled: boolean;
@@ -10014,6 +10082,23 @@ export interface paths {
                                         code: "WEIGHT_MISSING" | "WEIGHT_STALE";
                                         message: string;
                                     } | null;
+                                    ingredientRules: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** Format: uuid */
+                                        ruleId: string;
+                                        message: string;
+                                    }[];
+                                    unchecked: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        message: string;
+                                    }[];
+                                    defaultRulesPending: boolean;
                                 } | null;
                                 interactionCheck: {
                                     blockEnabled: boolean;
@@ -10336,6 +10421,23 @@ export interface paths {
                                         code: "WEIGHT_MISSING" | "WEIGHT_STALE";
                                         message: string;
                                     } | null;
+                                    ingredientRules: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** Format: uuid */
+                                        ruleId: string;
+                                        message: string;
+                                    }[];
+                                    unchecked: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        message: string;
+                                    }[];
+                                    defaultRulesPending: boolean;
                                 } | null;
                                 interactionCheck: {
                                     blockEnabled: boolean;
@@ -10665,6 +10767,23 @@ export interface paths {
                                         code: "WEIGHT_MISSING" | "WEIGHT_STALE";
                                         message: string;
                                     } | null;
+                                    ingredientRules: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** Format: uuid */
+                                        ruleId: string;
+                                        message: string;
+                                    }[];
+                                    unchecked: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        message: string;
+                                    }[];
+                                    defaultRulesPending: boolean;
                                 } | null;
                                 interactionCheck: {
                                     blockEnabled: boolean;
@@ -26974,6 +27093,1308 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ingredient-dose-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh mục Liều trẻ em */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    ageFrom: {
+                                        value: number;
+                                        /** @enum {string} */
+                                        unit: "DAY" | "MONTH" | "YEAR";
+                                    } | null;
+                                    ageTo: {
+                                        value: number;
+                                        /** @enum {string} */
+                                        unit: "DAY" | "MONTH" | "YEAR";
+                                    };
+                                    weightFromKg: number | null;
+                                    weightToKg: number | null;
+                                    /** @enum {string} */
+                                    kind: "PER_KG_PER_DAY" | "PER_KG_PER_DOSE" | "FIXED_PER_DOSE" | "CONTRAINDICATED";
+                                    doseLow: number | null;
+                                    doseHigh: number | null;
+                                    dosesPerDayMin: number | null;
+                                    dosesPerDayMax: number | null;
+                                    minIntervalHours: number | null;
+                                    maxPerDoseMg: number | null;
+                                    maxPerDay: number | null;
+                                    /** @enum {string} */
+                                    tier: "DEFAULT" | "CLINIC";
+                                    sourceVersion: string | null;
+                                    names: string[];
+                                    basisName: string;
+                                    source: string;
+                                    approval: {
+                                        at: string;
+                                        reviewerName: string;
+                                        note: string | null;
+                                    } | null;
+                                    version: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Thêm quy tắc của phòng khám */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @default null */
+                        ageFrom?: {
+                            value: number;
+                            /** @enum {string} */
+                            unit: "DAY" | "MONTH" | "YEAR";
+                        } | null;
+                        ageTo: {
+                            value: number;
+                            /** @enum {string} */
+                            unit: "DAY" | "MONTH" | "YEAR";
+                        };
+                        /** @default null */
+                        weightFromKg?: number | null;
+                        /** @default null */
+                        weightToKg?: number | null;
+                        /** @enum {string} */
+                        kind: "PER_KG_PER_DAY" | "PER_KG_PER_DOSE" | "FIXED_PER_DOSE" | "CONTRAINDICATED";
+                        /** @default null */
+                        doseLow?: number | null;
+                        /** @default null */
+                        doseHigh?: number | null;
+                        /** @default null */
+                        dosesPerDayMin?: number | null;
+                        /** @default null */
+                        dosesPerDayMax?: number | null;
+                        /** @default null */
+                        minIntervalHours?: number | null;
+                        /** @default null */
+                        maxPerDoseMg?: number | null;
+                        /** @default null */
+                        maxPerDay?: number | null;
+                        names: string[];
+                        basisName: string;
+                        source: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                ageFrom: {
+                                    value: number;
+                                    /** @enum {string} */
+                                    unit: "DAY" | "MONTH" | "YEAR";
+                                } | null;
+                                ageTo: {
+                                    value: number;
+                                    /** @enum {string} */
+                                    unit: "DAY" | "MONTH" | "YEAR";
+                                };
+                                weightFromKg: number | null;
+                                weightToKg: number | null;
+                                /** @enum {string} */
+                                kind: "PER_KG_PER_DAY" | "PER_KG_PER_DOSE" | "FIXED_PER_DOSE" | "CONTRAINDICATED";
+                                doseLow: number | null;
+                                doseHigh: number | null;
+                                dosesPerDayMin: number | null;
+                                dosesPerDayMax: number | null;
+                                minIntervalHours: number | null;
+                                maxPerDoseMg: number | null;
+                                maxPerDay: number | null;
+                                /** @enum {string} */
+                                tier: "DEFAULT" | "CLINIC";
+                                sourceVersion: string | null;
+                                names: string[];
+                                basisName: string;
+                                source: string;
+                                approval: {
+                                    at: string;
+                                    reviewerName: string;
+                                    note: string | null;
+                                } | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu gửi lên không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Trùng quy tắc hoặc nhóm không còn trong danh mục */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingredient-dose-rules/reviewers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bác sĩ chọn được làm người duyệt chuyên môn */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    fullName: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingredient-dose-rules/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duyệt và kích hoạt quy tắc mặc định */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        ids: string[];
+                        /** Format: uuid */
+                        reviewerId: string;
+                        note?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                approvedCount: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu gửi lên không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Người duyệt không hợp lệ hoặc bộ quy tắc vừa thay đổi */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingredient-dose-rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xoá quy tắc của phòng khám */
+        delete: {
+            parameters: {
+                query: {
+                    version: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                ok: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu gửi lên không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Người khác vừa sửa */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Vi phạm quy tắc nghiệp vụ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Sửa quy tắc của phòng khám */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @default null */
+                        ageFrom?: {
+                            value: number;
+                            /** @enum {string} */
+                            unit: "DAY" | "MONTH" | "YEAR";
+                        } | null;
+                        ageTo: {
+                            value: number;
+                            /** @enum {string} */
+                            unit: "DAY" | "MONTH" | "YEAR";
+                        };
+                        /** @default null */
+                        weightFromKg?: number | null;
+                        /** @default null */
+                        weightToKg?: number | null;
+                        /** @enum {string} */
+                        kind: "PER_KG_PER_DAY" | "PER_KG_PER_DOSE" | "FIXED_PER_DOSE" | "CONTRAINDICATED";
+                        /** @default null */
+                        doseLow?: number | null;
+                        /** @default null */
+                        doseHigh?: number | null;
+                        /** @default null */
+                        dosesPerDayMin?: number | null;
+                        /** @default null */
+                        dosesPerDayMax?: number | null;
+                        /** @default null */
+                        minIntervalHours?: number | null;
+                        /** @default null */
+                        maxPerDoseMg?: number | null;
+                        /** @default null */
+                        maxPerDay?: number | null;
+                        names: string[];
+                        basisName: string;
+                        source: string;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                ageFrom: {
+                                    value: number;
+                                    /** @enum {string} */
+                                    unit: "DAY" | "MONTH" | "YEAR";
+                                } | null;
+                                ageTo: {
+                                    value: number;
+                                    /** @enum {string} */
+                                    unit: "DAY" | "MONTH" | "YEAR";
+                                };
+                                weightFromKg: number | null;
+                                weightToKg: number | null;
+                                /** @enum {string} */
+                                kind: "PER_KG_PER_DAY" | "PER_KG_PER_DOSE" | "FIXED_PER_DOSE" | "CONTRAINDICATED";
+                                doseLow: number | null;
+                                doseHigh: number | null;
+                                dosesPerDayMin: number | null;
+                                dosesPerDayMax: number | null;
+                                minIntervalHours: number | null;
+                                maxPerDoseMg: number | null;
+                                maxPerDay: number | null;
+                                /** @enum {string} */
+                                tier: "DEFAULT" | "CLINIC";
+                                sourceVersion: string | null;
+                                names: string[];
+                                basisName: string;
+                                source: string;
+                                approval: {
+                                    at: string;
+                                    reviewerName: string;
+                                    note: string | null;
+                                } | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu gửi lên không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Người khác vừa sửa */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Vi phạm quy tắc nghiệp vụ */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/ingredient-dose-rules/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tải tệp Excel mẫu */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp .xlsx */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingredient-dose-rules/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xuất Excel danh mục Liều trẻ em */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp .xlsx */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingredient-dose-rules/import/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nhập Excel, bước đọc tệp: các sheet và cột */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        sheet?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                selectable: boolean;
+                                sheets: {
+                                    name: string;
+                                    rowCount: number;
+                                    usable: boolean;
+                                    note?: string;
+                                }[];
+                                sheet: string | null;
+                                columns: {
+                                    header: string;
+                                    target: string | null;
+                                    required: boolean;
+                                    note?: string;
+                                }[];
+                                missing: string[];
+                                required: string[];
+                                hints?: {
+                                    [key: string]: string;
+                                };
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu tệp hoặc tệp không đúng mẫu */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingredient-dose-rules/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nhập Excel, bước xem trước: dòng hợp lệ, trùng, lỗi */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        sheet?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                validRows: {
+                                    rowNumber: number;
+                                    rule: {
+                                        names: string[];
+                                        basisName: string;
+                                        ageFrom: {
+                                            value: number;
+                                            /** @enum {string} */
+                                            unit: "DAY" | "MONTH" | "YEAR";
+                                        } | null;
+                                        ageTo: {
+                                            value: number;
+                                            /** @enum {string} */
+                                            unit: "DAY" | "MONTH" | "YEAR";
+                                        };
+                                        /** @enum {string} */
+                                        kind: "PER_KG_PER_DAY" | "PER_KG_PER_DOSE" | "FIXED_PER_DOSE" | "CONTRAINDICATED";
+                                        doseLow: number | null;
+                                        doseHigh: number | null;
+                                        dosesPerDayMax: number | null;
+                                    };
+                                    /** @enum {string} */
+                                    matchedTier?: "DEFAULT" | "CLINIC";
+                                }[];
+                                duplicateRows: {
+                                    rowNumber: number;
+                                    rule: {
+                                        names: string[];
+                                        basisName: string;
+                                        ageFrom: {
+                                            value: number;
+                                            /** @enum {string} */
+                                            unit: "DAY" | "MONTH" | "YEAR";
+                                        } | null;
+                                        ageTo: {
+                                            value: number;
+                                            /** @enum {string} */
+                                            unit: "DAY" | "MONTH" | "YEAR";
+                                        };
+                                        /** @enum {string} */
+                                        kind: "PER_KG_PER_DAY" | "PER_KG_PER_DOSE" | "FIXED_PER_DOSE" | "CONTRAINDICATED";
+                                        doseLow: number | null;
+                                        doseHigh: number | null;
+                                        dosesPerDayMax: number | null;
+                                    };
+                                    /** @enum {string} */
+                                    matchedTier?: "DEFAULT" | "CLINIC";
+                                }[];
+                                errorRows: {
+                                    sheet: string;
+                                    rowNumber: number;
+                                    name: string;
+                                    reason: string;
+                                    column?: string;
+                                    value?: string;
+                                }[];
+                                newCatalogItems: {
+                                    category: string;
+                                    name: string;
+                                }[];
+                                mapping: {
+                                    items: {
+                                        key: string;
+                                        category: string;
+                                        categoryLabel: string;
+                                        name: string;
+                                        rowCount: number;
+                                        choice: {
+                                            /** @enum {string} */
+                                            action: "MAP";
+                                            code: string;
+                                        } | {
+                                            /** @enum {string} */
+                                            action: "CREATE";
+                                        } | {
+                                            /** @enum {string} */
+                                            action: "SKIP";
+                                        } | null;
+                                        remembered: boolean;
+                                    }[];
+                                    options: {
+                                        [key: string]: {
+                                            code: string;
+                                            name: string;
+                                        }[];
+                                    };
+                                    canCreate: boolean;
+                                    canSkip?: boolean;
+                                    rowLabel?: string;
+                                    pendingCount: number;
+                                };
+                                exampleRowCount: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu tệp hoặc tệp không đúng mẫu */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingredient-dose-rules/import/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nhập Excel, bước ghi các dòng hợp lệ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        sheet?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                createdCount: number;
+                                duplicateCount: number;
+                                errorCount: number;
+                                newCatalogItemCount: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu tệp hoặc tệp không đúng mẫu */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Chưa đăng nhập */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền drug_interaction.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/encounters/{id}/pregnancy-status": {
         parameters: {
             query?: never;
@@ -27136,6 +28557,23 @@ export interface paths {
                                         code: "WEIGHT_MISSING" | "WEIGHT_STALE";
                                         message: string;
                                     } | null;
+                                    ingredientRules: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        /** Format: uuid */
+                                        ruleId: string;
+                                        message: string;
+                                    }[];
+                                    unchecked: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        /** Format: uuid */
+                                        drugId: string;
+                                        message: string;
+                                    }[];
+                                    defaultRulesPending: boolean;
                                 } | null;
                                 interactionCheck: {
                                     blockEnabled: boolean;

@@ -12,7 +12,7 @@ export const AGE_UNIT_OPTIONS: { value: DoseAgeUnit; label: string }[] = [
   { value: 'MONTH', label: 'tháng' },
   { value: 'YEAR', label: 'tuổi' },
 ];
-const AGE_UNIT_WORD: Record<DoseAgeUnit, string> = { DAY: 'ngày', MONTH: 'tháng', YEAR: 'tuổi' };
+export const AGE_UNIT_WORD: Record<DoseAgeUnit, string> = { DAY: 'ngày', MONTH: 'tháng', YEAR: 'tuổi' };
 
 export const RULE_KIND_CARDS: { kind: DoseRuleKind; title: string; description: string; chip: string }[] = [
   { kind: 'PER_KG_PER_DAY', title: 'mg/kg/ngày chia N lần', description: 'Nhập tổng liều cả ngày theo cân nặng, chia 2–3 lần.', chip: 'mg/kg/ngày' },
@@ -139,7 +139,7 @@ export type RuleField = 'label' | 'ageFrom' | 'ageTo' | 'weightFrom' | 'weightTo
 export type RuleErrors = Partial<Record<RuleField, string>>;
 
 const DAYS: Record<DoseAgeUnit, number> = { DAY: 1, MONTH: 30.4375, YEAR: 365.25 };
-const ageDays = (b: DoseAgeBound) => b.value * DAYS[b.unit];
+export const ageDays = (b: DoseAgeBound) => b.value * DAYS[b.unit];
 
 /** Lỗi từng ô của một dòng (rỗng = hợp lệ). Khớp `drugDoseRuleInputSchema` ở máy chủ. */
 export function validateRuleRow(row: DoseRuleRow): RuleErrors {
@@ -222,7 +222,7 @@ export function validateDoseRules(rows: readonly DoseRuleRow[], strengthMg: stri
 
 // ---------------------------------------------------------------------------- hiển thị
 
-const fmt = (v: number | null): string => (v === null ? '' : v.toLocaleString('vi-VN', { maximumFractionDigits: 3 }));
+export const fmt = (v: number | null): string => (v === null ? '' : v.toLocaleString('vi-VN', { maximumFractionDigits: 3 }));
 const bound = (b: DoseAgeBound) => `${b.value} ${AGE_UNIT_WORD[b.unit]}`;
 
 function rowAge(r: DoseRuleRow): { ageFrom: DoseAgeBound | null; ageTo: DoseAgeBound | null } {

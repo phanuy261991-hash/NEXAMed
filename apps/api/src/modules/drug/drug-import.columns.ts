@@ -1,4 +1,5 @@
 import { DRUG_IMPORT_EXAMPLE_CODE_PREFIX } from '@nexamed/shared';
+import { DOSE_RULE_FIELD_COLUMNS } from '../../common/excel-import/dose-rule-cells';
 import type { ImportColumnBase, ImportRecord } from '../../common/excel-import/excel-import';
 
 export type { ImportRecord };
@@ -96,20 +97,7 @@ export const UNIT_COLUMNS: ImportColumn[] = [
 export const DOSE_RULE_COLUMNS: ImportColumn[] = [
   { key: 'code', label: 'Mã thuốc', requirement: 'required', width: 16, text: true, guide: 'Mã của THUỐC ở sheet "Thuốc & Vật tư" (vật tư không có quy tắc liều). Mỗi thuốc tối đa 12 dòng. Thuốc ĐÃ CÓ trong hệ thống: các dòng ở đây thay CẢ BỘ quy tắc cũ của thuốc; thuốc không có dòng nào thì giữ nguyên quy tắc hiện có.' },
   { key: 'label', label: 'Tên nhóm', requirement: 'optional', width: 22, guide: 'Tên nhóm đối tượng (Trẻ nhỏ, Người lớn...), tối đa 60 ký tự.' },
-  { key: 'ageFrom', label: 'Tuổi từ', requirement: 'optional', width: 9, guide: 'Số nguyên 0..1200, tính từ mốc này (bao gồm). Để trống = không giới hạn dưới. Điền cùng cột "Đơn vị tuổi từ".' },
-  { key: 'ageFromUnit', label: 'Đơn vị tuổi từ', requirement: 'optional', width: 12, guide: 'ngày / tháng / tuổi.' },
-  { key: 'ageTo', label: 'Tuổi đến', requirement: 'optional', width: 9, guide: 'Mốc tuổi KHÔNG TÍNH (khoảng nửa mở: 12 tuổi nghĩa là đến 11 tuổi 11 tháng). Phải lớn hơn "Tuổi từ". Để trống = không giới hạn trên.' },
-  { key: 'ageToUnit', label: 'Đơn vị tuổi đến', requirement: 'optional', width: 12, guide: 'ngày / tháng / tuổi.' },
-  { key: 'weightFrom', label: 'Cân nặng từ kg', requirement: 'optional', width: 12, guide: 'Cân nặng tối thiểu, kg (tối đa 3 chữ số thập phân). Để trống = không giới hạn.' },
-  { key: 'weightTo', label: 'Cân nặng đến kg', requirement: 'optional', width: 12, guide: 'Cân nặng KHÔNG TÍNH, kg; phải lớn hơn "Cân nặng từ kg". Để trống = không giới hạn.' },
-  { key: 'kind', label: 'Kiểu liều', requirement: 'required', width: 18, guide: 'mg/kg/ngày (tổng liều cả ngày theo cân nặng) · mg/kg/lần · Cố định mỗi lần (mg) · Không dùng (chống chỉ định theo tuổi — cần khoảng tuổi, bỏ qua mọi cột liều).' },
-  { key: 'doseLow', label: 'Liều thấp', requirement: 'optional', width: 10, guide: 'Bắt buộc trừ kiểu "Không dùng". Đơn vị theo kiểu liều: mg/kg/ngày, mg/kg/lần hoặc mg/lần. Số dương, tối đa 3 chữ số thập phân.' },
-  { key: 'doseHigh', label: 'Liều cao', requirement: 'optional', width: 10, guide: 'Bắt buộc trừ kiểu "Không dùng"; không nhỏ hơn "Liều thấp".' },
-  { key: 'dosesPerDayMin', label: 'Số lần ngày tối thiểu', requirement: 'optional', width: 14, guide: 'Số lần dùng mỗi ngày ít nhất (1..24), tuỳ chọn.' },
-  { key: 'dosesPerDayMax', label: 'Số lần ngày tối đa', requirement: 'optional', width: 14, guide: 'Số lần dùng mỗi ngày nhiều nhất (1..24), không nhỏ hơn mức tối thiểu; tuỳ chọn.' },
-  { key: 'minIntervalHours', label: 'Cách nhau tối thiểu giờ', requirement: 'optional', width: 14, guide: 'Khoảng cách tối thiểu giữa hai lần dùng, giờ (1..72), tuỳ chọn.' },
-  { key: 'maxPerDoseMg', label: 'Trần mỗi lần mg', requirement: 'optional', width: 13, guide: 'Trần liều một lần, mg, tuỳ chọn.' },
-  { key: 'maxPerDay', label: 'Trần mỗi ngày', requirement: 'optional', width: 13, guide: 'Trần cả ngày, tuỳ chọn: mg/kg với hai kiểu theo cân nặng, mg với kiểu cố định.' },
+  ...DOSE_RULE_FIELD_COLUMNS,
 ];
 
 export const DOSE_PRESET_COLUMNS: ImportColumn[] = [

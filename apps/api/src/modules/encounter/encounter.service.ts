@@ -56,7 +56,9 @@ import {
   STOCK_AVAILABILITY_PORT,
   DOSE_RULES_READER_PORT,
   type DoseRulesReaderPort,
-  type DoseControlDrugData,
+  type DoseRulesData,
+  type DoseCheckPatient,
+  NO_DOSE_RULES,
   type DoseCheckLine,
   evaluateDoseCheck,
   PrescriptionDoseViolationError,
@@ -163,6 +165,7 @@ import type { RequestMeta } from '../../common/request-meta';
 import { DrugInteractionRepository } from '../drug-interaction/drug-interaction.repository';
 import { CurrentMedicationService, type CurrentMedicationLine } from './current-medication.service';
 import { DiagnosisSuggestionService } from './diagnosis-suggestion.service';
+import { selectIngredientDose } from './ingredient-dose-selection';
 import { NO_PREGNANCY_CHECK, PregnancyDrugCheckService, type PregnancyCheckResult, type PregnancyControlConfig } from './pregnancy-drug-check.service';
 import { EncounterRepository } from './encounter.repository';
 import { DiagnosisRepository, type DiagnosisWithIcd10Name } from './diagnosis.repository';
@@ -295,7 +298,8 @@ const NO_INTERACTION_CHECK: InteractionCheckResult = { warnings: [], check: null
 interface DoseControlContext {
   enabled: boolean;
   blockEnabled: boolean;
-  byDrug: Record<string, DoseControlDrugData>;
+  /** Quy tắc riêng của từng thuốc và quy tắc liều trẻ em theo hoạt chất (#366). */
+  rules: DoseRulesData;
   /** "Kiểm tương tác thuốc" (#338) đi cùng ngữ cảnh này vì cùng chỗ đọc (TRƯỚC transaction chính, qua port cấu hình). */
   interaction: InteractionControlConfig;
   /** "Kiểm thuốc cho thai phụ và người cho con bú" (#364), cùng chỗ đọc. */
@@ -2551,7 +2555,7 @@ export class EncounterService {
   private async loadDoseRules(tenantId: string, source: { drugIds: string[] } | { encounterId: string }): Promise<Omit<DoseControlContext, 'interaction' | 'pregnancy'>> {
     try {
       const { enabled, blockEnabled } = await this.clinicConfigReader.getPrescriptionDoseControl(tenantId);
-      const empty: Omit<DoseControlContext, 'interaction' | 'pregnancy'> = { enabled, blockEnabled, byDrug: {} };
+      const empty: Omit<DoseControlContext, 'interaction' | 'pregnancy'> = { enabled, blockEnabled, rules: NO_DOSE_RULES };
       if (!enabled) return empty;
       let drugIds: string[];
       if ('drugIds' in source) {
@@ -2562,16 +2566,16 @@ export class EncounterService {
         drugIds = draft.items.map((i) => i.drugId).filter((v): v is string => v !== null);
       }
       if (drugIds.length === 0) return empty;
-      return { enabled, blockEnabled, byDrug: await this.doseRulesReader.getForDrugs(tenantId, [...new Set(drugIds)]) };
+      return { enabled, blockEnabled, rules: await this.doseRulesReader.getForDrugs(tenantId, [...new Set(drugIds)]) };
     } catch (err) {
       // Không ghi dữ liệu bệnh nhân vào nhật ký — chỉ loại lỗi.
       this.logger.warn(`Không đọc được quy tắc liều (tenant ${tenantId}): ${err instanceof Error ? err.name : 'lỗi không rõ'}`);
-      return { enabled: true, blockEnabled: false, byDrug: {}, unavailable: true };
+      return { enabled: true, blockEnabled: false, rules: NO_DOSE_RULES, unavailable: true };
     }
   }
 
   /**
-   * Tính "Kiểm soát liều" cho các dòng thuốc của đơn (#334) — chạy TRONG transaction chính (chỉ đọc bệnh nhân + sinh hiệu, không gọi port). `null` khi không có gì để kiểm.
+   * Tính "Kiểm soát liều" cho các dòng thuốc của đơn (#334): quy tắc riêng của thuốc, chưa có thì quy tắc theo hoạt chất cho trẻ dưới 16 tuổi (#366). Chạy TRONG transaction chính (chỉ đọc bệnh nhân + sinh hiệu, không gọi port). `null` khi không có gì để kiểm.
    * Ngày kê đơn lấy theo giờ Việt Nam (không cắt mốc ngày bằng `new Date()` thô).
    */
   private async buildDoseCheck(
@@ -2582,16 +2586,25 @@ export class EncounterService {
     acknowledged: AcknowledgedWarning[],
     ctx: DoseControlContext,
   ): Promise<PrescriptionDoseCheck | null> {
-    if (ctx.unavailable) return { blockEnabled: false, unavailable: true, findings: [], inRule: [], suggestions: [], weightNotice: null };
-    if (!ctx.enabled || Object.keys(ctx.byDrug).length === 0) return null;
-    const checkedItems = items.filter((i): i is PrescriptionWithItems['items'][number] & { drugId: string } => i.drugId !== null && ctx.byDrug[i.drugId] !== undefined);
-    if (checkedItems.length === 0) return null;
+    if (ctx.unavailable) return { blockEnabled: false, unavailable: true, findings: [], inRule: [], suggestions: [], weightNotice: null, ingredientRules: [], unchecked: [], defaultRulesPending: false };
+    const { byDrug: ownRules, ingredientByDrug, defaultRulesPending } = ctx.rules;
+    if (!ctx.enabled || (Object.keys(ownRules).length === 0 && Object.keys(ingredientByDrug).length === 0 && !defaultRulesPending)) return null;
     const info = await this.encounterRepository.findDoseCheckPatientInfo(tx, tenantId, patientId);
     if (!info) return null;
+    const patient: DoseCheckPatient = {
+      dob: info.dob.toISOString().slice(0, 10),
+      asOf: getVietnamDateString(),
+      weightKg: info.weightGram === null ? null : info.weightGram / 1000,
+      weightMeasuredOn: info.weightMeasuredAt === null ? null : getVietnamDateString(info.weightMeasuredAt),
+    };
+    const ingredient = selectIngredientDose(items, ctx.rules, patient);
+    const byDrug = { ...ingredient.byDrug, ...ownRules };
+    const checkedItems = items.filter((i): i is PrescriptionWithItems['items'][number] & { drugId: string } => i.drugId !== null && byDrug[i.drugId] !== undefined);
+    if (checkedItems.length === 0 && ingredient.unchecked.length === 0 && !ingredient.defaultRulesPending) return null;
     const unitNames = await this.prescriptionRepository.findUnitNames(tx, tenantId, [...new Set(checkedItems.map((i) => i.unitCode).filter((c): c is string => c !== null))]);
 
     const lines: DoseCheckLine[] = checkedItems.map((item) => {
-      const data = ctx.byDrug[item.drugId]!;
+      const data = byDrug[item.drugId]!;
       const scheduled = item.doseMode === 'SCHEDULED';
       const amounts = scheduled ? [item.doseMorning, item.doseNoon, item.doseAfternoon, item.doseEvening].filter((n) => n > 0) : item.singleDose !== null && item.singleDose > 0 ? [item.singleDose] : [];
       return {
@@ -2607,13 +2620,9 @@ export class EncounterService {
     });
     const result = evaluateDoseCheck({
       lines,
-      rulesByDrugId: Object.fromEntries(Object.entries(ctx.byDrug).map(([drugId, d]) => [drugId, d.rules])),
-      patient: {
-        dob: info.dob.toISOString().slice(0, 10),
-        asOf: getVietnamDateString(),
-        weightKg: info.weightGram === null ? null : info.weightGram / 1000,
-        weightMeasuredOn: info.weightMeasuredAt === null ? null : getVietnamDateString(info.weightMeasuredAt),
-      },
+      rulesByDrugId: Object.fromEntries(Object.entries(byDrug).map(([drugId, d]) => [drugId, d.rules])),
+      patient,
+      ingredientNameByDrugId: ingredient.ingredientNameByDrugId,
     });
     return {
       blockEnabled: ctx.blockEnabled,
@@ -2625,6 +2634,9 @@ export class EncounterService {
       inRule: result.inRule.map((r) => ({ itemId: r.lineKey, drugId: r.drugId, message: r.message })),
       suggestions: result.suggestions.map((g) => ({ itemId: g.lineKey, drugId: g.drugId, text: g.text, low: g.low, high: g.high, applyValue: g.applyValue, unit: g.unit })),
       weightNotice: result.weightNotice ? { code: result.weightNotice.code, message: result.weightNotice.message } : null,
+      ingredientRules: ingredient.ingredientRules,
+      unchecked: ingredient.unchecked,
+      defaultRulesPending: ingredient.defaultRulesPending,
     };
   }
 

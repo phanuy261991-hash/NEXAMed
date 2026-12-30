@@ -11,7 +11,8 @@ import { BusinessCodeService } from '../clinic/business-code.service';
 import { DrugIngredientRepository } from './drug-ingredient.repository';
 import { DrugUnitRepository } from './drug-unit.repository';
 import { DrugDosePresetRepository } from './drug-dose-preset.repository';
-import { DrugDoseRuleRepository, fromMilli, toCoreDoseRule, toDoseRuleItem } from './drug-dose-rule.repository';
+import { fromMilli } from '../../common/dose-rule-columns';
+import { DrugDoseRuleRepository, toCoreDoseRule, toDoseRuleItem } from './drug-dose-rule.repository';
 
 /** `drug_tenant_id_code_key`/`drug_tenant_id_shortcut_code_key` đều tạo bằng `CREATE UNIQUE INDEX`
  * viết tay trong migration (không phải `@@unique` do `prisma migrate dev` tự sinh) — Prisma KHÔNG

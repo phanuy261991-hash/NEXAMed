@@ -11,6 +11,7 @@ import { useFilterByPermission } from '../auth/usePermission';
 import { PermissionDeniedPage } from '../../shared/ui/PermissionDeniedPage';
 import { DrugInteractionPane } from '../drug-interaction/DrugInteractionPane';
 import { PregnancyDrugPane } from '../pregnancy-drug/PregnancyDrugPane';
+import { IngredientDosePane } from '../ingredient-dose/IngredientDosePane';
 import { ModulePackGate } from '../module-pack/ModulePackGate';
 import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import { VaccinePane } from '../vaccine/VaccinePane';
@@ -38,6 +39,7 @@ const PILLS: ConfigScreenPill[] = [
   { key: 'allergen', label: 'Dị nguyên', permission: ['allergen_catalog', 'read'] },
   { key: 'drug-interaction', label: 'Tương tác thuốc', permission: ['drug_interaction', 'read'] },
   { key: 'pregnancy-drug', label: 'Thuốc cho thai phụ', permission: ['drug_interaction', 'read'] },
+  { key: 'ingredient-dose', label: 'Liều trẻ em', permission: ['drug_interaction', 'read'] },
   // Gói "Tiêm chủng" (#341): pill chỉ hiện khi công ty bật gói (lọc ở `CatalogClinicalPage`).
   { key: 'vaccine', label: 'Vắc-xin & lịch tiêm', permission: ['vaccine_catalog', 'read'] },
   // Gói tiêm mẫu (#341 lát 3a) — cùng quyền danh mục vắc-xin, cùng điều kiện gói bật.
@@ -77,6 +79,7 @@ export function CatalogClinicalPage() {
       {activePillKey === 'allergen' && <AllergenPane />}
       {activePillKey === 'drug-interaction' && <DrugInteractionPane />}
       {activePillKey === 'pregnancy-drug' && <PregnancyDrugPane />}
+      {activePillKey === 'ingredient-dose' && <IngredientDosePane />}
       {activePillKey === 'vaccine' && (
         <ModulePackGate packId="vaccination">
           <VaccinePane />

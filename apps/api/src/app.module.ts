@@ -14,6 +14,7 @@ import { AppointmentModule } from './modules/appointment/appointment.module';
 import { ClinicModule } from './modules/clinic/clinic.module';
 import { ReferenceCatalogModule } from './modules/reference-catalog/reference-catalog.module';
 import { DrugInteractionModule } from './modules/drug-interaction/drug-interaction.module';
+import { IngredientDoseModule } from './modules/ingredient-dose/ingredient-dose.module';
 import { PregnancyDrugModule } from './modules/pregnancy-drug/pregnancy-drug.module';
 import { VaccineModule } from './modules/vaccine/vaccine.module';
 import { GeoModule } from './modules/geo/geo.module';
@@ -95,6 +96,7 @@ import { TenantContextMiddleware } from './common/tenant-context.middleware';
     ClinicModule,
     ReferenceCatalogModule,
     DrugInteractionModule,
+    IngredientDoseModule,
     PregnancyDrugModule,
     VaccineModule,
     GeoModule,

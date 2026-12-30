@@ -1,23 +1,38 @@
 import { useState } from 'react';
 import { ShieldCheck } from '@phosphor-icons/react';
-import type { PregnancyDrugRuleItem } from '@nexamed/shared';
+import type { ApproveDefaultRulesRequest, RuleReviewersResponse } from '@nexamed/shared';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { Button } from '../../shared/ui/Button';
 import { Combobox } from '../../shared/ui/Combobox';
-import { DataTable } from '../../shared/ui/DataTable';
+import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { SaveErrorBanner } from '../../shared/ui/SaveErrorBanner';
 import { SelectionCheckbox } from '../../shared/ui/SelectionCheckbox';
 import { AmberNote } from '../care-episode/EpisodeDialog';
 import { Field, InputField } from '../obgyn-history/fields';
-import { LEVEL_COLUMNS } from './LevelBadge';
-import { useApprovePregnancyDrugRulesMutation, usePregnancyDrugReviewersQuery } from './pregnancy-drug.queries';
+import type { CatalogRule } from './default-rule-view';
 
 /** Duyệt quy tắc mặc định đang chờ: chọn sẵn tất cả, bỏ chọn dòng chưa đồng ý. */
-export function PregnancyDrugApproveDialog({ rules, onClose }: { rules: PregnancyDrugRuleItem[]; onClose: () => void }) {
-  const reviewers = usePregnancyDrugReviewersQuery();
-  const mutation = useApprovePregnancyDrugRulesMutation();
+export function DefaultRuleApproveDialog<T extends CatalogRule>({
+  catalogName,
+  rules,
+  columns,
+  nameOf,
+  reviewers,
+  mutation,
+  onClose,
+}: {
+  /** Tên danh mục ở dòng phụ của tiêu đề. */
+  catalogName: string;
+  rules: T[];
+  /** Các cột nội dung giữa ô chọn và cột Nguồn. */
+  columns: DataTableColumn<T>[];
+  nameOf: (rule: T) => string;
+  reviewers: { data?: RuleReviewersResponse; isError: boolean; refetch: () => unknown };
+  mutation: { mutateAsync: (body: ApproveDefaultRulesRequest) => Promise<unknown>; isPending: boolean };
+  onClose: () => void;
+}) {
   const { saveError, run } = useSaveAttempt();
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
   const [reviewerId, setReviewerId] = useState('');
@@ -43,7 +58,7 @@ export function PregnancyDrugApproveDialog({ rules, onClose }: { rules: Pregnanc
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-label="Duyệt bộ quy tắc mặc định">
       <form className="flex max-h-[92vh] w-full max-w-6xl flex-col rounded-lg bg-white p-6 shadow-xl" onSubmit={handleSubmit}>
-        <ModalHeader icon={ShieldCheck} title="Duyệt bộ quy tắc mặc định" subtitle={['Thuốc cho thai phụ', versions, `${rules.length} quy tắc`].filter(Boolean).join(' · ')} onClose={onClose} />
+        <ModalHeader icon={ShieldCheck} title="Duyệt bộ quy tắc mặc định" subtitle={[catalogName, versions, `${rules.length} quy tắc`].filter(Boolean).join(' · ')} onClose={onClose} />
         {saveError && <SaveErrorBanner message={saveError.message} />}
         <AmberNote>Kích hoạt rồi thì không sửa, không tắt được. Bỏ chọn dòng phòng khám chưa đồng ý, dòng đó chưa áp dụng.</AmberNote>
         <div className="mt-4 flex min-h-0 flex-1 flex-col">
@@ -58,11 +73,9 @@ export function PregnancyDrugApproveDialog({ rules, onClose }: { rules: Pregnanc
                 key: 'select',
                 header: <SelectionCheckbox checked={ids.length === rules.length} indeterminate={ids.length > 0 && ids.length < rules.length} onChange={() => setExcluded(ids.length === rules.length ? new Set(rules.map((r) => r.id)) : new Set())} ariaLabel="Chọn tất cả" />,
                 widthClassName: 'w-12',
-                cell: (r) => <SelectionCheckbox checked={!excluded.has(r.id)} onChange={() => toggle(r.id)} ariaLabel={`Chọn ${r.label}`} />,
+                cell: (r) => <SelectionCheckbox checked={!excluded.has(r.id)} onChange={() => toggle(r.id)} ariaLabel={`Chọn ${nameOf(r)}`} />,
               },
-              { key: 'label', header: 'Hoạt chất, nhóm', cell: (r) => <span className="font-semibold text-slate-900">{r.label}</span> },
-              ...LEVEL_COLUMNS,
-              { key: 'reason', header: 'Lý do', cell: (r) => r.reason ?? '' },
+              ...columns,
               { key: 'source', header: 'Nguồn', cell: (r) => r.source },
             ]}
           />

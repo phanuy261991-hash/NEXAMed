@@ -3,6 +3,7 @@ import { seedReferenceCatalogForTenant } from './seed-reference-catalog';
 import { seedAllergenCatalogForTenant } from './seed-allergen-catalog';
 import { seedActiveIngredientCatalogForTenant } from './seed-active-ingredients';
 import { seedDrugInteractionsForTenant } from './seed-drug-interactions';
+import { seedIngredientDoseRulesForTenant } from './seed-ingredient-dose-rules';
 import { seedPregnancyDrugRulesForTenant } from './seed-pregnancy-drug-rules';
 
 /**
@@ -15,5 +16,6 @@ export async function seedTenantDefaultCatalogs(client: Prisma.TransactionClient
   await seedActiveIngredientCatalogForTenant(client, tenantId, actorId);
   await seedDrugInteractionsForTenant(client, tenantId, actorId);
   await seedPregnancyDrugRulesForTenant(client, tenantId, actorId);
+  await seedIngredientDoseRulesForTenant(client, tenantId, actorId);
   await seedAllergenCatalogForTenant(client, tenantId, actorId);
 }

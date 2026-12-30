@@ -70,6 +70,7 @@ export * from './vital-sign/bmi';
 export * from './insurance/insurance-card';
 export * from './prescription/warnings';
 export * from './prescription/dose-check';
+export * from './prescription/ingredient-dose';
 export * from './prescription/prescription-kind';
 export * from './prescription/long-term-diseases';
 export * from './prescription/prescription-compliance';

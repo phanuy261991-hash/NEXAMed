@@ -169,6 +169,7 @@ model Tenant {
   tenantModules               TenantModule[]
   drugInteractions            DrugInteraction[]
   pregnancyDrugRules          PregnancyDrugRule[]
+  ingredientDoseRules          IngredientDoseRule[]
   encounterPregnancyStatuses  EncounterPregnancyStatus[]
   vaccines                    Vaccine[]
   vaccineDoses                VaccineDose[]
@@ -828,6 +829,7 @@ model UserAccount {
   idempotencyKeys          IdempotencyKey[]
   narcoticPrescribers NarcoticPrescriber[]
   reviewedPregnancyDrugRules PregnancyDrugRule[] @relation("PregnancyDrugRuleReviewer")
+  reviewedIngredientDoseRules IngredientDoseRule[] @relation("IngredientDoseRuleReviewer")
   answeredPregnancyStatuses EncounterPregnancyStatus[] @relation("EncounterPregnancyStatusAnsweredBy")
 
   // Đích của composite FK (tenant_id, id) từ user_role — chống trỏ chéo tenant (C5 trong ERD.md).
@@ -4685,6 +4687,50 @@ model DrugInteraction {
 }
 
 // Thuốc cho thai phụ và người cho con bú (docs/DECISIONS.md #364). Dữ liệu CHUNG cả công ty. Quy tắc mặc định chưa duyệt (`approved_at` trống) thì chưa áp dụng.
+model IngredientDoseRule {
+  id               String           @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId         String           @map("tenant_id") @db.Uuid
+  tier             String
+  sourceRef        String?          @map("source_ref")
+  sourceVersion    String?          @map("source_version")
+  names            String[]
+  basisName        String           @map("basis_name")
+  ageFromValue     Int?             @map("age_from_value")
+  ageFromUnit      DoseAgeUnit?     @map("age_from_unit")
+  ageToValue       Int              @map("age_to_value")
+  ageToUnit        DoseAgeUnit      @map("age_to_unit")
+  weightFromGram   Int?             @map("weight_from_gram")
+  weightToGram     Int?             @map("weight_to_gram")
+  kind             DrugDoseRuleKind
+  doseLow          Int?             @map("dose_low")
+  doseHigh         Int?             @map("dose_high")
+  dosesPerDayMin   Int?             @map("doses_per_day_min") @db.SmallInt
+  dosesPerDayMax   Int?             @map("doses_per_day_max") @db.SmallInt
+  minIntervalHours Int?             @map("min_interval_hours") @db.SmallInt
+  maxPerDose       Int?             @map("max_per_dose")
+  maxPerDay        Int?             @map("max_per_day")
+  source           String
+  approvedAt       DateTime?        @map("approved_at") @db.Timestamptz(6)
+  approvedBy       String?          @map("approved_by") @db.Uuid
+  reviewerId       String?          @map("reviewer_id") @db.Uuid
+  approvalNote     String?          @map("approval_note")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant   Tenant       @relation(fields: [tenantId], references: [id])
+  reviewer UserAccount? @relation("IngredientDoseRuleReviewer", fields: [tenantId, reviewerId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("ingredient_dose_rule")
+}
+
 model PregnancyDrugRule {
   id            String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
   tenantId      String    @map("tenant_id") @db.Uuid

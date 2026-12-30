@@ -1,10 +1,10 @@
 import { Pill } from '@phosphor-icons/react';
 import type { PregnancyDrugRuleItem } from '@nexamed/shared';
-import { splitDateTimeVn } from '../../shared/format/time';
 import { Button } from '../../shared/ui/Button';
 import { DataTable } from '../../shared/ui/DataTable';
 import { DialogShell, InfoRow } from '../../shared/ui/InfoDialog';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
+import { RuleOriginRows } from '../default-rule/RuleOriginRows';
 import { LevelBadge } from './LevelBadge';
 import { RULE_STAGES } from './pregnancy-drug-view';
 
@@ -26,10 +26,7 @@ export function PregnancyDrugViewDialog({ rule, onClose }: { rule: PregnancyDrug
       <dl className="mt-3">
         {rule.reason && <InfoRow label="Lý do">{rule.reason}</InfoRow>}
         {rule.alternative && <InfoRow label="Thay bằng">{rule.alternative}</InfoRow>}
-        <InfoRow label="Nguồn">{rule.source}</InfoRow>
-        {rule.sourceVersion && <InfoRow label="Bản quy tắc">{rule.sourceVersion}</InfoRow>}
-        {isDefault && <InfoRow label="Kích hoạt">{rule.approval ? `${rule.approval.reviewerName}, ${splitDateTimeVn(rule.approval.at).date}` : 'Chờ duyệt'}</InfoRow>}
-        {rule.approval?.note && <InfoRow label="Ghi chú">{rule.approval.note}</InfoRow>}
+        <RuleOriginRows rule={rule} />
       </dl>
       <div className="mt-5 flex justify-end">
         <Button type="button" variant="secondary" onClick={onClose}>
