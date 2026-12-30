@@ -145,6 +145,11 @@ export class PatientDocumentService {
     }
   }
 
+  /** Tệp hạn chế xem (#367): người không được xem nhận 404 như tệp không có. */
+  private async assertRestrictedVisible(tx: Prisma.TransactionClient, tenantId: string, userId: string, row: { restricted: boolean; patientId: string }, meta: RequestMeta): Promise<void> {
+    if (row.restricted && !(await this.obgynHistoryService.canViewRestricted(tx, { tenantId, userId, meta }, row.patientId, true))) throw new NotFoundException();
+  }
+
   private assertCanManageFolders(access: PatientDocumentAccess): void {
     if (!access.clinical.upload && !access.contract.upload) {
       throw new ForbiddenException({ code: 'PERMISSION_DENIED', message: 'Bạn không có quyền tạo hoặc sửa thư mục.' });
@@ -170,8 +175,8 @@ export class PatientDocumentService {
         await this.referenceSync.sync(tx, tenantId, userId, { patientId, photoKey: patient.photoKey, updatedAt: patient.updatedAt, updatedBy: patient.updatedBy });
       }
 
-      // Ảnh, PDF của kết quả HIV, giang mai chỉ hiện với người được xem thông tin hạn chế của người bệnh này (#362).
-      const restrictedKeys = access.clinical.read ? await this.referenceRepository.restrictedResultFileKeys(tx, tenantId, patientId) : [];
+      // Ảnh, PDF của kết quả HIV, giang mai (#362) và giấy cam kết phá thai (#367) chỉ hiện với người được xem thông tin hạn chế của người bệnh này.
+      const restrictedKeys = [...(access.clinical.read ? await this.referenceRepository.restrictedResultFileKeys(tx, tenantId, patientId) : []), ...(await this.repository.restrictedFileKeys(tx, tenantId, patientId))];
       const hiddenKeys = restrictedKeys.length > 0 && !(await this.obgynHistoryService.canViewRestricted(tx, { tenantId, userId, meta }, patientId, true)) ? restrictedKeys : [];
 
       const rows = await this.repository.listPage(
@@ -266,7 +271,7 @@ export class PatientDocumentService {
     const requestKey = rawRequestKey.trim().toLowerCase();
     if (!isValidIdempotencyKey(requestKey)) throw new IdempotencyKeyInvalidError();
     const requestHash = createHash('sha256')
-      .update([patientId, actorId, branchId, createHash('sha256').update(file.buffer).digest('hex'), form.category, form.folderId ?? '', form.encounterId ?? '', form.note ?? ''].join('\n'))
+      .update([patientId, actorId, branchId, createHash('sha256').update(file.buffer).digest('hex'), form.category, form.folderId ?? '', form.encounterId ?? '', form.note ?? '', form.restricted ? 'restricted' : ''].join('\n'))
       .digest('hex');
     const outcome = await this.idempotency.acquire(tenantId, actorId, { requestKey, requestHash, method: 'POST', path });
     if (outcome.kind === 'replay') return outcome.value as PatientDocument;
@@ -332,6 +337,7 @@ export class PatientDocumentService {
           contentType,
           sizeBytes: file.buffer.byteLength,
           sha256,
+          restricted: form.restricted,
           note: form.note ?? null,
           uploadDate: new Date(uploadDate),
         });
@@ -368,7 +374,7 @@ export class PatientDocumentService {
    * lúc tạo, nên trình duyệt — vừa tải ảnh gốc để hiện ô ảnh — vẽ lại thành ảnh nhỏ rồi gửi lên MỘT lần; các lần xem sau dùng ảnh nhỏ. Máy chủ không có thư viện xử lý ảnh nên không tự tạo.
    * Người gửi trước thắng (các lần sau nhận lại ảnh thu nhỏ đã có). Chỉ người có quyền tải lên của loại tệp đó; người chỉ được xem thì không gắn được. Không đổi `version` của tệp.
    */
-  async setThumbnail(tenantId: string, actorId: string, patientId: string, documentId: string, thumbnail: { buffer: Buffer } | undefined): Promise<{ thumbnailUrl: string }> {
+  async setThumbnail(tenantId: string, actorId: string, patientId: string, documentId: string, thumbnail: { buffer: Buffer } | undefined, meta: RequestMeta): Promise<{ thumbnailUrl: string }> {
     await this.assertEnabled(tenantId);
     const size = thumbnail?.buffer.byteLength ?? 0;
     if (!thumbnail || size === 0 || size > PATIENT_DOCUMENT_THUMBNAIL_MAX_BYTES || sniffImageExtension(thumbnail.buffer) !== 'jpg') {
@@ -381,6 +387,7 @@ export class PatientDocumentService {
       const row = await this.repository.findById(tx, tenantId, patientId, documentId);
       // Người không có quyền xem loại tệp này thấy "không tìm thấy" (không tiết lộ tệp có tồn tại).
       if (!row || !access[patientDocumentGroupOf(row.category)].read) throw new NotFoundException();
+      await this.assertRestrictedVisible(tx, tenantId, actorId, row, meta);
       this.assertCan(access, row.category, 'upload');
       if (!row.contentType.startsWith('image/')) throw new PatientDocumentInvalidFileError('Chỉ tệp ảnh mới có ảnh thu nhỏ.');
 
@@ -417,6 +424,7 @@ export class PatientDocumentService {
       const existing = await this.repository.findById(tx, tenantId, patientId, documentId);
       // Người không có quyền xem loại tệp này thấy "không tìm thấy" (không tiết lộ tệp có tồn tại).
       if (!existing || !access[patientDocumentGroupOf(existing.category)].read) throw new NotFoundException();
+      await this.assertRestrictedVisible(tx, tenantId, actorId, existing, meta);
       if (existing.sourceType !== 'UPLOAD') throw new PatientDocumentReadOnlyError();
       this.assertCan(access, existing.category, 'upload');
       if (dto.category !== undefined) this.assertCan(access, dto.category, 'upload');
@@ -454,6 +462,7 @@ export class PatientDocumentService {
       const access = await this.resolveAccess(tx, tenantId, actorId);
       const existing = await this.repository.findById(tx, tenantId, patientId, documentId);
       if (!existing || !access[patientDocumentGroupOf(existing.category)].read) throw new NotFoundException();
+      await this.assertRestrictedVisible(tx, tenantId, actorId, existing, meta);
       if (existing.sourceType !== 'UPLOAD') throw new PatientDocumentReadOnlyError();
       this.assertCan(access, existing.category, 'delete');
       const count = await this.repository.softDeleteIfVersionMatches(tx, tenantId, patientId, documentId, version, actorId, reason);

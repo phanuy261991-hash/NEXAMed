@@ -513,3 +513,21 @@ Mockup đã duyệt: https://claude.ai/artifact/Aum75V4KWLBCXZnJkU3pgg.
 - **Chi nhánh**: quy tắc chung cả công ty.
 - **Khác mockup**: thêm dòng "Thuốc này chưa khai hàm lượng để tính liều…"; câu nhắc thiếu cân nặng giữ nguyên câu của #334; đơn vị nằm ở cuối ô nhập thay vì trong nhãn; hộp Nhập Excel dùng hộp nhiều bước chung; quy tắc chặn vì "Không dùng" có câu riêng ở cạnh nút ký.
 - Câu cạnh nút ký khi liều bị chặn đổi cho cả quy tắc riêng của thuốc (#334): nêu việc cần làm, không còn liệt kê tên thuốc.
+
+## 367 — Phá thai an toàn, gói Sản phụ khoa S6 (30/12/2026, chủ dự án chốt 12 câu và duyệt mockup)
+
+Mockup đã duyệt: https://claude.ai/artifact/74VMxNjYWZrYQgREU9CtfV. Căn cứ Quyết định 1359/QĐ-BYT, phần Phá thai an toàn. Câu chốt 53 đến 64 ở `docs/product/obgyn-pack-plan.md` mục 7.
+
+- **Phạm vi**: dùng thuốc và hút chân không đến hết 12 tuần 0 ngày. Quá thì chặn hẳn, chỉ còn chuyển tuyến. Không làm nong và gắp.
+- **Công tắc theo chi nhánh, mặc định tắt**, chỉ hiện khi chi nhánh có loại Sản phụ khoa. Tắt thì ẩn chỗ nhập, hồ sơ cũ vẫn xem được.
+- **Năm bước**: khám và phương pháp, tư vấn, cam kết, thực hiện, kết quả. Máy chủ chặn thực hiện khi thiếu tư vấn, thiếu cam kết; dưới 18 tuổi thiếu người giám hộ hoặc đơn của người giám hộ cũng chặn.
+- **Ai xem**: như thông tin hạn chế (#360). Người khác chỉ thấy "Có thông tin hạn chế" và phải mở khẩn. Điều dưỡng ghi tư vấn và theo dõi, không thấy tuổi thai, phương pháp, kết quả. Lễ tân không thấy gì.
+- **Hai quyền mới**: `abortion_record.update` (bác sĩ), `abortion_record.support` (bác sĩ, điều dưỡng). Xem dùng `patient_obgyn_history.read` cộng luật thông tin hạn chế.
+- **Tên hiển thị kín** khai ở dịch vụ khám: có thì hàng đợi, thu ngân và giấy in dùng tên này.
+- **Thuốc vẫn kê ở đơn**; hồ sơ chỉ ghi từng lần đã dùng. Lệch khoảng 24 đến 48 giờ thì cảnh báo, không chặn.
+- **Ký ở bước kết quả**: ghi một lần phá thai vào tiền sử, đóng hồ sơ thai kỳ. Chưa có hồ sơ thai kỳ thì tạo một hồ sơ đã kết thúc. Còn sót hoặc thai còn tiến triển thì hồ sơ vẫn mở, đổi cách xử trí. Đã ký thì chỉ đính chính, có lý do.
+- **Ảnh giấy cam kết** lưu ở "Hình ảnh & Tài liệu" với cờ hạn chế xem; không bắt buộc, nhưng bắt buộc tích đã ký kèm ngày giờ.
+- **Chi nhánh**: hồ sơ, danh sách khám lại theo chi nhánh của lượt; người được xem thấy ở hồ sơ bệnh nhân kể cả hồ sơ lập ở chi nhánh khác, chỉ đọc.
+- **Câu chữ hai giấy cam kết và tờ hướng dẫn về nhà do người viết mã soạn theo Quyết định 1359, cần bác sĩ và pháp lý đọc trước khi dùng thật.**
+- **Khác mockup**: không tự tạo lịch hẹn ở quầy, chỉ có danh sách khám lại riêng; màn hút có thêm ô hẹn khám lại; ô siêu âm nhập được ngày, tuổi thai, kết quả; có thêm nút "Dừng hồ sơ" khi người bệnh đổi ý; thủ thuật phải lưu trước rồi mới ghi theo dõi và cho về; xem ảnh bản ký mở ở thẻ mới; danh sách khám lại nằm cạnh các tab của trang Theo dõi thai kỳ.
+- **Lỗi chung đã sửa**: hộp chọn khổ giấy đặt trong một biểu mẫu thì bấm In gửi luôn biểu mẫu đó (sự kiện React nổi qua portal). Chặn ở `PrintPaperDialog`.

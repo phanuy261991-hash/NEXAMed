@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { PrintDocumentType } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
+import { AbortionPrintView } from '../abortion-record/AbortionPrintView';
 import { InvoiceCombinedPrintView } from '../billing/InvoiceCombinedPrintView';
 import { InvoicePrintView } from '../billing/InvoicePrintView';
 import { SAMPLE_INSURANCE } from '../insurance-card/insurance-print';
@@ -23,6 +24,7 @@ import { DailyReportPrintView } from '../report/DailyReportPrintView';
 import { SAMPLE_DAILY_REPORT } from '../report/daily-report-sample';
 import { MedicalRecordPreview } from './MedicalRecordPreview';
 import {
+  SAMPLE_ABORTION_PRINTS,
   SAMPLE_CASH_VOUCHER,
   SAMPLE_CLINICAL_ORDER,
   SAMPLE_IMAGING_RESULT,
@@ -154,6 +156,10 @@ export function PrintDocumentPreview({ documentType }: { documentType: PrintDocu
           ]}
         />
       );
+    case 'ABORTION_CONSENT':
+    case 'ABORTION_GUARDIAN_CONSENT':
+    case 'ABORTION_HOME_GUIDE':
+      return <AbortionPrintView data={SAMPLE_ABORTION_PRINTS[documentType]} printedAt="2026-12-30T03:15:00.000Z" />;
     case 'REPORT':
       return <DailyReportPrintView report={SAMPLE_DAILY_REPORT} exportedBy="Trần Thị Lan" />;
     case 'SPECIMEN_LABEL':

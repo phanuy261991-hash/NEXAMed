@@ -332,6 +332,16 @@ import {
   saveBirthHistoryRequestSchema,
   obgynHistoryResponseSchema,
   saveObgynHistoryRequestSchema,
+  abortionEncounterResponseSchema,
+  amendAbortionRecordRequestSchema,
+  cancelAbortionRecordRequestSchema,
+  createAbortionContactRequestSchema,
+  listAbortionFollowUpsQuerySchema,
+  listAbortionFollowUpsResponseSchema,
+  patientAbortionRecordsResponseSchema,
+  saveAbortionRecordRequestSchema,
+  saveAbortionSupportRequestSchema,
+  signAbortionRecordRequestSchema,
   gynecologicalExamResponseSchema,
   antenatalExamResponseSchema,
   antenatalVisitListResponseSchema,
@@ -5486,6 +5496,166 @@ registry.registerPath({
     400: errorResponse('Dữ liệu không hợp lệ (OBGYN_INVALID)'),
     404: errorResponse('Không tìm thấy hồ sơ thai kỳ hoặc mốc (không tồn tại hoặc thuộc công ty khác)'),
     409: errorResponse('Người khác vừa cập nhật (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/encounters/{id}/abortion-record',
+  tags: ['abortion-record'],
+  summary: 'Hồ sơ phá thai của lượt khám; người không được xem nhận visible = false (#367)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(abortionEncounterResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient_obgyn_history.read'),
+    404: errorResponse('Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/encounters/{id}/abortion-record',
+  tags: ['abortion-record'],
+  summary: 'Bác sĩ ghi một phần: tuổi thai và phương pháp, cam kết, thủ thuật, lần dùng thuốc, kết quả (#367)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: saveAbortionRecordRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Lưu thành công', envelope(abortionEncounterResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền abortion_record.update'),
+    404: errorResponse('Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế'),
+    409: errorResponse('Hồ sơ đã ký hoặc chi nhánh chưa bật (ABORTION_RECORD_CONFLICT), chưa đủ điều kiện (ABORTION_NOT_ALLOWED), hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+registry.registerPath({
+  method: 'put',
+  path: '/api/v1/encounters/{id}/abortion-record/support',
+  tags: ['abortion-record'],
+  summary: 'Điều dưỡng, bác sĩ ghi tư vấn hoặc một lần theo dõi (#367)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: saveAbortionSupportRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Lưu thành công', envelope(abortionEncounterResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền abortion_record.support'),
+    404: errorResponse('Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế'),
+    409: errorResponse('Hồ sơ đã ký hoặc chi nhánh chưa bật (ABORTION_RECORD_CONFLICT), chưa đủ điều kiện (ABORTION_NOT_ALLOWED), hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/encounters/{id}/abortion-record/sign',
+  tags: ['abortion-record'],
+  summary: 'Ký kết quả hoàn toàn, đóng thai kỳ, ghi tiền sử (#367)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: signAbortionRecordRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Lưu thành công', envelope(abortionEncounterResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền abortion_record.update'),
+    404: errorResponse('Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế'),
+    409: errorResponse('Hồ sơ đã ký hoặc chi nhánh chưa bật (ABORTION_RECORD_CONFLICT), chưa đủ điều kiện (ABORTION_NOT_ALLOWED), hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/encounters/{id}/abortion-record/amend',
+  tags: ['abortion-record'],
+  summary: 'Đính chính một phần sau khi ký (#367)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: amendAbortionRecordRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Lưu thành công', envelope(abortionEncounterResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền abortion_record.update'),
+    404: errorResponse('Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế'),
+    409: errorResponse('Hồ sơ đã ký hoặc chi nhánh chưa bật (ABORTION_RECORD_CONFLICT), chưa đủ điều kiện (ABORTION_NOT_ALLOWED), hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/encounters/{id}/abortion-record/cancel',
+  tags: ['abortion-record'],
+  summary: 'Dừng hồ sơ khi chưa thực hiện (#367)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: cancelAbortionRecordRequestSchema } } } },
+  responses: {
+    200: jsonResponse('Lưu thành công', envelope(abortionEncounterResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền abortion_record.update'),
+    404: errorResponse('Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế'),
+    409: errorResponse('Hồ sơ đã ký hoặc chi nhánh chưa bật (ABORTION_RECORD_CONFLICT), chưa đủ điều kiện (ABORTION_NOT_ALLOWED), hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION)'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/patients/{patientId}/abortion-records',
+  tags: ['abortion-record'],
+  summary: 'Các hồ sơ phá thai của người bệnh, mọi chi nhánh (#367)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ patientId: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(patientAbortionRecordsResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền patient_obgyn_history.read'),
+    404: errorResponse('Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/abortion-follow-ups',
+  tags: ['abortion-record'],
+  summary: 'Danh sách chờ khám lại của chi nhánh, chỉ người bệnh mà người gọi được xem (#367)',
+  security: [{ bearerAuth: [] }],
+  request: { query: listAbortionFollowUpsQuerySchema },
+  responses: {
+    200: jsonResponse('Thành công', envelope(listAbortionFollowUpsResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền pregnancy_follow_up.read'),
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/v1/abortion-follow-ups/{id}/contacts',
+  tags: ['abortion-record'],
+  summary: 'Nhật ký gọi nhắc khám lại (#367)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }) },
+  responses: {
+    200: jsonResponse('Thành công', envelope(listPregnancyContactsResponseSchema)),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền pregnancy_follow_up.read'),
+    404: errorResponse('Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/v1/abortion-follow-ups/{id}/contacts',
+  tags: ['abortion-record'],
+  summary: 'Ghi một cuộc gọi nhắc khám lại (#367)',
+  security: [{ bearerAuth: [] }],
+  request: { params: z.object({ id: z.string().uuid() }), body: { content: { 'application/json': { schema: createAbortionContactRequestSchema } } } },
+  responses: {
+    201: jsonResponse('Lưu thành công', envelope(listPregnancyContactsResponseSchema)),
+    400: errorResponse('Dữ liệu không hợp lệ'),
+    401: errorResponse('Thiếu hoặc sai access token'),
+    403: errorResponse('Không có quyền pregnancy_follow_up.contact'),
+    404: errorResponse('Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế'),
   },
 });
 

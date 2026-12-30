@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PatientModule } from './patient.module';
+import { AbortionRecordModule } from '../abortion-record/abortion-record.module';
 import { CareEpisodeModule } from '../care-episode/care-episode.module';
 import { EncounterModule } from '../encounter/encounter.module';
 import { PatientDocumentModule } from '../patient-document/patient-document.module';
@@ -20,7 +21,7 @@ import { PatientMergeService } from './patient-merge.service';
  * `PatientWalletModule`: `PatientWalletRepository` để chuyển/khoá ví tạm ứng.
  */
 @Module({
-  imports: [PatientModule, EncounterModule, CareEpisodeModule, PatientDocumentModule, BillingModule, VaccineModule, PatientWalletModule],
+  imports: [PatientModule, EncounterModule, CareEpisodeModule, AbortionRecordModule, PatientDocumentModule, BillingModule, VaccineModule, PatientWalletModule],
   controllers: [PatientMergeController],
   providers: [PatientMergeService],
 })

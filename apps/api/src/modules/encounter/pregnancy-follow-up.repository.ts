@@ -66,6 +66,8 @@ export class PregnancyFollowUpRepository {
         ) c ON TRUE
         LEFT JOIN user_account u ON u.tenant_id = c.tenant_id AND u.id = c.created_by
        WHERE ce.tenant_id = ${tenantId}::uuid AND ce.kind = 'PREGNANCY' AND ce.closed_on IS NULL AND ce.deleted_at IS NULL
+         -- Đã thực hiện phá thai và đang chờ khám lại (#367): theo dõi ở danh sách riêng, không để ai gọi nhắc khám thai.
+         AND NOT EXISTS (SELECT 1 FROM abortion_record ab WHERE ab.tenant_id = ce.tenant_id AND ab.patient_id = ce.patient_id AND ab.status = 'OPEN' AND ab.performed_on IS NOT NULL AND ab.deleted_at IS NULL)
          AND (last.branch_id IS NULL OR last.branch_id = ${branchId}::uuid) ${only}
        ORDER BY ce.id`;
   }

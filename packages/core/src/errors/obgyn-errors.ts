@@ -26,3 +26,21 @@ export class AntenatalExamNotApplicableError extends DomainError {
     super('Phiếu khám thai chỉ có ở lượt khám Sản phụ khoa đã gắn vào hồ sơ thai kỳ.');
   }
 }
+
+/** Lượt khám hoặc hồ sơ không còn ở trạng thái ghi được: chi nhánh chưa bật, đã ký, đã dừng, chưa bắt đầu khám (S6, #367). 409. */
+export class AbortionRecordConflictError extends DomainError {
+  readonly code = 'ABORTION_RECORD_CONFLICT';
+
+  constructor(message: string) {
+    super(message);
+  }
+}
+
+/** Chưa đủ điều kiện thực hiện: quá tuổi thai, thiếu tư vấn, thiếu cam kết, thiếu người giám hộ (S6, #367). 409. */
+export class AbortionNotAllowedError extends DomainError {
+  readonly code = 'ABORTION_NOT_ALLOWED';
+
+  constructor(reasons: readonly string[]) {
+    super(`Chưa đủ để thực hiện. ${reasons.join(' ')}`);
+  }
+}

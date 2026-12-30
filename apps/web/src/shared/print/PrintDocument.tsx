@@ -84,6 +84,7 @@ export function PrintDocument({
   fillPage = false,
   copyLabels,
   fixedFooter = false,
+  noticeInBody = false,
   children,
 }: {
   documentType: PrintDocumentType;
@@ -118,6 +119,8 @@ export function PrintDocument({
   copyLabels?: readonly string[];
   /** Chứng từ mượn bản mẫu của loại khác: bỏ ghi chú cuối trang và luôn có ô ký, không theo `config.footer`. */
   fixedFooter?: boolean;
+  /** Thân chứng từ tự in `config.notice` (giấy cam kết đánh số từng điều) nên khung không in lại ở cuối. */
+  noticeInBody?: boolean;
   children: ReactNode | ((context: PrintRenderContext) => ReactNode);
 }) {
   const preview = useContext(PrintPreviewContext);
@@ -208,7 +211,7 @@ export function PrintDocument({
             {body}
 
             {/* Khuyến cáo / lưu ý (tuỳ chọn, sửa được ở Quản lý mẫu in) — chỉ chứng từ có khối này (vd. Kết quả xét nghiệm) */}
-            {config.notice?.show && config.notice.text.trim() !== '' && (
+            {!noticeInBody && config.notice?.show && config.notice.text.trim() !== '' && (
               <div className="mt-3 break-inside-avoid text-[0.82em] leading-relaxed text-slate-600">
                 {config.notice.title.trim() !== '' && <p className="font-bold text-slate-800">{config.notice.title.trim()}:</p>}
                 {config.notice.text

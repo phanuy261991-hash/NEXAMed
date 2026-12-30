@@ -191,6 +191,8 @@ export const referenceCatalogItemSchema = z.object({
   capColor: specimenCapColorSchema.nullable(),
   /** Viết tắt in trên tem ống mẫu (≤ 4 ký tự) — CHỈ có ý nghĩa với category TECH_SERVICE_CATEGORY (Nhóm dịch vụ), `null` với category khác. */
   abbreviation: z.string().nullable(),
+  /** Tên hiển thị kín — CHỈ category EXAM_TYPE (#367): có thì hàng đợi, thu ngân, giấy in dùng tên này. Người không có quyền quản lý danh mục nhận tên kín ở `name` và `null` ở đây. */
+  discreetName: z.string().nullable(),
   /** Loại giá dịch vụ MẶC ĐỊNH (docs/DECISIONS.md #268) — CHỈ có ý nghĩa với category PRICE_TYPE, tối đa một mục/công ty; Tiếp nhận tự chọn sẵn mức này. Luôn `false` với category khác. */
   isDefault: z.boolean(),
   /** Mã ATC — CHỈ có ý nghĩa với ACTIVE_INGREDIENT, không bắt buộc (#338); `null` = chưa có. */
@@ -240,6 +242,8 @@ export const createReferenceCatalogRequestSchema = z.object({
   capColor: specimenCapColorSchema.optional(),
   /** Chỉ category TECH_SERVICE_CATEGORY gửi field này (viết tắt in trên tem, #220). */
   abbreviation: z.string().trim().min(1).max(SPECIMEN_GROUP_ABBREVIATION_MAX).optional(),
+  /** Chỉ category EXAM_TYPE gửi field này (#367). */
+  discreetName: z.string().trim().min(1).max(200).optional(),
   /** Chỉ category INCOME_EXPENSE_TYPE gửi field này (Loại thu chi, 2026-09-05). */
   direction: referenceCatalogDirectionSchema.optional(),
   /** Chỉ category PRICE_TYPE gửi field này (#268): `true` = đặt làm Loại giá mặc định, mục đang là mặc định khác của công ty tự bỏ cờ trong cùng giao dịch. */
@@ -286,6 +290,8 @@ export const updateReferenceCatalogRequestSchema = z.object({
   /** `null` = xoá màu nắp / viết tắt đã đặt (khác `undefined` = không đụng tới). */
   capColor: specimenCapColorSchema.nullable().optional(),
   abbreviation: z.string().trim().min(1).max(SPECIMEN_GROUP_ABBREVIATION_MAX).nullable().optional(),
+  /** `null` = bỏ tên kín. */
+  discreetName: z.string().trim().min(1).max(200).nullable().optional(),
   direction: referenceCatalogDirectionSchema.optional(),
   /** Chỉ category PRICE_TYPE (#268): `true` = đặt mặc định (mục mặc định cũ tự bỏ cờ), `false` = bỏ cờ (công ty không còn Loại giá mặc định). */
   isDefault: z.boolean().optional(),

@@ -13,6 +13,7 @@ import {
   ReferenceCatalogInvalidTreatmentFormCodeError,
   ReferenceCatalogSystemItemError,
   isSystemReferenceCatalogItem,
+  maxDataScope,
 } from '@nexamed/core';
 import { CodeSequenceRepository } from '../../infrastructure/persistence/code-sequence.repository';
 import {
@@ -30,6 +31,7 @@ import {
 } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
+import { findScopesForUserPermission } from '../../infrastructure/persistence/permission-lookup.helper';
 import type { RequestMeta } from '../../common/request-meta';
 import { ReferenceCatalogRepository } from './reference-catalog.repository';
 import { ExamTypePriceRepository, type CreateExamTypePriceData } from './exam-type-price.repository';
@@ -122,13 +124,17 @@ export class ReferenceCatalogService {
     tenantId: string,
     category: ReferenceCatalogCategory,
     includeInactive: boolean,
+    userId: string,
   ): Promise<ListReferenceCatalogResponse> {
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const rows = await this.referenceCatalogRepository.listByCategory(tx, tenantId, category, includeInactive);
       // Batch 1 query cho CẢ danh sách (không phải N+1) — chỉ EXAM_TYPE có đơn giá, xem
       // .claude/docs/coding-standards.md mục "Hiệu suất".
       const pricesByCode = await this.loadPricesForRows(tx, tenantId, category, rows);
-      return { items: rows.map((r) => this.toItem(r, pricesByCode?.get(r.code))) };
+      const items = rows.map((r) => this.toItem(r, pricesByCode?.get(r.code)));
+      // Dịch vụ có tên hiển thị kín (#367): chỉ người quản lý danh mục thấy tên thật.
+      if (!items.some((i) => i.discreetName !== null) || maxDataScope(await findScopesForUserPermission(tx, tenantId, userId, 'reference_catalog', 'manage')) !== 'none') return { items };
+      return { items: items.map((i) => ({ ...i, name: i.discreetName ?? i.name, discreetName: null })) };
     });
   }
 
@@ -226,6 +232,7 @@ export class ReferenceCatalogService {
         atcCode: dto.atcCode ?? null,
         crossAllergyGroupCode: dto.crossAllergyGroupCode ?? null,
         altNames: dto.altNames ?? [],
+        discreetName: dto.category === 'EXAM_TYPE' ? (dto.discreetName ?? null) : null,
         isActive: dto.isActive ?? true,
       });
     } catch (err) {
@@ -356,6 +363,7 @@ export class ReferenceCatalogService {
           atcCode: dto.atcCode,
           crossAllergyGroupCode: dto.crossAllergyGroupCode,
           altNames: dto.altNames,
+          discreetName: existing.category === 'EXAM_TYPE' ? dto.discreetName : undefined,
           isActive: dto.isActive,
         });
       } catch (err) {
@@ -462,6 +470,7 @@ export class ReferenceCatalogService {
       atcCode: row.atcCode,
       crossAllergyGroupCode: row.crossAllergyGroupCode,
       altNames: row.altNames,
+      discreetName: row.discreetName,
       version: row.version,
       // Category khác luôn `undefined` (field không áp dụng). EXAM_TYPE luôn là MẢNG thật (kể cả
       // rỗng — ví dụ tenant khác chưa tạo đơn giá cho mục dùng chung này) chứ không phải

@@ -295,6 +295,9 @@ export function PrintTemplateConfigPanel({
   const recordBundle = config.recordBundle ?? DEFAULT_RECORD_BUNDLE;
   const setRecordBundle = (patch: Partial<typeof recordBundle>) => onConfigChange({ ...config, recordBundle: { ...recordBundle, ...patch } });
   const isGuide = documentType === 'MEDICATION_GUIDE';
+  // Giấy cam kết mà bỏ phần cam kết thì tờ in vô nghĩa nên không cho tắt.
+  const isConsent = documentType === 'ABORTION_CONSENT' || documentType === 'ABORTION_GUARDIAN_CONSENT';
+  const isHomeGuide = documentType === 'ABORTION_HOME_GUIDE';
   const guideOptions = config.medicationGuide ?? DEFAULT_MEDICATION_GUIDE;
   const setGuide = (patch: Partial<MedicationGuideConfig>) => onConfigChange({ ...config, medicationGuide: { ...guideOptions, ...patch } });
   const recordForm = config.recordForm ?? DEFAULT_RECORD_FORM;
@@ -502,10 +505,10 @@ export function PrintTemplateConfigPanel({
       )}
 
       {notice && currentNotice && (
-        <Block title="Khuyến cáo (in sau bảng kết quả)">
-          <Check id="pt-notice-show" label="In khối khuyến cáo" checked={currentNotice.show} onChange={(v) => setNotice({ show: v })} />
-          {currentNotice.show && (
-            <div className="mt-3 flex flex-col gap-3">
+        <Block title={isConsent ? 'Nội dung cam kết' : isHomeGuide ? 'Dấu hiệu cần quay lại' : 'Khuyến cáo (in sau bảng kết quả)'}>
+          {!isConsent && !isHomeGuide && <Check id="pt-notice-show" label="In khối khuyến cáo" checked={currentNotice.show} onChange={(v) => setNotice({ show: v })} />}
+          {(currentNotice.show || isConsent || isHomeGuide) && (
+            <div className={`flex flex-col gap-3 ${isConsent || isHomeGuide ? '' : 'mt-3'}`}>
               <div>
                 <label htmlFor="pt-notice-title" className="mb-1 block text-sm font-semibold text-slate-800">
                   Tiêu đề khối
@@ -514,7 +517,7 @@ export function PrintTemplateConfigPanel({
               </div>
               <Textarea
                 id="pt-notice-text"
-                label="Nội dung (mỗi dòng là một ý)"
+                label={isConsent ? 'Nội dung cam kết, mỗi dòng một điều' : 'Nội dung (mỗi dòng là một ý)'}
                 dense
                 rows={6}
                 maxLength={1000}
@@ -523,7 +526,7 @@ export function PrintTemplateConfigPanel({
               />
               <div>
                 <Button type="button" variant="secondary" className="h-8 px-2.5 text-xs" onClick={() => setNotice({ title: notice.title, text: notice.defaultText })}>
-                  Khôi phục nội dung mặc định
+                  {isConsent ? 'Khôi phục câu chữ gốc' : 'Khôi phục nội dung mặc định'}
                 </Button>
               </div>
             </div>

@@ -143,6 +143,8 @@ const DOMAIN_ERROR_STATUS: Record<string, number> = {
   OBGYN_INVALID: HttpStatus.BAD_REQUEST,
   GYNECOLOGICAL_EXAM_NOT_APPLICABLE: HttpStatus.CONFLICT,
   ANTENATAL_EXAM_NOT_APPLICABLE: HttpStatus.CONFLICT,
+  ABORTION_RECORD_CONFLICT: HttpStatus.CONFLICT,
+  ABORTION_NOT_ALLOWED: HttpStatus.CONFLICT,
   ENCOUNTER_SPECIALTY_REQUIRED: HttpStatus.BAD_REQUEST,
   ENCOUNTER_SPECIALTY_NOT_ENABLED: HttpStatus.CONFLICT,
   // Hình ảnh & Tài liệu của bệnh nhân (#299): tệp sai định dạng/vượt dung lượng là 400; trùng tên thư mục, thư mục còn tệp, tệp tham chiếu chỉ đọc là xung đột trạng thái (409).

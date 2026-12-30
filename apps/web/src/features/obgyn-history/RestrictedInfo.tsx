@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Lock } from '@phosphor-icons/react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAppConfig } from '../../app/AppConfigProvider';
 import { requestBreakGlass } from '../../shared/api/break-glass.api';
+import { queryKey } from '../../shared/api/query-keys';
 import { Button } from '../../shared/ui/Button';
 import { ModalHeader } from '../../shared/ui/ModalHeader';
 import { PasswordInput } from '../../shared/ui/PasswordInput';
@@ -39,7 +41,16 @@ export function RestrictedInfoDialog({ patientId, patientName, onGranted, onClos
   const [reason, setReason] = useState('');
   const [password, setPassword] = useState('');
   const [showErrors, setShowErrors] = useState(false);
-  const mutation = useMutation({ mutationFn: requestBreakGlass });
+  const { tenantId } = useAppConfig();
+  const queryClient = useQueryClient();
+  // Mở một lần là mở cả tiền sử lẫn hồ sơ phá thai của người bệnh này.
+  const mutation = useMutation({
+    mutationFn: requestBreakGlass,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'patient', 'obgyn-history') });
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'abortion-record') });
+    },
+  });
   const { saveError, run } = useSaveAttempt();
   const incomplete = reason.trim() === '' || password === '';
 

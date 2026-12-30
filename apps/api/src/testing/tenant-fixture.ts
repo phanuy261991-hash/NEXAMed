@@ -245,6 +245,13 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.vaccinationStationSession.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // Câu trả lời mang thai / cho con bú (#364): trỏ tới lượt khám.
       await prisma.encounterPregnancyStatus.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      // Hồ sơ phá thai (#367) trỏ tới lượt khám, hồ sơ dài hạn, người bệnh; bản đính chính trỏ bản cũ nên xoá dần từ bản mới.
+      await prisma.abortionRecordContact.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      for (let i = 0; i < 20; i++) {
+        const referenced = await prisma.abortionRecord.findMany({ where: { tenantId: { in: tenantIds }, supersedesId: { not: null } }, select: { supersedesId: true } });
+        const deleted = await prisma.abortionRecord.deleteMany({ where: { tenantId: { in: tenantIds }, id: { notIn: referenced.map((r) => r.supersedesId!) } } });
+        if (deleted.count === 0) break;
+      }
       await prisma.encounter.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // care_episode (#359): encounter trỏ tới, tham chiếu patient và user_account — xoá sau encounter, trước cả hai.
       // Lần chốt ngày dự sinh, bé và lần mang thai tự ghi (#361) trỏ tới care_episode — xoá trước.

@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { ConcurrentModificationError, PatientAlreadyMergedError, getVietnamDateString } from '@nexamed/core';
+import { AbortionRecordConflictError, ConcurrentModificationError, PatientAlreadyMergedError, getVietnamDateString } from '@nexamed/core';
 import type { MergePatientsRequest, MergePatientsResponse } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
@@ -14,6 +14,7 @@ import { PatientObgynHistoryRepository } from './patient-obgyn-history.repositor
 import { PatientImmunizationProfileRepository } from './patient-immunization-profile.repository';
 import { PatientInsuranceCardRepository } from './patient-insurance-card.repository';
 import { EncounterRepository } from '../encounter/encounter.repository';
+import { AbortionRecordRepository } from '../abortion-record/abortion-record.repository';
 import { CareEpisodeRepository } from '../care-episode/care-episode.repository';
 import { PatientExternalMedicationRepository } from '../encounter/patient-external-medication.repository';
 import { PatientDocumentRepository } from '../patient-document/patient-document.repository';
@@ -44,6 +45,7 @@ export class PatientMergeService {
     private readonly immunizationProfileRepository: PatientImmunizationProfileRepository,
     private readonly encounterRepository: EncounterRepository,
     private readonly careEpisodeRepository: CareEpisodeRepository,
+    private readonly abortionRecordRepository: AbortionRecordRepository,
     private readonly externalMedicationRepository: PatientExternalMedicationRepository,
     private readonly documentRepository: PatientDocumentRepository,
     private readonly invoiceRepository: InvoiceRepository,
@@ -71,6 +73,10 @@ export class PatientMergeService {
       // Hồ sơ dài hạn (#359) chuyển TRƯỚC: lượt khám đang gắn đi theo hồ sơ (khoá ngoại 3 cột), các lượt còn lại chuyển ở bước sau.
       const movedCareEpisodes = await this.careEpisodeRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId, new Date(getVietnamDateString()));
       const movedEncounterCount = movedCareEpisodes.encounters + (await this.encounterRepository.reassignPatientId(tx, tenantId, dto.sourceId, dto.targetId, actorId));
+      // Hồ sơ hạn chế (#367): câu báo không nêu tên hồ sơ vì người gộp thường không được xem.
+      if (!(await this.abortionRecordRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId))) {
+        throw new AbortionRecordConflictError('Cả hai hồ sơ đều có thông tin hạn chế đang theo dõi. Nhờ bác sĩ điều trị kết thúc một bên rồi gộp lại.');
+      }
       const movedPackInvoiceCount = await this.invoiceRepository.moveInvoicesWithoutEncounter(tx, tenantId, dto.sourceId, dto.targetId, actorId);
       const movedVaccinePackCount = await this.vaccinePackRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId);
       // Sổ tiêm (#341 lát 4c): mũi tại phòng khám đi theo lượt khám (FK 4 cột); mũi tiêm nơi khác không có lượt khám nên chuyển riêng.

@@ -488,6 +488,7 @@ export interface paths {
                                     enabledSpecialties: ("general" | "pediatric" | "obstetric")[];
                                     phone: string | null;
                                     facilityCode: string | null;
+                                    abortionCareEnabled: boolean;
                                     isActive: boolean;
                                     staffCount: number;
                                     version: number;
@@ -566,6 +567,7 @@ export interface paths {
                                 enabledSpecialties: ("general" | "pediatric" | "obstetric")[];
                                 phone: string | null;
                                 facilityCode: string | null;
+                                abortionCareEnabled: boolean;
                                 isActive: boolean;
                                 staffCount: number;
                                 version: number;
@@ -2110,6 +2112,7 @@ export interface paths {
                                     enabledSpecialties: ("general" | "pediatric" | "obstetric")[];
                                     phone: string | null;
                                     facilityCode: string | null;
+                                    abortionCareEnabled: boolean;
                                     isActive: boolean;
                                     staffCount: number;
                                     version: number;
@@ -2190,6 +2193,7 @@ export interface paths {
                         phone?: string | null;
                         facilityCode?: string | null;
                         enabledSpecialties?: ("general" | "pediatric" | "obstetric")[];
+                        abortionCareEnabled?: boolean;
                         isActive?: boolean;
                         version: number;
                     };
@@ -2213,6 +2217,7 @@ export interface paths {
                                 enabledSpecialties: ("general" | "pediatric" | "obstetric")[];
                                 phone: string | null;
                                 facilityCode: string | null;
+                                abortionCareEnabled: boolean;
                                 isActive: boolean;
                                 staffCount: number;
                                 version: number;
@@ -40459,6 +40464,2930 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/encounters/{id}/abortion-record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hồ sơ phá thai của lượt khám; người không được xem nhận visible = false (#367) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                visible: boolean;
+                                canEdit: boolean;
+                                canSupport: boolean;
+                                canStart: boolean;
+                                minor: boolean;
+                                record: {
+                                    /** @enum {string} */
+                                    access: "SUPPORT";
+                                    id: string;
+                                    encounterId: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "COMPLETED" | "TRANSFERRED" | "CANCELLED";
+                                    version: number;
+                                    signedAt: string | null;
+                                    steps: {
+                                        ASSESSMENT: boolean;
+                                        COUNSELING: boolean;
+                                        CONSENT: boolean;
+                                        PERFORM: boolean;
+                                        RESULT: boolean;
+                                    };
+                                    counseling: {
+                                        topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                        decisionConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                        /** Format: uuid */
+                                        counselorId: string;
+                                        note: string;
+                                        counselorName: string;
+                                        counseledAt: string;
+                                    } | null;
+                                    observations: {
+                                        /** Format: date-time */
+                                        observedAt: string;
+                                        pulse: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        /** @enum {string} */
+                                        bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                        /** @enum {string} */
+                                        pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                        byName: string;
+                                    }[];
+                                    procedureEndedAt: string | null;
+                                } | {
+                                    /** @enum {string} */
+                                    access: "FULL";
+                                    id: string;
+                                    encounterId: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "COMPLETED" | "TRANSFERRED" | "CANCELLED";
+                                    version: number;
+                                    signedAt: string | null;
+                                    steps: {
+                                        ASSESSMENT: boolean;
+                                        COUNSELING: boolean;
+                                        CONSENT: boolean;
+                                        PERFORM: boolean;
+                                        RESULT: boolean;
+                                    };
+                                    counseling: {
+                                        topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                        decisionConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                        /** Format: uuid */
+                                        counselorId: string;
+                                        note: string;
+                                        counselorName: string;
+                                        counseledAt: string;
+                                    } | null;
+                                    observations: {
+                                        /** Format: date-time */
+                                        observedAt: string;
+                                        pulse: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        /** @enum {string} */
+                                        bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                        /** @enum {string} */
+                                        pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                        byName: string;
+                                    }[];
+                                    procedureEndedAt: string | null;
+                                    /** @enum {string} */
+                                    method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                                    content: {
+                                        assessment: {
+                                            /** Format: date */
+                                            lmpOn: string | null;
+                                            /** Format: date */
+                                            ultrasoundOn: string | null;
+                                            ultrasoundDays: number | null;
+                                            ultrasoundNote: string;
+                                            /** @enum {string} */
+                                            datingBasis: "LMP" | "ULTRASOUND";
+                                            /** @enum {string} */
+                                            method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                                            contraindications: ("ADRENAL" | "PORPHYRIA" | "ALLERGY")[];
+                                            cautions: ("CORTICOID" | "BLEEDING_DISORDER" | "SEVERE_ANEMIA" | "HEART_ASTHMA" | "GENITAL_INFECTION" | "UTERINE_SCAR" | "MALFORMATION" | "IUD")[];
+                                            noneOfAbove: boolean;
+                                            transferTo: string;
+                                            transferNote: string;
+                                        } & {
+                                            assessedOn: string;
+                                        };
+                                        counseling: {
+                                            topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                            decisionConfirmed: boolean;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** Format: uuid */
+                                            counselorId: string;
+                                            note: string;
+                                            counselorName: string;
+                                            counseledAt: string;
+                                        } | null;
+                                        consent: {
+                                            patientSigned: boolean;
+                                            /** Format: date-time */
+                                            patientSignedAt: string | null;
+                                            guardian: {
+                                                fullName: string;
+                                                relationship: string;
+                                                idNumber: string;
+                                                phone: string;
+                                                present: boolean;
+                                            } | null;
+                                            guardianSigned: boolean;
+                                            /** Format: date-time */
+                                            guardianSignedAt: string | null;
+                                            documentIds: string[];
+                                        } | null;
+                                        procedure: {
+                                            startedAt: string;
+                                            endedAt: string;
+                                            doctorId: string;
+                                            doctorName: string;
+                                            /** @enum {string|null} */
+                                            anesthesia: "PARACERVICAL" | "ORAL" | "SEDATION" | "NONE" | null;
+                                            cannulaSize: string;
+                                            bloodLossMl: number | null;
+                                            /** @enum {string|null} */
+                                            tissueCheck: "COMPLETE" | "SUSPECT" | null;
+                                            /** @enum {string} */
+                                            complication: "NONE" | "HEMORRHAGE" | "PERFORATION" | "OTHER";
+                                            complicationNote: string;
+                                            dischargedAt: string | null;
+                                        } | null;
+                                        observations: {
+                                            /** Format: date-time */
+                                            observedAt: string;
+                                            pulse: number | null;
+                                            bpSystolic: number | null;
+                                            bpDiastolic: number | null;
+                                            /** @enum {string} */
+                                            bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                            /** @enum {string} */
+                                            pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                            byName: string;
+                                        }[];
+                                        pastProcedures: {
+                                            procedure: {
+                                                startedAt: string;
+                                                endedAt: string;
+                                                doctorId: string;
+                                                doctorName: string;
+                                                /** @enum {string|null} */
+                                                anesthesia: "PARACERVICAL" | "ORAL" | "SEDATION" | "NONE" | null;
+                                                cannulaSize: string;
+                                                bloodLossMl: number | null;
+                                                /** @enum {string|null} */
+                                                tissueCheck: "COMPLETE" | "SUSPECT" | null;
+                                                /** @enum {string} */
+                                                complication: "NONE" | "HEMORRHAGE" | "PERFORATION" | "OTHER";
+                                                complicationNote: string;
+                                                dischargedAt: string | null;
+                                            };
+                                            observations: {
+                                                /** Format: date-time */
+                                                observedAt: string;
+                                                pulse: number | null;
+                                                bpSystolic: number | null;
+                                                bpDiastolic: number | null;
+                                                /** @enum {string} */
+                                                bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                                /** @enum {string} */
+                                                pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                                byName: string;
+                                            }[];
+                                        }[];
+                                        doses: {
+                                            /** @enum {string} */
+                                            drug: "MIFEPRISTONE" | "MISOPROSTOL";
+                                            dose: number;
+                                            /** @enum {string} */
+                                            route: "ORAL" | "SUBLINGUAL" | "BUCCAL" | "VAGINAL";
+                                            /** Format: date-time */
+                                            takenAt: string;
+                                            /** @enum {string} */
+                                            place: "CLINIC" | "HOME";
+                                            note: string;
+                                        }[];
+                                        emergencyPhone: string;
+                                        reviews: {
+                                            /** @enum {string} */
+                                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                                            expelledOn: string | null;
+                                            /** @enum {string|null} */
+                                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                                            ultrasound: string;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                                            transferTo: string;
+                                            reviewedOn: string;
+                                            byName: string;
+                                        }[];
+                                        draftReview: {
+                                            /** @enum {string} */
+                                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                                            expelledOn: string | null;
+                                            /** @enum {string|null} */
+                                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                                            ultrasound: string;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                                            transferTo: string;
+                                            reviewedOn: string;
+                                            byName: string;
+                                        } | null;
+                                    };
+                                    gestationalDays: number;
+                                    followUpOn: string | null;
+                                    performedOn: string | null;
+                                    blockers: string[];
+                                    episodeTitle: string | null;
+                                    documents: {
+                                        id: string;
+                                        name: string;
+                                        uploadedAt: string;
+                                        url: string;
+                                    }[];
+                                    signedByName: string | null;
+                                    amendmentReason: string | null;
+                                    cancelReason: string | null;
+                                } | null;
+                                suggestion: {
+                                    lmpOn: string | null;
+                                    ultrasoundOn: string | null;
+                                    ultrasoundDays: number | null;
+                                } | null;
+                                staff: {
+                                    id: string;
+                                    name: string;
+                                    doctor: boolean;
+                                }[];
+                                para: {
+                                    before: string;
+                                    after: string;
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient_obgyn_history.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** Bác sĩ ghi một phần: tuổi thai và phương pháp, cam kết, thủ thuật, lần dùng thuốc, kết quả (#367) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        section: "assessment";
+                        version?: number;
+                        data: {
+                            /** Format: date */
+                            lmpOn: string | null;
+                            /** Format: date */
+                            ultrasoundOn: string | null;
+                            ultrasoundDays: number | null;
+                            ultrasoundNote: string;
+                            /** @enum {string} */
+                            datingBasis: "LMP" | "ULTRASOUND";
+                            /** @enum {string} */
+                            method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                            contraindications: ("ADRENAL" | "PORPHYRIA" | "ALLERGY")[];
+                            cautions: ("CORTICOID" | "BLEEDING_DISORDER" | "SEVERE_ANEMIA" | "HEART_ASTHMA" | "GENITAL_INFECTION" | "UTERINE_SCAR" | "MALFORMATION" | "IUD")[];
+                            noneOfAbove: boolean;
+                            transferTo: string;
+                            transferNote: string;
+                        };
+                    } | {
+                        /** @enum {string} */
+                        section: "consent";
+                        version: number;
+                        data: {
+                            patientSigned: boolean;
+                            /** Format: date-time */
+                            patientSignedAt: string | null;
+                            guardian: {
+                                fullName: string;
+                                relationship: string;
+                                idNumber: string;
+                                phone: string;
+                                present: boolean;
+                            } | null;
+                            guardianSigned: boolean;
+                            /** Format: date-time */
+                            guardianSignedAt: string | null;
+                            documentIds: string[];
+                        };
+                    } | {
+                        /** @enum {string} */
+                        section: "procedure";
+                        version: number;
+                        data: {
+                            /** Format: date-time */
+                            startedAt: string;
+                            /** Format: date-time */
+                            endedAt: string;
+                            /** Format: uuid */
+                            doctorId: string;
+                            /** @enum {string|null} */
+                            anesthesia: "PARACERVICAL" | "ORAL" | "SEDATION" | "NONE" | null;
+                            cannulaSize: string;
+                            bloodLossMl: number | null;
+                            /** @enum {string|null} */
+                            tissueCheck: "COMPLETE" | "SUSPECT" | null;
+                            /** @enum {string} */
+                            complication: "NONE" | "HEMORRHAGE" | "PERFORATION" | "OTHER";
+                            complicationNote: string;
+                            /** Format: date-time */
+                            dischargedAt: string | null;
+                            /** Format: date */
+                            followUpOn: string | null;
+                        };
+                    } | {
+                        /** @enum {string} */
+                        section: "medication";
+                        version: number;
+                        data: {
+                            doses: {
+                                /** @enum {string} */
+                                drug: "MIFEPRISTONE" | "MISOPROSTOL";
+                                dose: number;
+                                /** @enum {string} */
+                                route: "ORAL" | "SUBLINGUAL" | "BUCCAL" | "VAGINAL";
+                                /** Format: date-time */
+                                takenAt: string;
+                                /** @enum {string} */
+                                place: "CLINIC" | "HOME";
+                                note: string;
+                            }[];
+                            /** Format: date */
+                            followUpOn: string | null;
+                            emergencyPhone: string;
+                        };
+                    } | {
+                        /** @enum {string} */
+                        section: "review";
+                        version: number;
+                        data: {
+                            /** @enum {string} */
+                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                            /** Format: date */
+                            expelledOn: string | null;
+                            /** @enum {string|null} */
+                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                            ultrasound: string;
+                            /** @enum {string|null} */
+                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                            /** @enum {string|null} */
+                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                            transferTo: string;
+                            /** Format: date */
+                            followUpOn: string | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Lưu thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                visible: boolean;
+                                canEdit: boolean;
+                                canSupport: boolean;
+                                canStart: boolean;
+                                minor: boolean;
+                                record: {
+                                    /** @enum {string} */
+                                    access: "SUPPORT";
+                                    id: string;
+                                    encounterId: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "COMPLETED" | "TRANSFERRED" | "CANCELLED";
+                                    version: number;
+                                    signedAt: string | null;
+                                    steps: {
+                                        ASSESSMENT: boolean;
+                                        COUNSELING: boolean;
+                                        CONSENT: boolean;
+                                        PERFORM: boolean;
+                                        RESULT: boolean;
+                                    };
+                                    counseling: {
+                                        topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                        decisionConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                        /** Format: uuid */
+                                        counselorId: string;
+                                        note: string;
+                                        counselorName: string;
+                                        counseledAt: string;
+                                    } | null;
+                                    observations: {
+                                        /** Format: date-time */
+                                        observedAt: string;
+                                        pulse: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        /** @enum {string} */
+                                        bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                        /** @enum {string} */
+                                        pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                        byName: string;
+                                    }[];
+                                    procedureEndedAt: string | null;
+                                } | {
+                                    /** @enum {string} */
+                                    access: "FULL";
+                                    id: string;
+                                    encounterId: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "COMPLETED" | "TRANSFERRED" | "CANCELLED";
+                                    version: number;
+                                    signedAt: string | null;
+                                    steps: {
+                                        ASSESSMENT: boolean;
+                                        COUNSELING: boolean;
+                                        CONSENT: boolean;
+                                        PERFORM: boolean;
+                                        RESULT: boolean;
+                                    };
+                                    counseling: {
+                                        topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                        decisionConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                        /** Format: uuid */
+                                        counselorId: string;
+                                        note: string;
+                                        counselorName: string;
+                                        counseledAt: string;
+                                    } | null;
+                                    observations: {
+                                        /** Format: date-time */
+                                        observedAt: string;
+                                        pulse: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        /** @enum {string} */
+                                        bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                        /** @enum {string} */
+                                        pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                        byName: string;
+                                    }[];
+                                    procedureEndedAt: string | null;
+                                    /** @enum {string} */
+                                    method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                                    content: {
+                                        assessment: {
+                                            /** Format: date */
+                                            lmpOn: string | null;
+                                            /** Format: date */
+                                            ultrasoundOn: string | null;
+                                            ultrasoundDays: number | null;
+                                            ultrasoundNote: string;
+                                            /** @enum {string} */
+                                            datingBasis: "LMP" | "ULTRASOUND";
+                                            /** @enum {string} */
+                                            method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                                            contraindications: ("ADRENAL" | "PORPHYRIA" | "ALLERGY")[];
+                                            cautions: ("CORTICOID" | "BLEEDING_DISORDER" | "SEVERE_ANEMIA" | "HEART_ASTHMA" | "GENITAL_INFECTION" | "UTERINE_SCAR" | "MALFORMATION" | "IUD")[];
+                                            noneOfAbove: boolean;
+                                            transferTo: string;
+                                            transferNote: string;
+                                        } & {
+                                            assessedOn: string;
+                                        };
+                                        counseling: {
+                                            topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                            decisionConfirmed: boolean;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** Format: uuid */
+                                            counselorId: string;
+                                            note: string;
+                                            counselorName: string;
+                                            counseledAt: string;
+                                        } | null;
+                                        consent: {
+                                            patientSigned: boolean;
+                                            /** Format: date-time */
+                                            patientSignedAt: string | null;
+                                            guardian: {
+                                                fullName: string;
+                                                relationship: string;
+                                                idNumber: string;
+                                                phone: string;
+                                                present: boolean;
+                                            } | null;
+                                            guardianSigned: boolean;
+                                            /** Format: date-time */
+                                            guardianSignedAt: string | null;
+                                            documentIds: string[];
+                                        } | null;
+                                        procedure: {
+                                            startedAt: string;
+                                            endedAt: string;
+                                            doctorId: string;
+                                            doctorName: string;
+                                            /** @enum {string|null} */
+                                            anesthesia: "PARACERVICAL" | "ORAL" | "SEDATION" | "NONE" | null;
+                                            cannulaSize: string;
+                                            bloodLossMl: number | null;
+                                            /** @enum {string|null} */
+                                            tissueCheck: "COMPLETE" | "SUSPECT" | null;
+                                            /** @enum {string} */
+                                            complication: "NONE" | "HEMORRHAGE" | "PERFORATION" | "OTHER";
+                                            complicationNote: string;
+                                            dischargedAt: string | null;
+                                        } | null;
+                                        observations: {
+                                            /** Format: date-time */
+                                            observedAt: string;
+                                            pulse: number | null;
+                                            bpSystolic: number | null;
+                                            bpDiastolic: number | null;
+                                            /** @enum {string} */
+                                            bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                            /** @enum {string} */
+                                            pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                            byName: string;
+                                        }[];
+                                        pastProcedures: {
+                                            procedure: {
+                                                startedAt: string;
+                                                endedAt: string;
+                                                doctorId: string;
+                                                doctorName: string;
+                                                /** @enum {string|null} */
+                                                anesthesia: "PARACERVICAL" | "ORAL" | "SEDATION" | "NONE" | null;
+                                                cannulaSize: string;
+                                                bloodLossMl: number | null;
+                                                /** @enum {string|null} */
+                                                tissueCheck: "COMPLETE" | "SUSPECT" | null;
+                                                /** @enum {string} */
+                                                complication: "NONE" | "HEMORRHAGE" | "PERFORATION" | "OTHER";
+                                                complicationNote: string;
+                                                dischargedAt: string | null;
+                                            };
+                                            observations: {
+                                                /** Format: date-time */
+                                                observedAt: string;
+                                                pulse: number | null;
+                                                bpSystolic: number | null;
+                                                bpDiastolic: number | null;
+                                                /** @enum {string} */
+                                                bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                                /** @enum {string} */
+                                                pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                                byName: string;
+                                            }[];
+                                        }[];
+                                        doses: {
+                                            /** @enum {string} */
+                                            drug: "MIFEPRISTONE" | "MISOPROSTOL";
+                                            dose: number;
+                                            /** @enum {string} */
+                                            route: "ORAL" | "SUBLINGUAL" | "BUCCAL" | "VAGINAL";
+                                            /** Format: date-time */
+                                            takenAt: string;
+                                            /** @enum {string} */
+                                            place: "CLINIC" | "HOME";
+                                            note: string;
+                                        }[];
+                                        emergencyPhone: string;
+                                        reviews: {
+                                            /** @enum {string} */
+                                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                                            expelledOn: string | null;
+                                            /** @enum {string|null} */
+                                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                                            ultrasound: string;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                                            transferTo: string;
+                                            reviewedOn: string;
+                                            byName: string;
+                                        }[];
+                                        draftReview: {
+                                            /** @enum {string} */
+                                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                                            expelledOn: string | null;
+                                            /** @enum {string|null} */
+                                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                                            ultrasound: string;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                                            transferTo: string;
+                                            reviewedOn: string;
+                                            byName: string;
+                                        } | null;
+                                    };
+                                    gestationalDays: number;
+                                    followUpOn: string | null;
+                                    performedOn: string | null;
+                                    blockers: string[];
+                                    episodeTitle: string | null;
+                                    documents: {
+                                        id: string;
+                                        name: string;
+                                        uploadedAt: string;
+                                        url: string;
+                                    }[];
+                                    signedByName: string | null;
+                                    amendmentReason: string | null;
+                                    cancelReason: string | null;
+                                } | null;
+                                suggestion: {
+                                    lmpOn: string | null;
+                                    ultrasoundOn: string | null;
+                                    ultrasoundDays: number | null;
+                                } | null;
+                                staff: {
+                                    id: string;
+                                    name: string;
+                                    doctor: boolean;
+                                }[];
+                                para: {
+                                    before: string;
+                                    after: string;
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền abortion_record.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Hồ sơ đã ký hoặc chi nhánh chưa bật (ABORTION_RECORD_CONFLICT), chưa đủ điều kiện (ABORTION_NOT_ALLOWED), hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/{id}/abortion-record/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Điều dưỡng, bác sĩ ghi tư vấn hoặc một lần theo dõi (#367) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        section: "counseling";
+                        version: number;
+                        data: {
+                            topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                            decisionConfirmed: boolean;
+                            /** @enum {string|null} */
+                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                            /** Format: uuid */
+                            counselorId: string;
+                            note: string;
+                        };
+                    } | {
+                        /** @enum {string} */
+                        section: "observation";
+                        version: number;
+                        data: {
+                            /** Format: date-time */
+                            observedAt: string;
+                            pulse: number | null;
+                            bpSystolic: number | null;
+                            bpDiastolic: number | null;
+                            /** @enum {string} */
+                            bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                            /** @enum {string} */
+                            pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Lưu thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                visible: boolean;
+                                canEdit: boolean;
+                                canSupport: boolean;
+                                canStart: boolean;
+                                minor: boolean;
+                                record: {
+                                    /** @enum {string} */
+                                    access: "SUPPORT";
+                                    id: string;
+                                    encounterId: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "COMPLETED" | "TRANSFERRED" | "CANCELLED";
+                                    version: number;
+                                    signedAt: string | null;
+                                    steps: {
+                                        ASSESSMENT: boolean;
+                                        COUNSELING: boolean;
+                                        CONSENT: boolean;
+                                        PERFORM: boolean;
+                                        RESULT: boolean;
+                                    };
+                                    counseling: {
+                                        topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                        decisionConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                        /** Format: uuid */
+                                        counselorId: string;
+                                        note: string;
+                                        counselorName: string;
+                                        counseledAt: string;
+                                    } | null;
+                                    observations: {
+                                        /** Format: date-time */
+                                        observedAt: string;
+                                        pulse: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        /** @enum {string} */
+                                        bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                        /** @enum {string} */
+                                        pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                        byName: string;
+                                    }[];
+                                    procedureEndedAt: string | null;
+                                } | {
+                                    /** @enum {string} */
+                                    access: "FULL";
+                                    id: string;
+                                    encounterId: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "COMPLETED" | "TRANSFERRED" | "CANCELLED";
+                                    version: number;
+                                    signedAt: string | null;
+                                    steps: {
+                                        ASSESSMENT: boolean;
+                                        COUNSELING: boolean;
+                                        CONSENT: boolean;
+                                        PERFORM: boolean;
+                                        RESULT: boolean;
+                                    };
+                                    counseling: {
+                                        topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                        decisionConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                        /** Format: uuid */
+                                        counselorId: string;
+                                        note: string;
+                                        counselorName: string;
+                                        counseledAt: string;
+                                    } | null;
+                                    observations: {
+                                        /** Format: date-time */
+                                        observedAt: string;
+                                        pulse: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        /** @enum {string} */
+                                        bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                        /** @enum {string} */
+                                        pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                        byName: string;
+                                    }[];
+                                    procedureEndedAt: string | null;
+                                    /** @enum {string} */
+                                    method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                                    content: {
+                                        assessment: {
+                                            /** Format: date */
+                                            lmpOn: string | null;
+                                            /** Format: date */
+                                            ultrasoundOn: string | null;
+                                            ultrasoundDays: number | null;
+                                            ultrasoundNote: string;
+                                            /** @enum {string} */
+                                            datingBasis: "LMP" | "ULTRASOUND";
+                                            /** @enum {string} */
+                                            method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                                            contraindications: ("ADRENAL" | "PORPHYRIA" | "ALLERGY")[];
+                                            cautions: ("CORTICOID" | "BLEEDING_DISORDER" | "SEVERE_ANEMIA" | "HEART_ASTHMA" | "GENITAL_INFECTION" | "UTERINE_SCAR" | "MALFORMATION" | "IUD")[];
+                                            noneOfAbove: boolean;
+                                            transferTo: string;
+                                            transferNote: string;
+                                        } & {
+                                            assessedOn: string;
+                                        };
+                                        counseling: {
+                                            topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                            decisionConfirmed: boolean;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** Format: uuid */
+                                            counselorId: string;
+                                            note: string;
+                                            counselorName: string;
+                                            counseledAt: string;
+                                        } | null;
+                                        consent: {
+                                            patientSigned: boolean;
+                                            /** Format: date-time */
+                                            patientSignedAt: string | null;
+                                            guardian: {
+                                                fullName: string;
+                                                relationship: string;
+                                                idNumber: string;
+                                                phone: string;
+                                                present: boolean;
+                                            } | null;
+                                            guardianSigned: boolean;
+                                            /** Format: date-time */
+                                            guardianSignedAt: string | null;
+                                            documentIds: string[];
+                                        } | null;
+                                        procedure: {
+                                            startedAt: string;
+                                            endedAt: string;
+                                            doctorId: string;
+                                            doctorName: string;
+                                            /** @enum {string|null} */
+                                            anesthesia: "PARACERVICAL" | "ORAL" | "SEDATION" | "NONE" | null;
+                                            cannulaSize: string;
+                                            bloodLossMl: number | null;
+                                            /** @enum {string|null} */
+                                            tissueCheck: "COMPLETE" | "SUSPECT" | null;
+                                            /** @enum {string} */
+                                            complication: "NONE" | "HEMORRHAGE" | "PERFORATION" | "OTHER";
+                                            complicationNote: string;
+                                            dischargedAt: string | null;
+                                        } | null;
+                                        observations: {
+                                            /** Format: date-time */
+                                            observedAt: string;
+                                            pulse: number | null;
+                                            bpSystolic: number | null;
+                                            bpDiastolic: number | null;
+                                            /** @enum {string} */
+                                            bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                            /** @enum {string} */
+                                            pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                            byName: string;
+                                        }[];
+                                        pastProcedures: {
+                                            procedure: {
+                                                startedAt: string;
+                                                endedAt: string;
+                                                doctorId: string;
+                                                doctorName: string;
+                                                /** @enum {string|null} */
+                                                anesthesia: "PARACERVICAL" | "ORAL" | "SEDATION" | "NONE" | null;
+                                                cannulaSize: string;
+                                                bloodLossMl: number | null;
+                                                /** @enum {string|null} */
+                                                tissueCheck: "COMPLETE" | "SUSPECT" | null;
+                                                /** @enum {string} */
+                                                complication: "NONE" | "HEMORRHAGE" | "PERFORATION" | "OTHER";
+                                                complicationNote: string;
+                                                dischargedAt: string | null;
+                                            };
+                                            observations: {
+                                                /** Format: date-time */
+                                                observedAt: string;
+                                                pulse: number | null;
+                                                bpSystolic: number | null;
+                                                bpDiastolic: number | null;
+                                                /** @enum {string} */
+                                                bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                                /** @enum {string} */
+                                                pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                                byName: string;
+                                            }[];
+                                        }[];
+                                        doses: {
+                                            /** @enum {string} */
+                                            drug: "MIFEPRISTONE" | "MISOPROSTOL";
+                                            dose: number;
+                                            /** @enum {string} */
+                                            route: "ORAL" | "SUBLINGUAL" | "BUCCAL" | "VAGINAL";
+                                            /** Format: date-time */
+                                            takenAt: string;
+                                            /** @enum {string} */
+                                            place: "CLINIC" | "HOME";
+                                            note: string;
+                                        }[];
+                                        emergencyPhone: string;
+                                        reviews: {
+                                            /** @enum {string} */
+                                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                                            expelledOn: string | null;
+                                            /** @enum {string|null} */
+                                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                                            ultrasound: string;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                                            transferTo: string;
+                                            reviewedOn: string;
+                                            byName: string;
+                                        }[];
+                                        draftReview: {
+                                            /** @enum {string} */
+                                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                                            expelledOn: string | null;
+                                            /** @enum {string|null} */
+                                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                                            ultrasound: string;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                                            transferTo: string;
+                                            reviewedOn: string;
+                                            byName: string;
+                                        } | null;
+                                    };
+                                    gestationalDays: number;
+                                    followUpOn: string | null;
+                                    performedOn: string | null;
+                                    blockers: string[];
+                                    episodeTitle: string | null;
+                                    documents: {
+                                        id: string;
+                                        name: string;
+                                        uploadedAt: string;
+                                        url: string;
+                                    }[];
+                                    signedByName: string | null;
+                                    amendmentReason: string | null;
+                                    cancelReason: string | null;
+                                } | null;
+                                suggestion: {
+                                    lmpOn: string | null;
+                                    ultrasoundOn: string | null;
+                                    ultrasoundDays: number | null;
+                                } | null;
+                                staff: {
+                                    id: string;
+                                    name: string;
+                                    doctor: boolean;
+                                }[];
+                                para: {
+                                    before: string;
+                                    after: string;
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền abortion_record.support */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Hồ sơ đã ký hoặc chi nhánh chưa bật (ABORTION_RECORD_CONFLICT), chưa đủ điều kiện (ABORTION_NOT_ALLOWED), hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/{id}/abortion-record/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ký kết quả hoàn toàn, đóng thai kỳ, ghi tiền sử (#367) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        data: {
+                            /** @enum {string} */
+                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                            /** Format: date */
+                            expelledOn: string | null;
+                            /** @enum {string|null} */
+                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                            ultrasound: string;
+                            /** @enum {string|null} */
+                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                            /** @enum {string|null} */
+                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                            transferTo: string;
+                            /** Format: date */
+                            followUpOn: string | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Lưu thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                visible: boolean;
+                                canEdit: boolean;
+                                canSupport: boolean;
+                                canStart: boolean;
+                                minor: boolean;
+                                record: {
+                                    /** @enum {string} */
+                                    access: "SUPPORT";
+                                    id: string;
+                                    encounterId: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "COMPLETED" | "TRANSFERRED" | "CANCELLED";
+                                    version: number;
+                                    signedAt: string | null;
+                                    steps: {
+                                        ASSESSMENT: boolean;
+                                        COUNSELING: boolean;
+                                        CONSENT: boolean;
+                                        PERFORM: boolean;
+                                        RESULT: boolean;
+                                    };
+                                    counseling: {
+                                        topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                        decisionConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                        /** Format: uuid */
+                                        counselorId: string;
+                                        note: string;
+                                        counselorName: string;
+                                        counseledAt: string;
+                                    } | null;
+                                    observations: {
+                                        /** Format: date-time */
+                                        observedAt: string;
+                                        pulse: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        /** @enum {string} */
+                                        bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                        /** @enum {string} */
+                                        pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                        byName: string;
+                                    }[];
+                                    procedureEndedAt: string | null;
+                                } | {
+                                    /** @enum {string} */
+                                    access: "FULL";
+                                    id: string;
+                                    encounterId: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "COMPLETED" | "TRANSFERRED" | "CANCELLED";
+                                    version: number;
+                                    signedAt: string | null;
+                                    steps: {
+                                        ASSESSMENT: boolean;
+                                        COUNSELING: boolean;
+                                        CONSENT: boolean;
+                                        PERFORM: boolean;
+                                        RESULT: boolean;
+                                    };
+                                    counseling: {
+                                        topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                        decisionConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                        /** Format: uuid */
+                                        counselorId: string;
+                                        note: string;
+                                        counselorName: string;
+                                        counseledAt: string;
+                                    } | null;
+                                    observations: {
+                                        /** Format: date-time */
+                                        observedAt: string;
+                                        pulse: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        /** @enum {string} */
+                                        bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                        /** @enum {string} */
+                                        pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                        byName: string;
+                                    }[];
+                                    procedureEndedAt: string | null;
+                                    /** @enum {string} */
+                                    method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                                    content: {
+                                        assessment: {
+                                            /** Format: date */
+                                            lmpOn: string | null;
+                                            /** Format: date */
+                                            ultrasoundOn: string | null;
+                                            ultrasoundDays: number | null;
+                                            ultrasoundNote: string;
+                                            /** @enum {string} */
+                                            datingBasis: "LMP" | "ULTRASOUND";
+                                            /** @enum {string} */
+                                            method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                                            contraindications: ("ADRENAL" | "PORPHYRIA" | "ALLERGY")[];
+                                            cautions: ("CORTICOID" | "BLEEDING_DISORDER" | "SEVERE_ANEMIA" | "HEART_ASTHMA" | "GENITAL_INFECTION" | "UTERINE_SCAR" | "MALFORMATION" | "IUD")[];
+                                            noneOfAbove: boolean;
+                                            transferTo: string;
+                                            transferNote: string;
+                                        } & {
+                                            assessedOn: string;
+                                        };
+                                        counseling: {
+                                            topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                            decisionConfirmed: boolean;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** Format: uuid */
+                                            counselorId: string;
+                                            note: string;
+                                            counselorName: string;
+                                            counseledAt: string;
+                                        } | null;
+                                        consent: {
+                                            patientSigned: boolean;
+                                            /** Format: date-time */
+                                            patientSignedAt: string | null;
+                                            guardian: {
+                                                fullName: string;
+                                                relationship: string;
+                                                idNumber: string;
+                                                phone: string;
+                                                present: boolean;
+                                            } | null;
+                                            guardianSigned: boolean;
+                                            /** Format: date-time */
+                                            guardianSignedAt: string | null;
+                                            documentIds: string[];
+                                        } | null;
+                                        procedure: {
+                                            startedAt: string;
+                                            endedAt: string;
+                                            doctorId: string;
+                                            doctorName: string;
+                                            /** @enum {string|null} */
+                                            anesthesia: "PARACERVICAL" | "ORAL" | "SEDATION" | "NONE" | null;
+                                            cannulaSize: string;
+                                            bloodLossMl: number | null;
+                                            /** @enum {string|null} */
+                                            tissueCheck: "COMPLETE" | "SUSPECT" | null;
+                                            /** @enum {string} */
+                                            complication: "NONE" | "HEMORRHAGE" | "PERFORATION" | "OTHER";
+                                            complicationNote: string;
+                                            dischargedAt: string | null;
+                                        } | null;
+                                        observations: {
+                                            /** Format: date-time */
+                                            observedAt: string;
+                                            pulse: number | null;
+                                            bpSystolic: number | null;
+                                            bpDiastolic: number | null;
+                                            /** @enum {string} */
+                                            bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                            /** @enum {string} */
+                                            pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                            byName: string;
+                                        }[];
+                                        pastProcedures: {
+                                            procedure: {
+                                                startedAt: string;
+                                                endedAt: string;
+                                                doctorId: string;
+                                                doctorName: string;
+                                                /** @enum {string|null} */
+                                                anesthesia: "PARACERVICAL" | "ORAL" | "SEDATION" | "NONE" | null;
+                                                cannulaSize: string;
+                                                bloodLossMl: number | null;
+                                                /** @enum {string|null} */
+                                                tissueCheck: "COMPLETE" | "SUSPECT" | null;
+                                                /** @enum {string} */
+                                                complication: "NONE" | "HEMORRHAGE" | "PERFORATION" | "OTHER";
+                                                complicationNote: string;
+                                                dischargedAt: string | null;
+                                            };
+                                            observations: {
+                                                /** Format: date-time */
+                                                observedAt: string;
+                                                pulse: number | null;
+                                                bpSystolic: number | null;
+                                                bpDiastolic: number | null;
+                                                /** @enum {string} */
+                                                bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                                /** @enum {string} */
+                                                pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                                byName: string;
+                                            }[];
+                                        }[];
+                                        doses: {
+                                            /** @enum {string} */
+                                            drug: "MIFEPRISTONE" | "MISOPROSTOL";
+                                            dose: number;
+                                            /** @enum {string} */
+                                            route: "ORAL" | "SUBLINGUAL" | "BUCCAL" | "VAGINAL";
+                                            /** Format: date-time */
+                                            takenAt: string;
+                                            /** @enum {string} */
+                                            place: "CLINIC" | "HOME";
+                                            note: string;
+                                        }[];
+                                        emergencyPhone: string;
+                                        reviews: {
+                                            /** @enum {string} */
+                                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                                            expelledOn: string | null;
+                                            /** @enum {string|null} */
+                                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                                            ultrasound: string;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                                            transferTo: string;
+                                            reviewedOn: string;
+                                            byName: string;
+                                        }[];
+                                        draftReview: {
+                                            /** @enum {string} */
+                                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                                            expelledOn: string | null;
+                                            /** @enum {string|null} */
+                                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                                            ultrasound: string;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                                            transferTo: string;
+                                            reviewedOn: string;
+                                            byName: string;
+                                        } | null;
+                                    };
+                                    gestationalDays: number;
+                                    followUpOn: string | null;
+                                    performedOn: string | null;
+                                    blockers: string[];
+                                    episodeTitle: string | null;
+                                    documents: {
+                                        id: string;
+                                        name: string;
+                                        uploadedAt: string;
+                                        url: string;
+                                    }[];
+                                    signedByName: string | null;
+                                    amendmentReason: string | null;
+                                    cancelReason: string | null;
+                                } | null;
+                                suggestion: {
+                                    lmpOn: string | null;
+                                    ultrasoundOn: string | null;
+                                    ultrasoundDays: number | null;
+                                } | null;
+                                staff: {
+                                    id: string;
+                                    name: string;
+                                    doctor: boolean;
+                                }[];
+                                para: {
+                                    before: string;
+                                    after: string;
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền abortion_record.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Hồ sơ đã ký hoặc chi nhánh chưa bật (ABORTION_RECORD_CONFLICT), chưa đủ điều kiện (ABORTION_NOT_ALLOWED), hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/{id}/abortion-record/amend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đính chính một phần sau khi ký (#367) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        section: "counseling";
+                        version: number;
+                        amendmentReason: string;
+                        data: {
+                            topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                            decisionConfirmed: boolean;
+                            /** @enum {string|null} */
+                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                            /** Format: uuid */
+                            counselorId: string;
+                            note: string;
+                        };
+                    } | {
+                        /** @enum {string} */
+                        section: "consent";
+                        version: number;
+                        amendmentReason: string;
+                        data: {
+                            patientSigned: boolean;
+                            /** Format: date-time */
+                            patientSignedAt: string | null;
+                            guardian: {
+                                fullName: string;
+                                relationship: string;
+                                idNumber: string;
+                                phone: string;
+                                present: boolean;
+                            } | null;
+                            guardianSigned: boolean;
+                            /** Format: date-time */
+                            guardianSignedAt: string | null;
+                            documentIds: string[];
+                        };
+                    } | {
+                        /** @enum {string} */
+                        section: "procedure";
+                        version: number;
+                        amendmentReason: string;
+                        data: {
+                            /** Format: date-time */
+                            startedAt: string;
+                            /** Format: date-time */
+                            endedAt: string;
+                            /** Format: uuid */
+                            doctorId: string;
+                            /** @enum {string|null} */
+                            anesthesia: "PARACERVICAL" | "ORAL" | "SEDATION" | "NONE" | null;
+                            cannulaSize: string;
+                            bloodLossMl: number | null;
+                            /** @enum {string|null} */
+                            tissueCheck: "COMPLETE" | "SUSPECT" | null;
+                            /** @enum {string} */
+                            complication: "NONE" | "HEMORRHAGE" | "PERFORATION" | "OTHER";
+                            complicationNote: string;
+                            /** Format: date-time */
+                            dischargedAt: string | null;
+                            /** Format: date */
+                            followUpOn: string | null;
+                        };
+                    } | {
+                        /** @enum {string} */
+                        section: "medication";
+                        version: number;
+                        amendmentReason: string;
+                        data: {
+                            doses: {
+                                /** @enum {string} */
+                                drug: "MIFEPRISTONE" | "MISOPROSTOL";
+                                dose: number;
+                                /** @enum {string} */
+                                route: "ORAL" | "SUBLINGUAL" | "BUCCAL" | "VAGINAL";
+                                /** Format: date-time */
+                                takenAt: string;
+                                /** @enum {string} */
+                                place: "CLINIC" | "HOME";
+                                note: string;
+                            }[];
+                            /** Format: date */
+                            followUpOn: string | null;
+                            emergencyPhone: string;
+                        };
+                    } | {
+                        /** @enum {string} */
+                        section: "review";
+                        version: number;
+                        amendmentReason: string;
+                        data: {
+                            /** @enum {string} */
+                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                            /** Format: date */
+                            expelledOn: string | null;
+                            /** @enum {string|null} */
+                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                            ultrasound: string;
+                            /** @enum {string|null} */
+                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                            /** @enum {string|null} */
+                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                            transferTo: string;
+                            /** Format: date */
+                            followUpOn: string | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description Lưu thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                visible: boolean;
+                                canEdit: boolean;
+                                canSupport: boolean;
+                                canStart: boolean;
+                                minor: boolean;
+                                record: {
+                                    /** @enum {string} */
+                                    access: "SUPPORT";
+                                    id: string;
+                                    encounterId: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "COMPLETED" | "TRANSFERRED" | "CANCELLED";
+                                    version: number;
+                                    signedAt: string | null;
+                                    steps: {
+                                        ASSESSMENT: boolean;
+                                        COUNSELING: boolean;
+                                        CONSENT: boolean;
+                                        PERFORM: boolean;
+                                        RESULT: boolean;
+                                    };
+                                    counseling: {
+                                        topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                        decisionConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                        /** Format: uuid */
+                                        counselorId: string;
+                                        note: string;
+                                        counselorName: string;
+                                        counseledAt: string;
+                                    } | null;
+                                    observations: {
+                                        /** Format: date-time */
+                                        observedAt: string;
+                                        pulse: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        /** @enum {string} */
+                                        bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                        /** @enum {string} */
+                                        pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                        byName: string;
+                                    }[];
+                                    procedureEndedAt: string | null;
+                                } | {
+                                    /** @enum {string} */
+                                    access: "FULL";
+                                    id: string;
+                                    encounterId: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "COMPLETED" | "TRANSFERRED" | "CANCELLED";
+                                    version: number;
+                                    signedAt: string | null;
+                                    steps: {
+                                        ASSESSMENT: boolean;
+                                        COUNSELING: boolean;
+                                        CONSENT: boolean;
+                                        PERFORM: boolean;
+                                        RESULT: boolean;
+                                    };
+                                    counseling: {
+                                        topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                        decisionConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                        /** Format: uuid */
+                                        counselorId: string;
+                                        note: string;
+                                        counselorName: string;
+                                        counseledAt: string;
+                                    } | null;
+                                    observations: {
+                                        /** Format: date-time */
+                                        observedAt: string;
+                                        pulse: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        /** @enum {string} */
+                                        bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                        /** @enum {string} */
+                                        pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                        byName: string;
+                                    }[];
+                                    procedureEndedAt: string | null;
+                                    /** @enum {string} */
+                                    method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                                    content: {
+                                        assessment: {
+                                            /** Format: date */
+                                            lmpOn: string | null;
+                                            /** Format: date */
+                                            ultrasoundOn: string | null;
+                                            ultrasoundDays: number | null;
+                                            ultrasoundNote: string;
+                                            /** @enum {string} */
+                                            datingBasis: "LMP" | "ULTRASOUND";
+                                            /** @enum {string} */
+                                            method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                                            contraindications: ("ADRENAL" | "PORPHYRIA" | "ALLERGY")[];
+                                            cautions: ("CORTICOID" | "BLEEDING_DISORDER" | "SEVERE_ANEMIA" | "HEART_ASTHMA" | "GENITAL_INFECTION" | "UTERINE_SCAR" | "MALFORMATION" | "IUD")[];
+                                            noneOfAbove: boolean;
+                                            transferTo: string;
+                                            transferNote: string;
+                                        } & {
+                                            assessedOn: string;
+                                        };
+                                        counseling: {
+                                            topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                            decisionConfirmed: boolean;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** Format: uuid */
+                                            counselorId: string;
+                                            note: string;
+                                            counselorName: string;
+                                            counseledAt: string;
+                                        } | null;
+                                        consent: {
+                                            patientSigned: boolean;
+                                            /** Format: date-time */
+                                            patientSignedAt: string | null;
+                                            guardian: {
+                                                fullName: string;
+                                                relationship: string;
+                                                idNumber: string;
+                                                phone: string;
+                                                present: boolean;
+                                            } | null;
+                                            guardianSigned: boolean;
+                                            /** Format: date-time */
+                                            guardianSignedAt: string | null;
+                                            documentIds: string[];
+                                        } | null;
+                                        procedure: {
+                                            startedAt: string;
+                                            endedAt: string;
+                                            doctorId: string;
+                                            doctorName: string;
+                                            /** @enum {string|null} */
+                                            anesthesia: "PARACERVICAL" | "ORAL" | "SEDATION" | "NONE" | null;
+                                            cannulaSize: string;
+                                            bloodLossMl: number | null;
+                                            /** @enum {string|null} */
+                                            tissueCheck: "COMPLETE" | "SUSPECT" | null;
+                                            /** @enum {string} */
+                                            complication: "NONE" | "HEMORRHAGE" | "PERFORATION" | "OTHER";
+                                            complicationNote: string;
+                                            dischargedAt: string | null;
+                                        } | null;
+                                        observations: {
+                                            /** Format: date-time */
+                                            observedAt: string;
+                                            pulse: number | null;
+                                            bpSystolic: number | null;
+                                            bpDiastolic: number | null;
+                                            /** @enum {string} */
+                                            bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                            /** @enum {string} */
+                                            pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                            byName: string;
+                                        }[];
+                                        pastProcedures: {
+                                            procedure: {
+                                                startedAt: string;
+                                                endedAt: string;
+                                                doctorId: string;
+                                                doctorName: string;
+                                                /** @enum {string|null} */
+                                                anesthesia: "PARACERVICAL" | "ORAL" | "SEDATION" | "NONE" | null;
+                                                cannulaSize: string;
+                                                bloodLossMl: number | null;
+                                                /** @enum {string|null} */
+                                                tissueCheck: "COMPLETE" | "SUSPECT" | null;
+                                                /** @enum {string} */
+                                                complication: "NONE" | "HEMORRHAGE" | "PERFORATION" | "OTHER";
+                                                complicationNote: string;
+                                                dischargedAt: string | null;
+                                            };
+                                            observations: {
+                                                /** Format: date-time */
+                                                observedAt: string;
+                                                pulse: number | null;
+                                                bpSystolic: number | null;
+                                                bpDiastolic: number | null;
+                                                /** @enum {string} */
+                                                bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                                /** @enum {string} */
+                                                pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                                byName: string;
+                                            }[];
+                                        }[];
+                                        doses: {
+                                            /** @enum {string} */
+                                            drug: "MIFEPRISTONE" | "MISOPROSTOL";
+                                            dose: number;
+                                            /** @enum {string} */
+                                            route: "ORAL" | "SUBLINGUAL" | "BUCCAL" | "VAGINAL";
+                                            /** Format: date-time */
+                                            takenAt: string;
+                                            /** @enum {string} */
+                                            place: "CLINIC" | "HOME";
+                                            note: string;
+                                        }[];
+                                        emergencyPhone: string;
+                                        reviews: {
+                                            /** @enum {string} */
+                                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                                            expelledOn: string | null;
+                                            /** @enum {string|null} */
+                                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                                            ultrasound: string;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                                            transferTo: string;
+                                            reviewedOn: string;
+                                            byName: string;
+                                        }[];
+                                        draftReview: {
+                                            /** @enum {string} */
+                                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                                            expelledOn: string | null;
+                                            /** @enum {string|null} */
+                                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                                            ultrasound: string;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                                            transferTo: string;
+                                            reviewedOn: string;
+                                            byName: string;
+                                        } | null;
+                                    };
+                                    gestationalDays: number;
+                                    followUpOn: string | null;
+                                    performedOn: string | null;
+                                    blockers: string[];
+                                    episodeTitle: string | null;
+                                    documents: {
+                                        id: string;
+                                        name: string;
+                                        uploadedAt: string;
+                                        url: string;
+                                    }[];
+                                    signedByName: string | null;
+                                    amendmentReason: string | null;
+                                    cancelReason: string | null;
+                                } | null;
+                                suggestion: {
+                                    lmpOn: string | null;
+                                    ultrasoundOn: string | null;
+                                    ultrasoundDays: number | null;
+                                } | null;
+                                staff: {
+                                    id: string;
+                                    name: string;
+                                    doctor: boolean;
+                                }[];
+                                para: {
+                                    before: string;
+                                    after: string;
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền abortion_record.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Hồ sơ đã ký hoặc chi nhánh chưa bật (ABORTION_RECORD_CONFLICT), chưa đủ điều kiện (ABORTION_NOT_ALLOWED), hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/{id}/abortion-record/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dừng hồ sơ khi chưa thực hiện (#367) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Lưu thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                visible: boolean;
+                                canEdit: boolean;
+                                canSupport: boolean;
+                                canStart: boolean;
+                                minor: boolean;
+                                record: {
+                                    /** @enum {string} */
+                                    access: "SUPPORT";
+                                    id: string;
+                                    encounterId: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "COMPLETED" | "TRANSFERRED" | "CANCELLED";
+                                    version: number;
+                                    signedAt: string | null;
+                                    steps: {
+                                        ASSESSMENT: boolean;
+                                        COUNSELING: boolean;
+                                        CONSENT: boolean;
+                                        PERFORM: boolean;
+                                        RESULT: boolean;
+                                    };
+                                    counseling: {
+                                        topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                        decisionConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                        /** Format: uuid */
+                                        counselorId: string;
+                                        note: string;
+                                        counselorName: string;
+                                        counseledAt: string;
+                                    } | null;
+                                    observations: {
+                                        /** Format: date-time */
+                                        observedAt: string;
+                                        pulse: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        /** @enum {string} */
+                                        bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                        /** @enum {string} */
+                                        pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                        byName: string;
+                                    }[];
+                                    procedureEndedAt: string | null;
+                                } | {
+                                    /** @enum {string} */
+                                    access: "FULL";
+                                    id: string;
+                                    encounterId: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "COMPLETED" | "TRANSFERRED" | "CANCELLED";
+                                    version: number;
+                                    signedAt: string | null;
+                                    steps: {
+                                        ASSESSMENT: boolean;
+                                        COUNSELING: boolean;
+                                        CONSENT: boolean;
+                                        PERFORM: boolean;
+                                        RESULT: boolean;
+                                    };
+                                    counseling: {
+                                        topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                        decisionConfirmed: boolean;
+                                        /** @enum {string|null} */
+                                        contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                        /** Format: uuid */
+                                        counselorId: string;
+                                        note: string;
+                                        counselorName: string;
+                                        counseledAt: string;
+                                    } | null;
+                                    observations: {
+                                        /** Format: date-time */
+                                        observedAt: string;
+                                        pulse: number | null;
+                                        bpSystolic: number | null;
+                                        bpDiastolic: number | null;
+                                        /** @enum {string} */
+                                        bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                        /** @enum {string} */
+                                        pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                        byName: string;
+                                    }[];
+                                    procedureEndedAt: string | null;
+                                    /** @enum {string} */
+                                    method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                                    content: {
+                                        assessment: {
+                                            /** Format: date */
+                                            lmpOn: string | null;
+                                            /** Format: date */
+                                            ultrasoundOn: string | null;
+                                            ultrasoundDays: number | null;
+                                            ultrasoundNote: string;
+                                            /** @enum {string} */
+                                            datingBasis: "LMP" | "ULTRASOUND";
+                                            /** @enum {string} */
+                                            method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                                            contraindications: ("ADRENAL" | "PORPHYRIA" | "ALLERGY")[];
+                                            cautions: ("CORTICOID" | "BLEEDING_DISORDER" | "SEVERE_ANEMIA" | "HEART_ASTHMA" | "GENITAL_INFECTION" | "UTERINE_SCAR" | "MALFORMATION" | "IUD")[];
+                                            noneOfAbove: boolean;
+                                            transferTo: string;
+                                            transferNote: string;
+                                        } & {
+                                            assessedOn: string;
+                                        };
+                                        counseling: {
+                                            topics: ("OPTIONS" | "METHODS" | "PROCESS" | "SELF_CARE" | "DANGER_SIGNS" | "FERTILITY" | "CONTRACEPTION" | "STI")[];
+                                            decisionConfirmed: boolean;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** Format: uuid */
+                                            counselorId: string;
+                                            note: string;
+                                            counselorName: string;
+                                            counseledAt: string;
+                                        } | null;
+                                        consent: {
+                                            patientSigned: boolean;
+                                            /** Format: date-time */
+                                            patientSignedAt: string | null;
+                                            guardian: {
+                                                fullName: string;
+                                                relationship: string;
+                                                idNumber: string;
+                                                phone: string;
+                                                present: boolean;
+                                            } | null;
+                                            guardianSigned: boolean;
+                                            /** Format: date-time */
+                                            guardianSignedAt: string | null;
+                                            documentIds: string[];
+                                        } | null;
+                                        procedure: {
+                                            startedAt: string;
+                                            endedAt: string;
+                                            doctorId: string;
+                                            doctorName: string;
+                                            /** @enum {string|null} */
+                                            anesthesia: "PARACERVICAL" | "ORAL" | "SEDATION" | "NONE" | null;
+                                            cannulaSize: string;
+                                            bloodLossMl: number | null;
+                                            /** @enum {string|null} */
+                                            tissueCheck: "COMPLETE" | "SUSPECT" | null;
+                                            /** @enum {string} */
+                                            complication: "NONE" | "HEMORRHAGE" | "PERFORATION" | "OTHER";
+                                            complicationNote: string;
+                                            dischargedAt: string | null;
+                                        } | null;
+                                        observations: {
+                                            /** Format: date-time */
+                                            observedAt: string;
+                                            pulse: number | null;
+                                            bpSystolic: number | null;
+                                            bpDiastolic: number | null;
+                                            /** @enum {string} */
+                                            bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                            /** @enum {string} */
+                                            pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                            byName: string;
+                                        }[];
+                                        pastProcedures: {
+                                            procedure: {
+                                                startedAt: string;
+                                                endedAt: string;
+                                                doctorId: string;
+                                                doctorName: string;
+                                                /** @enum {string|null} */
+                                                anesthesia: "PARACERVICAL" | "ORAL" | "SEDATION" | "NONE" | null;
+                                                cannulaSize: string;
+                                                bloodLossMl: number | null;
+                                                /** @enum {string|null} */
+                                                tissueCheck: "COMPLETE" | "SUSPECT" | null;
+                                                /** @enum {string} */
+                                                complication: "NONE" | "HEMORRHAGE" | "PERFORATION" | "OTHER";
+                                                complicationNote: string;
+                                                dischargedAt: string | null;
+                                            };
+                                            observations: {
+                                                /** Format: date-time */
+                                                observedAt: string;
+                                                pulse: number | null;
+                                                bpSystolic: number | null;
+                                                bpDiastolic: number | null;
+                                                /** @enum {string} */
+                                                bleeding: "NONE" | "LIGHT" | "MODERATE" | "HEAVY";
+                                                /** @enum {string} */
+                                                pain: "NONE" | "MILD" | "MODERATE" | "SEVERE";
+                                                byName: string;
+                                            }[];
+                                        }[];
+                                        doses: {
+                                            /** @enum {string} */
+                                            drug: "MIFEPRISTONE" | "MISOPROSTOL";
+                                            dose: number;
+                                            /** @enum {string} */
+                                            route: "ORAL" | "SUBLINGUAL" | "BUCCAL" | "VAGINAL";
+                                            /** Format: date-time */
+                                            takenAt: string;
+                                            /** @enum {string} */
+                                            place: "CLINIC" | "HOME";
+                                            note: string;
+                                        }[];
+                                        emergencyPhone: string;
+                                        reviews: {
+                                            /** @enum {string} */
+                                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                                            expelledOn: string | null;
+                                            /** @enum {string|null} */
+                                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                                            ultrasound: string;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                                            transferTo: string;
+                                            reviewedOn: string;
+                                            byName: string;
+                                        }[];
+                                        draftReview: {
+                                            /** @enum {string} */
+                                            outcome: "COMPLETE" | "INCOMPLETE" | "ONGOING";
+                                            expelledOn: string | null;
+                                            /** @enum {string|null} */
+                                            bleeding: "STOPPED" | "LIGHT" | "HEAVY" | null;
+                                            ultrasound: string;
+                                            /** @enum {string|null} */
+                                            contraception: "NONE" | "CONDOM" | "PILL" | "IUD" | "IMPLANT" | "INJECTION" | "STERILIZATION" | "NATURAL" | "OTHER" | null;
+                                            /** @enum {string|null} */
+                                            management: "MORE_MEDICATION" | "VACUUM" | "TRANSFER" | null;
+                                            transferTo: string;
+                                            reviewedOn: string;
+                                            byName: string;
+                                        } | null;
+                                    };
+                                    gestationalDays: number;
+                                    followUpOn: string | null;
+                                    performedOn: string | null;
+                                    blockers: string[];
+                                    episodeTitle: string | null;
+                                    documents: {
+                                        id: string;
+                                        name: string;
+                                        uploadedAt: string;
+                                        url: string;
+                                    }[];
+                                    signedByName: string | null;
+                                    amendmentReason: string | null;
+                                    cancelReason: string | null;
+                                } | null;
+                                suggestion: {
+                                    lmpOn: string | null;
+                                    ultrasoundOn: string | null;
+                                    ultrasoundDays: number | null;
+                                } | null;
+                                staff: {
+                                    id: string;
+                                    name: string;
+                                    doctor: boolean;
+                                }[];
+                                para: {
+                                    before: string;
+                                    after: string;
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền abortion_record.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Hồ sơ đã ký hoặc chi nhánh chưa bật (ABORTION_RECORD_CONFLICT), chưa đủ điều kiện (ABORTION_NOT_ALLOWED), hoặc đã được người khác cập nhật (CONCURRENT_MODIFICATION) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/abortion-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Các hồ sơ phá thai của người bệnh, mọi chi nhánh (#367) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                hasHidden: boolean;
+                                items: {
+                                    id: string;
+                                    encounterId: string;
+                                    /** @enum {string} */
+                                    status: "OPEN" | "COMPLETED" | "TRANSFERRED" | "CANCELLED";
+                                    /** @enum {string} */
+                                    method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                                    gestationalDays: number;
+                                    performedOn: string | null;
+                                    followUpOn: string | null;
+                                    branchName: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền patient_obgyn_history.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/abortion-follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách chờ khám lại của chi nhánh, chỉ người bệnh mà người gọi được xem (#367) */
+        get: {
+            parameters: {
+                query?: {
+                    tab?: "overdue" | "upcoming" | "all";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    id: string;
+                                    encounterId: string;
+                                    patientId: string;
+                                    patientCode: string;
+                                    patientName: string;
+                                    phone: string;
+                                    /** @enum {string} */
+                                    method: "MEDICAL" | "VACUUM" | "TRANSFER";
+                                    performedOn: string;
+                                    followUpOn: string | null;
+                                    lastContact: {
+                                        /** @enum {string} */
+                                        result: "REACHED" | "NO_ANSWER" | "CALL_BACK";
+                                        callBackOn: string | null;
+                                        byName: string;
+                                        contactedOn: string;
+                                    } | null;
+                                }[];
+                                counts: {
+                                    overdue: number;
+                                    upcoming: number;
+                                    all: number;
+                                };
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền pregnancy_follow_up.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/abortion-follow-ups/{id}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhật ký gọi nhắc khám lại (#367) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    contactedAt: string;
+                                    /** @enum {string} */
+                                    result: "REACHED" | "NO_ANSWER" | "CALL_BACK";
+                                    callBackOn: string | null;
+                                    note: string | null;
+                                    byName: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền pregnancy_follow_up.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Ghi một cuộc gọi nhắc khám lại (#367) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        result: "REACHED" | "NO_ANSWER" | "CALL_BACK";
+                        callBackOn: string | null;
+                        note: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Lưu thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    contactedAt: string;
+                                    /** @enum {string} */
+                                    result: "REACHED" | "NO_ANSWER" | "CALL_BACK";
+                                    callBackOn: string | null;
+                                    note: string | null;
+                                    byName: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền pregnancy_follow_up.contact */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, ở chi nhánh khác, hoặc người gọi không được xem thông tin hạn chế */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pregnancy-follow-ups": {
         parameters: {
             query?: never;
@@ -54827,6 +57756,7 @@ export interface paths {
                                     /** @enum {string|null} */
                                     capColor: "RED" | "YELLOW" | "PURPLE" | "BLUE" | "GREEN" | "GRAY" | "BLACK" | "URINE" | null;
                                     abbreviation: string | null;
+                                    discreetName: string | null;
                                     isDefault: boolean;
                                     atcCode: string | null;
                                     crossAllergyGroupCode: string | null;
@@ -54929,6 +57859,7 @@ export interface paths {
                         /** @enum {string} */
                         capColor?: "RED" | "YELLOW" | "PURPLE" | "BLUE" | "GREEN" | "GRAY" | "BLACK" | "URINE";
                         abbreviation?: string;
+                        discreetName?: string;
                         /** @enum {string} */
                         direction?: "EXPENSE" | "INCOME";
                         isDefault?: boolean;
@@ -54985,6 +57916,7 @@ export interface paths {
                                 /** @enum {string|null} */
                                 capColor: "RED" | "YELLOW" | "PURPLE" | "BLUE" | "GREEN" | "GRAY" | "BLACK" | "URINE" | null;
                                 abbreviation: string | null;
+                                discreetName: string | null;
                                 isDefault: boolean;
                                 atcCode: string | null;
                                 crossAllergyGroupCode: string | null;
@@ -55110,6 +58042,7 @@ export interface paths {
                                 /** @enum {string|null} */
                                 capColor: "RED" | "YELLOW" | "PURPLE" | "BLUE" | "GREEN" | "GRAY" | "BLACK" | "URINE" | null;
                                 abbreviation: string | null;
+                                discreetName: string | null;
                                 isDefault: boolean;
                                 atcCode: string | null;
                                 crossAllergyGroupCode: string | null;
@@ -55211,6 +58144,7 @@ export interface paths {
                         /** @enum {string|null} */
                         capColor?: "RED" | "YELLOW" | "PURPLE" | "BLUE" | "GREEN" | "GRAY" | "BLACK" | "URINE" | null;
                         abbreviation?: string | null;
+                        discreetName?: string | null;
                         /** @enum {string} */
                         direction?: "EXPENSE" | "INCOME";
                         isDefault?: boolean;
@@ -55267,6 +58201,7 @@ export interface paths {
                                 /** @enum {string|null} */
                                 capColor: "RED" | "YELLOW" | "PURPLE" | "BLUE" | "GREEN" | "GRAY" | "BLACK" | "URINE" | null;
                                 abbreviation: string | null;
+                                discreetName: string | null;
                                 isDefault: boolean;
                                 atcCode: string | null;
                                 crossAllergyGroupCode: string | null;
@@ -55402,6 +58337,7 @@ export interface paths {
                                 /** @enum {string|null} */
                                 capColor: "RED" | "YELLOW" | "PURPLE" | "BLUE" | "GREEN" | "GRAY" | "BLACK" | "URINE" | null;
                                 abbreviation: string | null;
+                                discreetName: string | null;
                                 isDefault: boolean;
                                 atcCode: string | null;
                                 crossAllergyGroupCode: string | null;
@@ -58394,7 +61330,7 @@ export interface paths {
                                     /** Format: uuid */
                                     id: string | null;
                                     /** @enum {string} */
-                                    documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "REPORT";
+                                    documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "REPORT";
                                     name: string;
                                     /** @enum {string} */
                                     paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";
@@ -58485,7 +61421,7 @@ export interface paths {
                                 catalog: {
                                     documentTypes: {
                                         /** @enum {string} */
-                                        documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "REPORT";
+                                        documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "REPORT";
                                         label: string;
                                         group: string;
                                         allowedPapers: ("A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40")[];
@@ -59198,7 +62134,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "REPORT";
+                        documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "REPORT";
                         name: string;
                         /** @enum {string} */
                         paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";
@@ -59298,7 +62234,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string | null;
                                 /** @enum {string} */
-                                documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "REPORT";
+                                documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "REPORT";
                                 name: string;
                                 /** @enum {string} */
                                 paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";
@@ -59500,7 +62436,7 @@ export interface paths {
                             data: {
                                 items: {
                                     /** @enum {string} */
-                                    documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "REPORT";
+                                    documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "REPORT";
                                     /** @enum {string} */
                                     paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";
                                     widthMm: number;
@@ -59736,7 +62672,7 @@ export interface paths {
                             showTaxCode: boolean;
                             showDivider: boolean;
                         };
-                        documentTypes: ("PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "REPORT")[];
+                        documentTypes: ("PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "REPORT")[];
                     };
                 };
             };
@@ -60027,7 +62963,7 @@ export interface paths {
                                 /** Format: uuid */
                                 id: string | null;
                                 /** @enum {string} */
-                                documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "REPORT";
+                                documentType: "PRESCRIPTION" | "MEDICAL_RECORD" | "CLINICAL_ORDER" | "LAB_RESULT" | "IMAGING_RESULT" | "INVOICE" | "INVOICE_COMBINED" | "WALLET_TOPUP_RECEIPT" | "CASHIER_SHIFT_RECEIPT" | "CASH_VOUCHER" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "SPECIMEN_LABEL" | "MEDICINE_LABEL" | "MEDICATION_GUIDE" | "ABORTION_CONSENT" | "ABORTION_GUARDIAN_CONSENT" | "ABORTION_HOME_GUIDE" | "REPORT";
                                 name: string;
                                 /** @enum {string} */
                                 paperSize: "A4" | "A5" | "A5_LANDSCAPE" | "K80" | "LABEL_35X22" | "LABEL_50X30" | "LABEL_70X40" | "LABEL_60X40";

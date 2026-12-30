@@ -143,6 +143,8 @@ export const uploadPatientDocumentFormSchema = z.object({
   folderId: z.preprocess(emptyToUndefined, z.string().uuid().optional()),
   encounterId: z.preprocess(emptyToUndefined, z.string().uuid().optional()),
   note: z.preprocess(emptyToUndefined, z.string().trim().max(PATIENT_DOCUMENT_NOTE_MAX).optional()),
+  /** Tệp chỉ người xem được thông tin hạn chế của người bệnh mới thấy (#367). Đã tải lên thì không đổi được. */
+  restricted: z.enum(['true', 'false']).optional().transform((v) => v === 'true'),
 });
 export type UploadPatientDocumentForm = z.infer<typeof uploadPatientDocumentFormSchema>;
 

@@ -369,3 +369,11 @@ Migration `20270108100000_ingredient_dose_rule`, chỉ thêm. Bảng có RLS, ch
 - `names` là đúng bộ hoạt chất của thuốc (1 đến 10), `basis_name` là hoạt chất tính liều, phải nằm trong `names`.
 - Khoảng tuổi (`age_to_*` bắt buộc, tối đa 16 tuổi), khoảng cân nặng, `kind` và các cột liều cùng kiểu, cùng đơn vị với `drug_dose_rule`: liều ×1000, cân nặng gram.
 - Kiểm chồng khoảng nằm ở tầng ứng dụng, chỉ trong các quy tắc `CLINIC` cùng bộ hoạt chất.
+
+## Phá thai an toàn — `abortion_record`, `abortion_record_contact` (v2.38, #367)
+
+Migration `20270109100000_abortion_record` và `20270109100100_print_abortion_documents` (thêm ba loại mẫu in), chỉ thêm. Hai bảng có RLS.
+
+- **`abortion_record`** (theo chi nhánh): `encounter_id` là lượt mở hồ sơ, `last_encounter_id` là lượt gần nhất, `care_episode_id` tuỳ chọn; `status` (`OPEN`, `COMPLETED`, `TRANSFERRED`, `CANCELLED`), `method` (`MEDICAL`, `VACUUM`, `TRANSFER`), `content` JSONB chứa nội dung năm bước, `performed_on`, `follow_up_on`, `cancel_reason`. Chỉ hồ sơ `OPEN` là chưa ký; trigger chặn sửa nội dung đã ký; đính chính qua `supersedes_id`, `amendment_reason`. Mỗi người bệnh tối đa một hồ sơ `OPEN`, mỗi lượt tối đa một hồ sơ chưa dừng.
+- **`abortion_record_contact`**: cuộc gọi nhắc khám lại, cùng dạng `care_episode_contact` nhưng tách riêng vì trang theo dõi thai kỳ cho cả lễ tân xem.
+- Cột thêm: `branch.abortion_care_enabled` (mặc định tắt), `reference_catalog.discreet_name` (chỉ `EXAM_TYPE`), `patient_document.restricted`.

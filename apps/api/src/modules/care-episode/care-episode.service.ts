@@ -183,6 +183,33 @@ export class CareEpisodeService {
     });
   }
 
+  /**
+   * Ký hồ sơ phá thai (#367): đóng thai kỳ và ghi một lần mang thai vào tiền sử, TRONG transaction của người gọi. Người bệnh chưa có hồ sơ thai kỳ thì tạo một hồ sơ đã kết thúc, để
+   * lần mang thai này cộng đúng vào PARA nhập tay. Hồ sơ đã đóng tay trước đó thì không đổi, chỉ bổ sung lần mang thai còn thiếu.
+   */
+  async closeByAbortion(tx: Prisma.TransactionClient, actor: Actor, patientId: string, careEpisodeId: string | null, data: { performedOn: string; gestationalDays: number | null; abortionMethod: 'MEDICAL' | 'SURGICAL' }): Promise<string> {
+    const { tenantId, userId } = actor;
+    const id = careEpisodeId ?? (await this.repository.findOpen(tx, tenantId, patientId, 'PREGNANCY'))?.id;
+    const episode = id ? await this.requireEpisode(tx, tenantId, patientId, id) : null;
+    const openedOn = episode ? toDateString(episode.openedOn) : data.performedOn;
+    const closedOn = data.performedOn < openedOn ? openedOn : data.performedOn;
+    const result = { closedOn: toDate(closedOn), closedBy: userId, outcome: 'ABORTION', abortionMethod: data.abortionMethod };
+    let savedId = episode?.id;
+    if (!savedId) {
+      const dating = toDatingData(UNKNOWN_DATING, openedOn, null);
+      savedId = (await this.repository.create(tx, tenantId, patientId, userId, { kind: 'PREGNANCY', title: `Thai kỳ ${openedOn.slice(0, 4)}`, openedOn: toDate(openedOn), ...currentDating(dating), fetusCount: 1, fetusNames: defaultFetusNames(1), riskFactors: [], ...result })).id;
+      await this.repository.addDating(tx, tenantId, savedId, userId, dating);
+    } else if (episode!.closedOn === null) {
+      if ((await this.repository.changeState(tx, tenantId, savedId, episode!.version, userId, result)) === 0) throw new ConcurrentModificationError();
+    }
+    if (!(await this.obgynHistoryRepository.findEpisodePregnancy(tx, tenantId, savedId))) {
+      const record = toPregnancyRecord({ closedOn: data.performedOn, outcome: 'ABORTION', abortionMethod: data.abortionMethod }, data.gestationalDays, []);
+      if (record) await this.obgynHistory.recordFromEpisode(tx, actor, patientId, savedId, record);
+    }
+    await this.audit(tx, actor, 'care_episode.closed', savedId, patientId, { closedOn });
+    return savedId;
+  }
+
   reopen(actor: Actor, patientId: string, id: string, dto: ReopenCareEpisodeRequest): Promise<CareEpisodeListResponse> {
     return this.write(actor, patientId, async (tx) => {
       const episode = await this.requireEpisode(tx, actor.tenantId, patientId, id);

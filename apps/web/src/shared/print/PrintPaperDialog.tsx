@@ -28,6 +28,8 @@ export function PrintPaperDialog({
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    // Sự kiện React nổi qua cả portal: không chặn thì bấm In cũng gửi luôn biểu mẫu đang chứa nút In.
+    e.stopPropagation();
     onConfirm(selected === defaultSize ? null : selected);
   }
 

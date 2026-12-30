@@ -53,6 +53,7 @@ import { Kbd } from '../../shared/ui/Kbd';
 import { InfoPill } from '../../shared/ui/InfoPill';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { formatWeightKg } from '../../shared/format/weight';
+import { AbortionRecordBlock } from '../abortion-record/AbortionRecordBlock';
 import { GynecologicalExamBlock } from '../gynecological-exam/GynecologicalExamBlock';
 import { AntenatalExamBlock, PreviousAntenatalCard } from '../antenatal/AntenatalExamBlock';
 import { UltrasoundEncounterBlock } from '../ultrasound/UltrasoundEncounterBlock';
@@ -1363,6 +1364,9 @@ export function EncounterConsultationPage() {
 
                 {encounterCaps.obgynRecords && !isCancelled && (
                   <GynecologicalExamBlock encounterId={encounter.id} encounterNo={encounter.encounterNo} patientName={patient.fullName} mode={!isCompleted ? 'edit' : editingCompleted ? 'amend' : 'view'} />
+                )}
+                {encounterCaps.obgynRecords && !isCancelled && patient.gender !== 'male' && (
+                  <AbortionRecordBlock encounterId={encounter.id} patient={patient} prescriptionItems={prescription?.items ?? []} onOpenPrescription={() => setActiveTabId('section-donthuoc')} />
                 )}
 
                 {/* Cùng kiểu với các ô khác của form: nhãn thường, ô tìm viền thường, không khung màu (chủ dự án chê khung xanh kèm dải hổ phách, 28/12/2026). */}

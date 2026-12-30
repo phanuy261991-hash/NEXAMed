@@ -31,6 +31,8 @@ export interface CreateReferenceCatalogData {
   atcCode?: string | null;
   crossAllergyGroupCode?: string | null;
   altNames?: string[];
+  /** Tên hiển thị kín, chỉ EXAM_TYPE (#367). */
+  discreetName?: string | null;
   /** Chỉ ItemFormModal category UNIT gửi — category khác luôn tạo mới ở trạng thái hoạt động
    * (mặc định Prisma `true`), quản lý qua action Xoá/Khôi phục riêng như trước. */
   isActive?: boolean;
@@ -56,6 +58,7 @@ export interface UpdateReferenceCatalogData {
   atcCode?: string | null;
   crossAllergyGroupCode?: string | null;
   altNames?: string[];
+  discreetName?: string | null;
   isActive?: boolean;
 }
 

@@ -32,8 +32,8 @@ export class ReferenceCatalogController {
     @Req() req: Request,
   ) {
     const category = referenceCatalogCategorySchema.parse(categoryParam);
-    const { tenantId } = req.user!;
-    return this.referenceCatalogService.listByCategory(tenantId, category, includeInactive === 'true');
+    const { tenantId, userId } = req.user!;
+    return this.referenceCatalogService.listByCategory(tenantId, category, includeInactive === 'true', userId);
   }
 
   @Post()

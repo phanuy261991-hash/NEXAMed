@@ -40,6 +40,8 @@ export interface CreateDocumentData {
   contentType: string;
   sizeBytes: number;
   sha256: string;
+  /** Chỉ người xem được thông tin hạn chế mới thấy (#367). */
+  restricted: boolean;
   note: string | null;
   uploadDate: Date;
 }
@@ -139,6 +141,12 @@ export class PatientDocumentRepository {
 
   findById(tx: Prisma.TransactionClient, tenantId: string, patientId: string, id: string): Promise<PatientDocumentRow | null> {
     return tx.patientDocument.findFirst({ where: { tenantId, patientId, id, deletedAt: null }, include: ROW_INCLUDE });
+  }
+
+  /** Khoá của các tệp tải tay đánh dấu hạn chế xem (#367). */
+  async restrictedFileKeys(tx: Prisma.TransactionClient, tenantId: string, patientId: string): Promise<string[]> {
+    const rows = await tx.patientDocument.findMany({ where: { tenantId, patientId, restricted: true, deletedAt: null }, select: { storageKey: true } });
+    return rows.map((r) => r.storageKey);
   }
 
   create(tx: Prisma.TransactionClient, tenantId: string, patientId: string, actorId: string, data: CreateDocumentData): Promise<PatientDocumentRow> {
@@ -342,8 +350,8 @@ export class PatientDocumentRepository {
 
   async examTypeNames(tx: Prisma.TransactionClient, tenantId: string, codes: string[]): Promise<Map<string, string>> {
     if (codes.length === 0) return new Map();
-    const rows = await tx.referenceCatalog.findMany({ where: { tenantId, category: 'EXAM_TYPE', code: { in: codes } }, select: { code: true, name: true } });
-    return new Map(rows.map((r) => [r.code, r.name]));
+    const rows = await tx.referenceCatalog.findMany({ where: { tenantId, category: 'EXAM_TYPE', code: { in: codes } }, select: { code: true, name: true, discreetName: true } });
+    return new Map(rows.map((r) => [r.code, r.discreetName ?? r.name]));
   }
 
   async userNames(tx: Prisma.TransactionClient, tenantId: string, ids: string[]): Promise<Map<string, string>> {

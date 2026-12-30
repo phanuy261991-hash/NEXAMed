@@ -10,7 +10,7 @@ describe('schema yêu cầu', () => {
   });
 
   it('tải lên: chuỗi rỗng của trường tuỳ chọn coi như vắng; loại lạ bị từ chối', () => {
-    expect(uploadPatientDocumentFormSchema.parse({ category: 'CONTRACT', folderId: '', note: '  ' })).toEqual({ category: 'CONTRACT' });
+    expect(uploadPatientDocumentFormSchema.parse({ category: 'CONTRACT', folderId: '', note: '  ' })).toEqual({ category: 'CONTRACT', restricted: false });
     expect(uploadPatientDocumentFormSchema.safeParse({ category: 'KHAC' }).success).toBe(false);
   });
 

@@ -2,6 +2,17 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 30/12/2026 (phần 2) — Gói Sản phụ khoa S6: phá thai an toàn
+
+- **Hồ sơ phá thai năm bước** ở màn khám, cho thuốc và hút chân không đến hết 12 tuần; chặn thực hiện khi thiếu tư vấn, cam kết, hoặc thiếu người giám hộ với người dưới 18 tuổi (#367).
+- **Công tắc theo chi nhánh**, mặc định tắt. **Tên hiển thị kín** cho dịch vụ khám ở hàng đợi, thu ngân và giấy in.
+- **Ba tờ in mới**: giấy cam kết tự nguyện, đơn cam kết của người giám hộ, hướng dẫn tự theo dõi tại nhà; sửa câu chữ ở Quản lý mẫu in.
+- **Tab "Khám lại sau phá thai"** ở Theo dõi thai kỳ, chỉ người có quyền thấy.
+- Tệp trong Hình ảnh & Tài liệu có cờ hạn chế xem.
+- Sửa lỗi: bấm In ở hộp chọn khổ giấy không còn gửi luôn biểu mẫu đang mở.
+- Nâng cấp cần `pnpm db:deploy` và `pnpm db:seed` (hai quyền mới).
+- Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/abortion-record-check.cjs`.
+
 ## 30/12/2026 — Liều trẻ em theo hoạt chất
 
 - **Kiểm liều cho trẻ dưới 16 tuổi theo hoạt chất**, dùng khi thuốc chưa có quy tắc liều riêng: cảnh báo, gợi ý liều, chặn ký theo công tắc sẵn có. Thuốc chưa kiểm được thì ghi rõ lý do (#366).

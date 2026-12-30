@@ -32,6 +32,10 @@ export const printDocumentTypeSchema = z.enum([
   'MEDICINE_LABEL',
   // Phiếu hướng dẫn dùng thuốc chữ lớn cho người nhà (docs/DECISIONS.md #351), in ở màn khám và quầy phát thuốc.
   'MEDICATION_GUIDE',
+  // Ba mẫu giấy của hồ sơ phá thai (docs/DECISIONS.md #367); câu chữ sửa được ở khối `notice`.
+  'ABORTION_CONSENT',
+  'ABORTION_GUARDIAN_CONSENT',
+  'ABORTION_HOME_GUIDE',
   // Bản in DÙNG CHUNG của mọi báo cáo (docs/DECISIONS.md #287) — tiêu đề từng báo cáo do nơi in truyền vào; khổ A4.
   'REPORT',
 ]);
@@ -90,6 +94,36 @@ const LAB_RESULT_NOTICE: PrintNoticeDefaults = {
   ].join('\n'),
 };
 
+/** Câu chữ soạn sẵn theo Quyết định 1359/QĐ-BYT; mỗi dòng một điều, bản in tự đánh số. Cần bác sĩ, pháp lý của phòng khám đọc trước khi dùng. */
+const ABORTION_CONSENT_NOTICE: PrintNoticeDefaults = {
+  title: 'Tôi xin cam kết',
+  defaultText: [
+    'Tôi tự nguyện phá thai, không bị ai ép buộc.',
+    'Tôi không phá thai vì lựa chọn giới tính của thai.',
+    'Tôi đã được tư vấn về việc tiếp tục mang thai, các phương pháp phá thai, hiệu quả, rủi ro và tai biến có thể xảy ra.',
+    'Tôi hiểu nếu dùng thuốc không thành công thì phải làm thủ thuật.',
+    'Tôi sẽ khám lại đúng hẹn và quay lại ngay khi có dấu hiệu bất thường đã được dặn.',
+  ].join('\n'),
+};
+const ABORTION_GUARDIAN_CONSENT_NOTICE: PrintNoticeDefaults = {
+  title: 'Tôi xin cam kết',
+  defaultText: [
+    'Tôi và người bệnh đã được tư vấn về phương pháp, rủi ro và tai biến có thể xảy ra.',
+    'Tôi đồng ý để người bệnh phá thai theo nguyện vọng của người bệnh, không ép buộc và không vì lựa chọn giới tính của thai.',
+    'Tôi đi cùng người bệnh từ lúc tư vấn, thăm khám đến khi kết thúc quá trình phá thai.',
+    'Tôi sẽ đưa người bệnh khám lại đúng hẹn và quay lại ngay khi có dấu hiệu bất thường.',
+  ].join('\n'),
+};
+const ABORTION_HOME_GUIDE_NOTICE: PrintNoticeDefaults = {
+  title: 'Quay lại phòng khám ngay khi',
+  defaultText: [
+    'Sốt trên 38°C kéo dài hơn 24 giờ.',
+    'Đau bụng dữ dội, uống thuốc giảm đau không đỡ.',
+    'Ra máu thấm đẫm 2 băng vệ sinh dày mỗi giờ, trong 2 giờ liền.',
+    'Dịch âm đạo có mùi hôi.',
+  ].join('\n'),
+};
+
 export const PRINT_DOCUMENT_TYPE_REGISTRY: Record<
   PrintDocumentType,
   { label: string; group: PrintDocumentGroup; allowedPapers: PrintPaperSize[]; defaultPaper: PrintPaperSize; defaultTitle: string; notice?: PrintNoticeDefaults }
@@ -112,6 +146,9 @@ export const PRINT_DOCUMENT_TYPE_REGISTRY: Record<
   PURCHASE_ORDER: { label: 'Đơn đặt hàng NCC', group: 'Kho', allowedPapers: PAPERS_A, defaultPaper: 'A4', defaultTitle: 'Đơn đặt hàng nhà cung cấp' },
   SPECIMEN_LABEL: { label: 'Tem mẫu xét nghiệm', group: 'Khám bệnh', allowedPapers: PAPERS_LABEL, defaultPaper: 'LABEL_35X22', defaultTitle: '' },
   MEDICATION_GUIDE: { label: 'Phiếu hướng dẫn dùng thuốc', group: 'Khám bệnh', allowedPapers: ['A5', 'A4'], defaultPaper: 'A5', defaultTitle: 'Hướng dẫn dùng thuốc' },
+  ABORTION_CONSENT: { label: 'Giấy cam kết tự nguyện', group: 'Khám bệnh', allowedPapers: PAPERS_A, defaultPaper: 'A4', defaultTitle: 'Giấy cam kết tự nguyện phá thai', notice: ABORTION_CONSENT_NOTICE },
+  ABORTION_GUARDIAN_CONSENT: { label: 'Đơn cam kết của người giám hộ', group: 'Khám bệnh', allowedPapers: PAPERS_A, defaultPaper: 'A4', defaultTitle: 'Đơn cam kết của cha, mẹ hoặc người giám hộ', notice: ABORTION_GUARDIAN_CONSENT_NOTICE },
+  ABORTION_HOME_GUIDE: { label: 'Hướng dẫn tự theo dõi tại nhà', group: 'Khám bệnh', allowedPapers: ['A4', 'A5'], defaultPaper: 'A4', defaultTitle: 'Hướng dẫn tự theo dõi tại nhà', notice: ABORTION_HOME_GUIDE_NOTICE },
   MEDICINE_LABEL: { label: 'Nhãn thuốc', group: 'Kho', allowedPapers: PAPERS_MEDICINE_LABEL, defaultPaper: 'LABEL_70X40', defaultTitle: '' },
   REPORT: { label: 'Báo cáo', group: 'Báo cáo', allowedPapers: ['A4'], defaultPaper: 'A4', defaultTitle: 'Báo cáo' },
 };

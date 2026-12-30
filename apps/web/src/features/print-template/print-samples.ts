@@ -1,3 +1,4 @@
+import type { AbortionPrintData } from '../abortion-record/abortion-print';
 import type {
   ClinicalOrderDetail,
   ParaclinicalResultForm,
@@ -813,3 +814,25 @@ export const SAMPLE_PURCHASE_ORDER: PurchaseOrderDetail = {
     { id: ID(973), drugId: ID(102), drugCode: 'VTYT-0011', drugName: 'Gạc vô trùng 10x10', unitCode: 'GOI', quantity: 80, expectedUnitCost: 25500, lineAmount: 2040000, lineNote: null, receivedQty: 0, remainingQty: 80, sourceRequests: [] },
   ],
 };
+
+const SAMPLE_ABORTION_PATIENT = { fullName: 'Nguyễn Thị Thanh Trúc', patientCode: 'BN2612000871', dob: '1998-05-12', nationalId: '079198001234', phone: '0900 000 031', address: '12 Lê Lợi, Phường Bến Thành, Thành phố Hồ Chí Minh' };
+const SAMPLE_ABORTION_CARE = { patient: SAMPLE_ABORTION_PATIENT, doctorName: 'BS. Lê Minh Châu', gestation: '7 tuần', method: 'MEDICAL' } as const;
+/** Ba tờ in của hồ sơ phá thai (#367). */
+export const SAMPLE_ABORTION_PRINTS = {
+  ABORTION_CONSENT: { kind: 'CONSENT', ...SAMPLE_ABORTION_CARE },
+  ABORTION_GUARDIAN_CONSENT: {
+    kind: 'GUARDIAN',
+    ...SAMPLE_ABORTION_CARE,
+    patient: { ...SAMPLE_ABORTION_PATIENT, dob: '2010-05-12' },
+    guardian: { fullName: 'Trần Thị Hoa', relationship: 'Mẹ', idNumber: '079075004321', phone: '0900 000 032', address: SAMPLE_ABORTION_PATIENT.address },
+  },
+  ABORTION_HOME_GUIDE: {
+    kind: 'HOME_GUIDE',
+    patient: SAMPLE_ABORTION_PATIENT,
+    doctorName: SAMPLE_ABORTION_CARE.doctorName,
+    dose: { name: 'Misoprostol 800 mcg', usage: 'ngậm dưới lưỡi, từ 09:00 ngày 31/12/2026 đến 09:00 ngày 01/01/2027.' },
+    contraception: 'Thuốc uống tránh thai',
+    followUpOn: '2027-01-13',
+    emergencyPhone: '0900 000 115',
+  },
+} satisfies Record<string, AbortionPrintData>;

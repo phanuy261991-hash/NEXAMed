@@ -63,10 +63,11 @@ export function ExamTypeFormModal({
   onCancel: () => void;
   /** Trả `Promise` — `handleSubmit`/`handleSaveAndContinue` await để biết lưu xong mới đóng modal
    * hoặc làm trống form (`.claude/docs/ui-guidelines.md` mục 4.7). */
-  onSubmit: (dto: { name: string; sortOrder: number; isActive: boolean; description?: string; examTypePrices: ExamTypePriceInput[] }) => Promise<void>;
+  onSubmit: (dto: { name: string; /** `null` = bỏ tên kín đang có. */ discreetName: string | null; sortOrder: number; isActive: boolean; description?: string; examTypePrices: ExamTypePriceInput[] }) => Promise<void>;
 }) {
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(item?.name ?? '');
+  const [discreetName, setDiscreetName] = useState(item?.discreetName ?? '');
   const [isActive, setIsActive] = useState(item?.isActive ?? true);
   const [description, setDescription] = useState(item?.description ?? '');
   const [sortOrder, setSortOrder] = useState(item?.sortOrder ?? 0);
@@ -141,6 +142,7 @@ export function ExamTypeFormModal({
   function buildDto() {
     return {
       name: name.trim(),
+      discreetName: discreetName.trim() || null,
       sortOrder,
       isActive,
       description: description.trim() !== '' ? description.trim() : undefined,
@@ -152,6 +154,7 @@ export function ExamTypeFormModal({
    * tiếp dịch vụ khác không phải mở lại modal (`.claude/docs/ui-guidelines.md` mục 4.7). */
   function resetForNextEntry() {
     setName('');
+    setDiscreetName('');
     setIsActive(true);
     setDescription('');
     setRows([]);
@@ -248,6 +251,14 @@ export function ExamTypeFormModal({
                     { value: '0', label: 'Ngưng sử dụng' },
                   ]}
                 />
+              </div>
+
+              <div className="col-span-2 flex flex-col gap-1.5 sm:col-span-4">
+                <label htmlFor="et-discreet" className="text-sm font-semibold text-slate-800">
+                  Tên hiển thị kín
+                </label>
+                <input id="et-discreet" value={discreetName} onChange={(e) => setDiscreetName(e.target.value)} maxLength={200} className={inputClassName} />
+                <p className="text-[13px] text-slate-600">Có tên kín thì hàng đợi, thu ngân và giấy in dùng tên này.</p>
               </div>
 
               <div className="col-span-2 sm:col-span-4">

@@ -1,8 +1,7 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { FileText, Paperclip } from '@phosphor-icons/react';
 import type { NarcoticCommitmentResponse, PatientDetail } from '@nexamed/shared';
 import { describeSaveError, isConflictError } from '../../shared/api/save-error';
-import { formatDobDisplay } from '../../shared/format/date';
 import { toVnDateAndTime } from '../../shared/format/time';
 import { Button } from '../../shared/ui/Button';
 import { DateInput } from '../../shared/ui/DateInput';
@@ -12,14 +11,11 @@ import { SaveErrorBanner } from '../../shared/ui/SaveErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { useHasPermission } from '../auth/usePermission';
 import { usePatientDocumentsEnabledQuery } from '../clinic/clinic.queries';
-import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
 import { makeThumbnail } from '../patient-document/make-thumbnail';
-import { PATIENT_DOCUMENT_MAX_BYTES } from '../patient-document/patient-document-constants';
-import { validateFileForUpload } from '../patient-document/patient-document-view';
 import { useUploadPatientDocumentMutation } from '../patient-document/patient-document.queries';
-import { isShrinkableImage, shrinkImageToLimit } from '../patient-document/shrink-image';
-import { formatAddressLine } from '../patient/patient-form.utils';
+import { SIGNED_COPY_ACCEPT, prepareSignedCopy } from '../patient-document/prepare-upload-file';
 import { usePatientQuery } from '../patient/patient.queries';
+import { usePatientAddressLine } from '../patient/usePatientAddressLine';
 import { INPUT_BOX } from './dose-controls';
 import { useNarcoticCommitmentQuery, useSaveNarcoticCommitmentMutation } from './encounter.queries';
 import type { CommitmentPrintData, SignerType } from './narcotic-prescription';
@@ -54,15 +50,10 @@ interface DialogProps {
 export function NarcoticCommitmentDialog(props: DialogProps) {
   const patientQuery = usePatientQuery(props.patientId);
   const commitmentQuery = useNarcoticCommitmentQuery(props.encounterId);
-  const provincesQuery = useProvincesQuery();
-  const wardsQuery = useAllWardsQuery();
   const patient = patientQuery.data;
+  const address = usePatientAddressLine(patient);
   // Danh mục tỉnh, phường chỉ để điền sẵn địa chỉ: tải lỗi thì người dùng vẫn nhập tay được.
-  const loading = patientQuery.isLoading || commitmentQuery.isLoading || provincesQuery.isLoading || wardsQuery.isLoading;
-  const addressLine = useMemo(() => {
-    const names = (rows: { code: string; name: string }[] | undefined) => Object.fromEntries((rows ?? []).map((r) => [r.code, r.name]));
-    return patient ? formatAddressLine(patient.address, names(provincesQuery.data?.items), names(wardsQuery.data?.items)) : '';
-  }, [patient, provincesQuery.data, wardsQuery.data]);
+  const loading = patientQuery.isLoading || commitmentQuery.isLoading || address.isLoading;
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 p-4" role="dialog" aria-modal="true" aria-label="Cam kết sử dụng thuốc gây nghiện">
@@ -71,7 +62,7 @@ export function NarcoticCommitmentDialog(props: DialogProps) {
         {loading ? (
           <Skeleton className="h-64 w-full" />
         ) : patient && commitmentQuery.data !== undefined && !commitmentQuery.isError ? (
-          <CommitmentForm key={commitmentQuery.data?.version ?? 0} {...props} patient={patient} addressLine={addressLine} saved={commitmentQuery.data} onReload={() => commitmentQuery.refetch()} />
+          <CommitmentForm key={commitmentQuery.data?.version ?? 0} {...props} patient={patient} addressLine={address.line} saved={commitmentQuery.data} onReload={() => commitmentQuery.refetch()} />
         ) : (
           <ErrorBanner
             message="Không tải được thông tin cam kết."
@@ -146,21 +137,13 @@ function CommitmentForm({
   async function pickFile(picked: File | undefined) {
     if (!picked) return;
     setFileError(null);
-    try {
-      const small = isShrinkableImage(picked, PATIENT_DOCUMENT_MAX_BYTES) ? await shrinkImageToLimit(picked, PATIENT_DOCUMENT_MAX_BYTES) : picked;
-      const invalid = validateFileForUpload(small, PATIENT_DOCUMENT_MAX_BYTES);
-      if (invalid) {
-        setFileError(invalid);
-        return;
-      }
-      // Tên có ngày giờ để dễ tìm ở Hình ảnh & Tài liệu và không trùng tệp cũ.
-      const { date, time } = toVnDateAndTime();
-      const extension = small.name.split('.').pop()?.toLowerCase() ?? 'jpg';
-      setFile(new File([small], `Cam kết thuốc gây nghiện ${formatDobDisplay(date).replaceAll('/', '-')} ${time.replace(':', 'h')}.${extension}`, { type: small.type }));
-      setAttachment(null);
-    } catch {
-      setFileError('Không đọc được ảnh này, hãy chọn tệp khác');
+    const prepared = await prepareSignedCopy(picked, 'Cam kết thuốc gây nghiện');
+    if ('error' in prepared) {
+      setFileError(prepared.error);
+      return;
     }
+    setFile(prepared.file);
+    setAttachment(null);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -262,7 +245,7 @@ function CommitmentForm({
                 <input
                   ref={fileInput}
                   type="file"
-                  accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+                  accept={SIGNED_COPY_ACCEPT}
                   className="hidden"
                   aria-label="Chọn tệp bản đã ký"
                   onChange={(e) => {

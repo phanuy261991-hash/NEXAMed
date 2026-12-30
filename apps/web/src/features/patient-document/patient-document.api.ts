@@ -45,6 +45,8 @@ export interface UploadDocumentFields {
   folderId?: string;
   encounterId?: string;
   note?: string;
+  /** Chỉ người xem được thông tin hạn chế của người bệnh mới thấy tệp. */
+  restricted?: boolean;
 }
 
 /**
@@ -58,6 +60,7 @@ export function uploadPatientDocument(patientId: string, file: File, fields: Upl
     if (fields.folderId) form.append('folderId', fields.folderId);
     if (fields.encounterId) form.append('encounterId', fields.encounterId);
     if (fields.note) form.append('note', fields.note);
+    if (fields.restricted) form.append('restricted', 'true');
     form.append('file', file);
     // Ảnh thu nhỏ do trình duyệt tạo (tuỳ chọn): máy chủ lưu cạnh tệp gốc, lưới/bảng dùng nó thay cho ảnh gốc.
     if (thumbnail) form.append('thumbnail', thumbnail, 'thumb.jpg');

@@ -11,6 +11,7 @@ import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { enabledSpecialtyIds, specialtiesToSubmit, specialtyChangeNote, specialtyLabel } from './branch-specialty';
 import { SpecialtyChecklist } from './SpecialtyPicker';
+import { CheckField } from '../obgyn-history/fields';
 
 const inputClassName =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-[15px] font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20';
@@ -23,6 +24,8 @@ export interface BranchSubmitDto {
   facilityCode: string | null;
   /** Chỉ có khi người dùng ĐỔI loại phòng khám lúc Sửa (#329) — không đổi thì không gửi. */
   enabledSpecialties?: SpecialtyId[];
+  /** Chỉ gửi khi đổi lúc Sửa. */
+  abortionCareEnabled?: boolean;
 }
 
 /**
@@ -53,6 +56,7 @@ export function BranchFormModal({
   const { saveError, run } = useSaveAttempt();
   const originalSpecialties = enabledSpecialtyIds(branch?.enabledSpecialties ?? []);
   const [specialties, setSpecialties] = useState<SpecialtyId[]>(originalSpecialties);
+  const [abortionCare, setAbortionCare] = useState(branch?.abortionCareEnabled ?? false);
   const [confirmingSpecialty, setConfirmingSpecialty] = useState(false);
   const changedSpecialties = mode === 'edit' && specialties.length > 0 ? specialtiesToSubmit(originalSpecialties, specialties) : undefined;
 
@@ -66,6 +70,7 @@ export function BranchFormModal({
       phone: values.phone.trim() || null,
       facilityCode: values.facilityCode || null,
       ...(changedSpecialties ? { enabledSpecialties: changedSpecialties } : {}),
+      ...(branch && specialties.includes('obstetric') && abortionCare !== branch.abortionCareEnabled ? { abortionCareEnabled: abortionCare } : {}),
     };
   }
 
@@ -187,6 +192,12 @@ export function BranchFormModal({
             <BoxedSection badge="Loại phòng khám">
               <SpecialtyChecklist value={specialties} onChange={setSpecialties} ariaLabel="Loại phòng khám" />
               <p className={`mt-3 text-[13px] ${specialties.length === 0 ? 'font-semibold text-rose-700' : 'text-slate-600'}`}>Chọn ít nhất một loại. Đổi loại chỉ áp cho lượt khám mới.</p>
+              {specialties.includes('obstetric') && (
+                <div className="mt-4 border-t border-slate-200 pt-4">
+                  <CheckField id="branch-abortion-care" label="Thực hiện phá thai đến hết 12 tuần" checked={abortionCare} onChange={setAbortionCare} />
+                  <p className="mt-1 text-[13px] text-slate-600">Chỉ bật khi địa điểm này đã được cấp phép kỹ thuật. Tắt thì ẩn chỗ nhập, hồ sơ cũ vẫn xem được.</p>
+                </div>
+              )}
             </BoxedSection>
           </div>
         )}

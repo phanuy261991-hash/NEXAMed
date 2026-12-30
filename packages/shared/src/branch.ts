@@ -23,6 +23,8 @@ export const branchSummarySchema = branchLiteSchema.extend({
   phone: z.string().nullable(),
   /** Mã cơ sở khám chữa bệnh 5 chữ số của chi nhánh (#242) — null = chưa nhập, dùng mã công ty. */
   facilityCode: z.string().nullable(),
+  /** Địa điểm được thực hiện phá thai đến hết 12 tuần (#367), mặc định tắt. */
+  abortionCareEnabled: z.boolean(),
   isActive: z.boolean(),
   /** Số tài khoản đang hoạt động được gán chi nhánh này. */
   staffCount: z.number().int(),
@@ -46,6 +48,7 @@ export const updateBranchRequestSchema = z.object({
   facilityCode: facilityCodeSchema.nullable().optional(),
   /** Đổi loại phòng khám (#329) — chỉ áp cho lượt khám tạo SAU lúc lưu; lượt đã tạo giữ chuyên khoa cũ. */
   enabledSpecialties: enabledSpecialtiesSchema.optional(),
+  abortionCareEnabled: z.boolean().optional(),
   isActive: z.boolean().optional(),
   version: z.number().int().positive(),
 });

@@ -127,7 +127,7 @@ export class PriceableCatalogService {
             .filter((p) => p.examTypeCode === row.code && isActiveOn(p.effectiveFrom, p.effectiveTo, date))
             .map((p) => ({ priceTypeCode: p.priceTypeCode, unitCode: p.unitCode, amount: Number(p.amount) })),
         );
-        baseItems.set(itemKey('EXAM_TYPE', row.code), { itemKind: 'EXAM_TYPE', ref: row.code, code: row.code, name: row.name, groupName: 'Khám bệnh', scopes });
+        baseItems.set(itemKey('EXAM_TYPE', row.code), { itemKind: 'EXAM_TYPE', ref: row.code, code: row.code, name: row.discreetName ?? row.name, groupName: 'Khám bệnh', scopes });
       }
     }
 

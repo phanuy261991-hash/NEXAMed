@@ -13,6 +13,6 @@ import { CareEpisodeService } from './care-episode.service';
   imports: [PatientModule, EncounterModule],
   controllers: [CareEpisodeController],
   providers: [CareEpisodeRepository, CareEpisodeService],
-  exports: [CareEpisodeRepository],
+  exports: [CareEpisodeRepository, CareEpisodeService],
 })
 export class CareEpisodeModule {}

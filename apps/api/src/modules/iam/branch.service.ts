@@ -94,6 +94,7 @@ export class BranchService {
         phone: dto.phone,
         facilityCode: dto.facilityCode,
         enabledSpecialties: dto.enabledSpecialties,
+        abortionCareEnabled: dto.abortionCareEnabled,
         isActive: dto.isActive,
       });
       if (count === 0) throw new ConcurrentModificationError();
@@ -125,6 +126,19 @@ export class BranchService {
         });
       }
 
+      if (dto.abortionCareEnabled !== undefined && dto.abortionCareEnabled !== existing.abortionCareEnabled) {
+        await writeAuditLog(tx, tenantId, {
+          actorId,
+          action: 'branch.abortion_care_changed',
+          entityType: 'branch',
+          entityId: id,
+          beforeJson: { enabled: existing.abortionCareEnabled },
+          afterJson: { enabled: dto.abortionCareEnabled },
+          ip: meta.ip,
+          userAgent: meta.userAgent,
+        });
+      }
+
       const updated = await this.branchRepository.findById(tx, tenantId, id);
       if (!updated) throw new NotFoundException();
       const staff = await this.branchRepository.countStaffByBranch(tx, tenantId);
@@ -150,6 +164,7 @@ export class BranchService {
       phone: row.phone,
       facilityCode: row.facilityCode ?? null,
       enabledSpecialties: parseEnabledSpecialties(row.enabledSpecialties),
+      abortionCareEnabled: row.abortionCareEnabled,
       isActive: row.isActive,
       staffCount,
       version: row.version,

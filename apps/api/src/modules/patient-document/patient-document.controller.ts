@@ -82,7 +82,7 @@ export class PatientDocumentController {
     @Req() req: Request,
   ) {
     const { tenantId, userId } = req.user!;
-    return this.service.setThumbnail(tenantId, userId, patientId, documentId, file);
+    return this.service.setThumbnail(tenantId, userId, patientId, documentId, file, extractRequestMeta(req));
   }
 
   @Post('folders')

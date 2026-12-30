@@ -46,6 +46,9 @@ export const PERMISSION_COMPANIONS: Readonly<Record<string, readonly string[]>> 
   'patient_obgyn_history.update': ['patient_obgyn_history.read', 'reference_catalog.read'],
   'gynecological_exam.update': ['gynecological_exam.read'],
   'antenatal_exam.update': ['antenatal_exam.read'],
+  // Màn khám đọc hồ sơ phá thai (#367) qua quyền xem tiền sử sản phụ khoa.
+  'abortion_record.update': ['patient_obgyn_history.read'],
+  'abortion_record.support': ['patient_obgyn_history.read'],
   'pregnancy_follow_up.contact': ['pregnancy_follow_up.read'],
   // Thuốc bệnh nhân đang dùng (#338): thêm/ngừng chỉ có ích khi xem được danh sách.
   'patient_external_medication.manage': ['patient_external_medication.read'],

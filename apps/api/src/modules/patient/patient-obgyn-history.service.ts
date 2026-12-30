@@ -4,6 +4,7 @@ import { ConcurrentModificationError, ObgynInvalidError, PatientAlreadyMergedErr
 import {
   RESTRICTED_INFO_ENTITY,
   formatObgynHistoryText,
+  formatPara,
   resolvePara,
   specialtyCapabilities,
   type ObgynHistory,
@@ -155,6 +156,15 @@ export class PatientObgynHistoryService {
     await this.auditEpisodeChange(tx, actor, patientId, row.history.id, 'patient_obgyn_history.updated', { pregnanciesRemoved: 1 });
   }
 
+  /** PARA hiện tại và PARA sau khi thêm một lần phá thai (#367). Chỉ gọi cho người đã được xem phần hạn chế. */
+  async paraAfterAbortion(tx: Prisma.TransactionClient, tenantId: string, patientId: string): Promise<{ before: string; after: string }> {
+    const row = await this.repository.findByPatient(tx, tenantId, patientId);
+    const rows = (row?.pregnancies ?? []).map((p) => ({ outcome: p.outcome as PregnancyOutcome, livingCount: p.livingCount, careEpisodeId: p.careEpisodeId }));
+    const manual = row ? manualParaOf(row) : null;
+    const text = (all: typeof rows) => formatPara(resolvePara(all, manual) ?? { term: 0, preterm: 0, abortion: 0, living: 0 });
+    return { before: text(rows), after: text([...rows, { outcome: 'ABORTION', livingCount: null, careEpisodeId: patientId }]) };
+  }
+
   private async auditEpisodeChange(tx: Prisma.TransactionClient, actor: Actor, patientId: string, historyId: string, action: string, change: Prisma.InputJsonObject): Promise<void> {
     await writeAuditLog(tx, actor.tenantId, { actorId: actor.userId, action, entityType: 'patient_obgyn_history', entityId: historyId, afterJson: { patientId, source: 'care_episode', ...change }, ip: actor.meta.ip, userAgent: actor.meta.userAgent });
   }
@@ -246,6 +256,8 @@ function toHistoryData(dto: SaveObgynHistoryRequest, existing: ObgynHistoryRow |
   return data;
 }
 
+const manualParaOf = (row: ObgynHistoryRow): Para | null => (row.paraTerm === null ? null : { term: row.paraTerm, preterm: row.paraPreterm!, abortion: row.paraAbortion!, living: row.paraLiving! });
+
 const isBlank = (data: ObgynHistoryData): boolean => Object.values(data).every((v) => v === null || v === undefined || v === false);
 
 function toPregnancyData(p: SavePregnancy): PregnancyData {
@@ -287,7 +299,7 @@ function toObgynHistory(row: ObgynHistoryRow, names: ReadonlyMap<string, string>
     }),
   );
   const hasHidden = !canViewRestricted && (row.restrictedNote !== null || all.some((p) => p.restricted));
-  const manualPara: Para | null = row.paraTerm === null ? null : { term: row.paraTerm, preterm: row.paraPreterm!, abortion: row.paraAbortion!, living: row.paraLiving! };
+  const manualPara = manualParaOf(row);
   return {
     id: row.id,
     menarcheAge: row.menarcheAge,

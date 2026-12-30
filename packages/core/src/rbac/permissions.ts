@@ -100,6 +100,9 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   { module: 'patient_obgyn_history', action: 'update', description: 'Ghi và sửa tiền sử sản phụ khoa của bệnh nhân (chỉ ở chi nhánh loại Sản phụ khoa)' },
   { module: 'gynecological_exam', action: 'read', description: 'Xem phiếu khám phụ khoa của lượt khám' },
   { module: 'gynecological_exam', action: 'update', description: 'Ghi và đính chính phiếu khám phụ khoa của lượt khám' },
+  // Hồ sơ phá thai (S6, #367): xem không có quyền riêng, theo `restricted_info` (bác sĩ có lượt khám, người được cấp, mở khẩn). Quản trị không ghi được.
+  { module: 'abortion_record', action: 'update', description: 'Ghi và ký hồ sơ phá thai: tuổi thai, phương pháp, cam kết, thực hiện, kết quả' },
+  { module: 'abortion_record', action: 'support', description: 'Ghi phần tư vấn và theo dõi sau thủ thuật của hồ sơ phá thai' },
   { module: 'antenatal_exam', action: 'read', description: 'Xem phiếu khám thai và diễn biến thai kỳ' },
   { module: 'antenatal_exam', action: 'update', description: 'Ghi và đính chính phiếu khám thai của lượt khám' },
   // Trang "Theo dõi thai kỳ" (#362): quyền riêng để lễ tân gọi hẹn mà không phải mở quyền xem hồ sơ thai kỳ.
@@ -503,6 +506,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'antenatal_register.read': 'global',
     'pregnancy_follow_up.read': 'global',
     'pregnancy_follow_up.contact': 'global',
+    'abortion_record.support': 'global',
     // "Thực hiện tiêm" (#341 lát 4b): mặc định Điều dưỡng + Quản trị phòng khám.
     'vaccination.administer': 'global',
     // "Ghi sổ tiêm" (#341 lát 4c): mặc định Bác sĩ, Điều dưỡng, Quản trị phòng khám.
@@ -580,6 +584,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'pregnancy_follow_up.contact': 'global',
     'gynecological_exam.update': 'personal',
     'antenatal_exam.update': 'personal',
+    'abortion_record.update': 'global',
+    'abortion_record.support': 'global',
     'care_episode.read': 'global',
     'care_episode.manage': 'global',
     'patient_external_medication.read': 'global',

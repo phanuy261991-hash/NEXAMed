@@ -8,6 +8,7 @@ import { CommonModule } from './common/common.module';
 import { IamModule } from './modules/iam/iam.module';
 import { PatientModule } from './modules/patient/patient.module';
 import { PatientDocumentModule } from './modules/patient-document/patient-document.module';
+import { AbortionRecordModule } from './modules/abortion-record/abortion-record.module';
 import { CareEpisodeModule } from './modules/care-episode/care-episode.module';
 import { PatientMergeModule } from './modules/patient/patient-merge.module';
 import { AppointmentModule } from './modules/appointment/appointment.module';
@@ -92,6 +93,7 @@ import { TenantContextMiddleware } from './common/tenant-context.middleware';
     PatientDocumentModule,
     PatientMergeModule,
     CareEpisodeModule,
+    AbortionRecordModule,
     AppointmentModule,
     ClinicModule,
     ReferenceCatalogModule,

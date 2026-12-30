@@ -456,7 +456,7 @@ export function ReferenceCatalogPane({
             // hay giữ nguyên để nhập tiếp thuộc về form con (nó await Promise này), nơi này CHỈ lo
             // gửi request, không tự đóng modal nữa.
             if (modal.mode === 'create') {
-              await createMutation.mutateAsync({ category, ...dto });
+              await createMutation.mutateAsync({ category, ...dto, discreetName: dto.discreetName ?? undefined });
             } else if (modal.item) {
               await updateMutation.mutateAsync({ id: modal.item.id, body: { ...dto, version: modal.item.version } });
             }

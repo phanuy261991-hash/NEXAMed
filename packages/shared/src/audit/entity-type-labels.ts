@@ -15,6 +15,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   patient_obgyn_history: 'Tiền sử sản phụ khoa',
   gynecological_exam: 'Phiếu khám phụ khoa',
   antenatal_exam: 'Phiếu khám thai',
+  abortion_record: 'Hồ sơ thông tin hạn chế',
   restricted_info: 'Thông tin hạn chế của bệnh nhân',
   patient_external_medication: 'Thuốc bệnh nhân đang dùng ngoài phòng khám',
   patient_document: 'Hình ảnh, tài liệu bệnh nhân',

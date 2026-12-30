@@ -193,6 +193,7 @@ Mở từ Hàng đợi khám (`/encounters/:id`)
 | KB-20 | Siêu âm sản phụ khoa | Sáu mẫu có ô số: thai sớm, độ mờ da gáy, hình thái, tăng trưởng thai, phụ khoa, nang noãn. Tự tính tuổi thai, cân nặng ước tính, bách phân vị; câu mô tả, kết luận tự điền; gợi ý đổi ngày dự sinh ở thai sớm. Nhập ở màn Kết quả cận lâm sàng, mở nhanh được từ màn khám | Dịch vụ đã gắn mẫu ở DM-04 |
 | KB-21 | Biểu đồ tăng trưởng thai | Cân nặng ước tính, chu vi đầu, chu vi bụng, lưỡng đỉnh, xương đùi trên đường chuẩn WHO tuần 14 đến 40; đa thai vẽ từng thai; in riêng hoặc kèm phiếu siêu âm | Hồ sơ thai kỳ có siêu âm |
 | KB-22 | Chặn ghi giới tính thai | Chữ chỉ giới tính trong kết quả bị tô đỏ, không duyệt được; ảnh và tệp phải được người duyệt xác nhận. Phần mềm không đọc chữ trong ảnh | Tự áp cho kết quả về thai |
+| KB-23 | Phá thai an toàn | Hồ sơ năm bước cho thuốc và hút chân không đến hết 12 tuần; chặn khi thiếu tư vấn, cam kết, người giám hộ với người dưới 18 tuổi. In giấy cam kết, đơn của người giám hộ, hướng dẫn về nhà. Kết quả tự ghi vào tiền sử. Danh sách khám lại, ghi cuộc gọi. Chỉ người được xem thông tin hạn chế mới thấy; dịch vụ có tên kín ở quầy và giấy in | Công tắc theo chi nhánh, mặc định tắt |
 
 ### KD. Kê đơn thuốc
 
@@ -418,6 +419,7 @@ Vị trí: Quản trị › Cấu hình hệ thống. Mỗi phòng khám tự ch
 | Chặn kê vượt tồn | Tắt | KD-04 |
 | Cảnh báo tương tác thuốc / chặn ký | Bật / Tắt | KD-06 |
 | Cảnh báo thuốc cho thai phụ / chặn ký | Bật / Tắt | KD-15 |
+| Thực hiện phá thai đến hết 12 tuần (theo chi nhánh) | Tắt | KB-23 |
 | Kiểm soát liều / chặn ký | Bật / Tắt | KD-07, KD-16 |
 | Phiếu hướng dẫn dùng thuốc | Bật | KD-11 |
 | Được kê đơn “N” | Tắt, tự bật nếu trước đó đã kê thuốc gây nghiện | KD-14 |
@@ -448,13 +450,13 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 | Gói Tiêm chủng & vắc-xin | Trình cài đặt, hoặc Khu quản trị nền tảng với SaaS | Cả nhóm TC, BC-06 |
 | Loại Đa khoa | Mặc định của chi nhánh | Không thêm |
 | Loại Nhi khoa | Cấu hình chi nhánh | BN-11, BN-12, vòng đầu ở TN-05, cân nặng nhập tới 10 g, báo cáo mùa bệnh và tỷ lệ quay lại mở sẵn "Dưới 16 tuổi" |
-| Loại Sản phụ khoa | Cấu hình chi nhánh | KB-12: mở hồ sơ thai kỳ, lượt khám mới tự gắn vào hồ sơ đang mở; KB-13 đến KB-22 |
+| Loại Sản phụ khoa | Cấu hình chi nhánh | KB-12: mở hồ sơ thai kỳ, lượt khám mới tự gắn vào hồ sơ đang mở; KB-13 đến KB-22; KB-23 khi bật thêm công tắc phá thai |
 
 ## 6. Giới hạn hiện tại
 
 **Mới có từ bản `0.11.0`, bản `0.10.3` trở về trước không có:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), TC-11 (liên thông tiêm chủng) và nhóm menu Liên thông, màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), tab "Tỷ lệ quay lại" (BC-04) và "Mùa bệnh" (BC-05), kiểu bảng danh sách mới.
 
-**Chưa có ở bản `0.11.0`:** KD-12, KD-13, KD-16, TN-10, KB-12 đến KB-22 và loại Sản phụ khoa, che kết quả HIV và giang mai ở CL-10, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
+**Chưa có ở bản `0.11.0`:** KD-12, KD-13, KD-16, TN-10, KB-12 đến KB-23 và loại Sản phụ khoa, che kết quả HIV và giang mai ở CL-10, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
 
 **Phần mềm chưa làm:**
 
@@ -493,6 +495,7 @@ Các văn bản của Bộ Y tế mà phần mềm đang theo, và phần còn t
 | Thông tư 32/2023/TT-BYT, mẫu hồ sơ bệnh án | Bệnh án ngoại trú đúng mẫu MS 15/BV-01 (Phụ lục XXVIII) | Các mẫu ngoại trú Răng Hàm Mặt, Y học cổ truyền, Phục hồi chức năng |
 | Thông tư 23/2025/TT-BYT, sổ khám thai A3/CSYT | Sổ khám thai đủ 29 cột, in A3 và xuất Excel | Chưa có các sổ khác của Thông tư |
 | Quyết định 1139/QĐ-BYT, chăm sóc trước sinh | Nội dung khám thai, lịch khám 6 lần, mốc sàng lọc và dấu hiệu nguy hiểm nạp sẵn, phòng khám sửa được | Mốc và ngưỡng cảnh báo chờ bác sĩ sản thẩm định |
+| Quyết định 1359/QĐ-BYT, phá thai an toàn | Dùng thuốc và hút chân không đến hết 12 tuần: tuổi thai, tư vấn, cam kết, theo dõi sau thủ thuật, khám lại | Không có nong và gắp; câu chữ giấy cam kết chờ bác sĩ, pháp lý đọc |
 | Thông tư 13/2025/TT-BYT, bệnh án điện tử | Bệnh án đã ký không sửa đè được, sửa phải tạo bản mới có lý do, mọi thay đổi có lưu vết | Chưa có chữ ký điện tử có chứng thư (mốc 31/12/2026) |
 | Thông tư 10/2024/TT-BYT, tiêm chủng bắt buộc | Nạp sẵn 16 vắc-xin trẻ em và lịch mũi | Chưa nạp vắc-xin uốn ván cho phụ nữ có thai |
 | Thông tư 20/2017/TT-BYT, thuốc kiểm soát đặc biệt | Phân loại thuốc gây nghiện, hướng thần, tiền chất, thuốc độc; tờ gây nghiện, hướng thần luôn tách riêng khi ký | Chưa có mẫu báo cáo gửi cơ quan quản lý |

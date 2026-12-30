@@ -166,6 +166,8 @@ model Tenant {
   antenatalExams          EncounterAntenatalExam[]
   careEpisodeMilestones   CareEpisodeMilestone[]
   careEpisodeContacts     CareEpisodeContact[]
+  abortionRecords         AbortionRecord[]
+  abortionRecordContacts  AbortionRecordContact[]
   tenantModules               TenantModule[]
   drugInteractions            DrugInteraction[]
   pregnancyDrugRules          PregnancyDrugRule[]
@@ -1084,6 +1086,8 @@ model ReferenceCatalog {
   atcCode               String?                    @map("atc_code")
   // Mã Nhóm dị ứng chéo (category CROSS_ALLERGY_GROUP) của hoạt chất — CHỈ có ý nghĩa với ACTIVE_INGREDIENT; lưu thẳng mã (text, không FK) như mọi cột tham chiếu danh mục khác.
   crossAllergyGroupCode String?                    @map("cross_allergy_group_code")
+  // Tên hiển thị kín (#367) — CHỈ có ý nghĩa với EXAM_TYPE: có thì hàng đợi, thu ngân, giấy in dùng tên này; tên thật chỉ hiện ở màn quản lý danh mục.
+  discreetName          String?                    @map("discreet_name")
   // Tên gọi khác (tên quốc tế/đồng nghĩa) — CHỈ có ý nghĩa với ACTIVE_INGREDIENT và CROSS_ALLERGY_GROUP; dùng khớp dị nguyên ở cảnh báo kê đơn.
   altNames              String[]                   @default([]) @map("alt_names")
   // Khoá lạc quan (docs/DECISIONS.md #207) — sửa/ẩn/khôi phục kèm `WHERE version = ?`, tăng 1 mỗi lần.
@@ -1484,6 +1488,7 @@ model Patient {
   birthHistories      PatientBirthHistory[]
   // Hồ sơ quản lý dài hạn (gói Sản phụ khoa S0, #359) — dùng chung cả công ty.
   careEpisodes        CareEpisode[]
+  abortionRecords     AbortionRecord[]
   birthEpisodeInfants CareEpisodeInfant[]
   obgynHistories      PatientObgynHistory[]
   // Thuốc đang dùng ngoài phòng khám (#338) — nhập tay, dùng chung cả công ty.
@@ -1755,6 +1760,8 @@ model Encounter {
   treatmentPlans          EncounterTreatmentPlan[]
   gynecologicalExams      EncounterGynecologicalExam[]
   antenatalExams      EncounterAntenatalExam[]
+  abortionRecords     AbortionRecord[] @relation("AbortionRecordOpened")
+  abortionReviews     AbortionRecord[] @relation("AbortionRecordLast")
   pregnancyStatuses   EncounterPregnancyStatus[]
   followUpReminders       FollowUpReminder[]
   prescriptions           Prescription[]
@@ -5171,6 +5178,7 @@ model CareEpisode {
   milestones   CareEpisodeMilestone[]
   contacts     CareEpisodeContact[]
   pregnancies  PatientPregnancy[]
+  abortionRecords AbortionRecord[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, patientId, id])
@@ -5404,6 +5412,79 @@ model CareEpisodeMilestone {
 }
 
 // Nhật ký cuộc gọi ở trang "Theo dõi thai kỳ" (#362), chỉ thêm dòng.
+// Hồ sơ phá thai an toàn (gói Sản phụ khoa S6, #367): thông tin hạn chế. Theo CHI NHÁNH thực hiện. Mỗi người bệnh tối đa một hồ sơ mở (partial unique ở migration).
+model AbortionRecord {
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  branchId        String    @map("branch_id") @db.Uuid
+  patientId       String    @map("patient_id") @db.Uuid
+  // Lượt khám mở hồ sơ; lượt bác sĩ ghi gần nhất (khám lại).
+  encounterId     String    @map("encounter_id") @db.Uuid
+  lastEncounterId String    @map("last_encounter_id") @db.Uuid
+  careEpisodeId   String?   @map("care_episode_id") @db.Uuid
+  // OPEN | COMPLETED | TRANSFERRED | CANCELLED
+  status          String    @default("OPEN")
+  // Phương pháp đang áp: MEDICAL | VACUUM | TRANSFER
+  method          String
+  content         Json
+  performedOn     DateTime? @map("performed_on") @db.Date
+  followUpOn      DateTime? @map("follow_up_on") @db.Date
+  cancelReason    String?   @map("cancel_reason")
+  signedAt        DateTime? @map("signed_at") @db.Timestamptz(6)
+  signedBy        String?   @map("signed_by") @db.Uuid
+  supersedesId    String?   @map("supersedes_id") @db.Uuid
+  amendmentReason String?   @map("amendment_reason")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant        Tenant                  @relation(fields: [tenantId], references: [id])
+  branch        Branch                  @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  patient       Patient                 @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  encounter     Encounter               @relation("AbortionRecordOpened", fields: [tenantId, encounterId], references: [tenantId, id])
+  lastEncounter Encounter               @relation("AbortionRecordLast", fields: [tenantId, lastEncounterId], references: [tenantId, id])
+  careEpisode   CareEpisode?            @relation(fields: [tenantId, careEpisodeId], references: [tenantId, id])
+  supersedes    AbortionRecord?         @relation("AbortionRecordAmendment", fields: [tenantId, supersedesId], references: [tenantId, id])
+  supersededBy  AbortionRecord[]        @relation("AbortionRecordAmendment")
+  contacts      AbortionRecordContact[]
+
+  @@unique([tenantId, id])
+  @@map("abortion_record")
+}
+
+// Cuộc gọi nhắc khám lại (#367), tách khỏi care_episode_contact vì trang theo dõi thai kỳ cho cả lễ tân xem.
+model AbortionRecordContact {
+  id               String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  abortionRecordId String    @map("abortion_record_id") @db.Uuid
+  contactedAt      DateTime  @default(now()) @map("contacted_at") @db.Timestamptz(6)
+  // REACHED, NO_ANSWER, CALL_BACK (kèm ngày gọi lại).
+  result           String
+  callBackOn       DateTime? @map("call_back_on") @db.Date
+  note             String?
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant         @relation(fields: [tenantId], references: [id])
+  record AbortionRecord @relation(fields: [tenantId, abortionRecordId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("abortion_record_contact")
+}
+
 model CareEpisodeContact {
   id            String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
   tenantId      String    @map("tenant_id") @db.Uuid
@@ -5562,6 +5643,10 @@ enum PrintDocumentType {
   MEDICINE_LABEL
   /// Phiếu hướng dẫn dùng thuốc chữ lớn (docs/DECISIONS.md #351) — khổ A5 / A4.
   MEDICATION_GUIDE
+  /// Ba mẫu giấy của hồ sơ phá thai (docs/DECISIONS.md #367).
+  ABORTION_CONSENT
+  ABORTION_GUARDIAN_CONSENT
+  ABORTION_HOME_GUIDE
   /// Bản in dùng chung của mọi báo cáo (docs/DECISIONS.md #287) — khổ A4.
   REPORT
   /// Phiếu yêu cầu cấp hàng (docs/DECISIONS.md #298).
@@ -6536,6 +6621,8 @@ model Branch {
   facilityCode       String?           @map("facility_code")
   // Loại phòng khám của chi nhánh (#329): danh sách mã chuyên khoa (`general` | `pediatric`), ≥ 1 phần tử (CHECK ở migration). Đóng dấu vào `encounter.specialty` lúc tiếp nhận.
   enabledSpecialties String[]          @default(["general"]) @map("enabled_specialties")
+  // Địa điểm được thực hiện phá thai đến hết 12 tuần (#367); tắt thì ẩn chỗ mở hồ sơ mới.
+  abortionCareEnabled Boolean          @default(false) @map("abortion_care_enabled")
   isDefault          Boolean           @default(false) @map("is_default")
   isActive           Boolean           @default(true) @map("is_active")
 
@@ -6551,6 +6638,7 @@ model Branch {
   tenant                     Tenant                      @relation(fields: [tenantId], references: [id])
   invoices                   Invoice[]
   vaccinePacks               VaccinePack[]
+  abortionRecords            AbortionRecord[]
   vaccinationOrders          VaccinationOrder[]
   vaccinationStationSessions VaccinationStationSession[]
   vaccinationObservations    VaccinationObservation[]
@@ -6959,6 +7047,8 @@ model PatientDocument {
   sizeBytes   Int                     @map("size_bytes")
   sha256      String?
   note        String?
+  /// Chỉ người xem được thông tin hạn chế của người bệnh mới thấy tệp này (#367, vd. ảnh giấy cam kết).
+  restricted  Boolean                 @default(false)
   uploadedAt  DateTime                @default(now()) @map("uploaded_at") @db.Timestamptz(6)
   /// Ngày tải lên theo lịch Việt Nam (server tính 1 lần bằng hàm ngày dùng chung) — khoá nhóm thư mục "ngày".
   uploadDate  DateTime                @map("upload_date") @db.Date

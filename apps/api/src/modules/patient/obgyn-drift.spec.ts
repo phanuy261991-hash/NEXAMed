@@ -15,11 +15,13 @@ describe('gói Sản phụ khoa: web khớp shared', () => {
   let exam: Record<string, unknown>;
   let pregnancy: Record<string, unknown>;
   let antenatal: Record<string, unknown>;
+  let abortion: Record<string, unknown>;
   beforeAll(async () => {
     history = await webFeature('obgyn-history/obgyn-history-view.ts');
     exam = await webFeature('gynecological-exam/exam-view.ts');
     pregnancy = await webFeature('care-episode/pregnancy-view.ts');
     antenatal = await webFeature('antenatal/antenatal-view.ts');
+    abortion = await webFeature('abortion-record/abortion-view.ts');
   });
 
   it('nhãn, khoảng, danh sách và nét vẽ', () => {
@@ -29,6 +31,20 @@ describe('gói Sản phụ khoa: web khớp shared', () => {
     for (const key of ['EXAM_ORGANS', 'EXAM_ORGAN_LABELS', 'EXAM_FINDING_STATUSES', 'EXAM_FINDING_STATUS_LABELS', 'DISCHARGE_OPTIONS', 'DISCHARGE_LABELS', 'EXAM_MARK_KINDS', 'EXAM_MARK_KIND_LABELS', 'EXAM_LIMITS', 'DIAGRAM_SHAPES'] as const) {
       expect(exam[key], key).toEqual(shared[key]);
     }
+  });
+
+  it('hồ sơ phá thai: mọi nhãn, hằng trùng tên và cách tính tuổi thai', () => {
+    const same = Object.keys(abortion).filter((key) => key in shared && typeof abortion[key] !== 'function');
+    expect(same.length).toBeGreaterThan(20);
+    for (const key of same) expect(abortion[key], key).toEqual((shared as unknown as Record<string, unknown>)[key]);
+    const web = abortion as unknown as Pick<typeof shared, 'abortionGestationalDays'>;
+    for (const datingBasis of ['LMP', 'ULTRASOUND'] as const)
+      for (const lmpOn of [null, '2026-11-10'])
+        for (const ultrasoundOn of [null, '2026-12-20'])
+          for (const ultrasoundDays of [null, 45]) {
+            const a = { datingBasis, lmpOn, ultrasoundOn, ultrasoundDays };
+            expect(web.abortionGestationalDays(a, '2026-12-30')).toBe(shared.abortionGestationalDays(a, '2026-12-30'));
+          }
   });
 
   it('hồ sơ thai kỳ: nhãn, mốc và phép tính', () => {
