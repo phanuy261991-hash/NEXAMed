@@ -96,6 +96,11 @@ export class BreakGlassService {
     return (await this.breakGlassRepository.findActive(tx, tenantId, actorId, entityType, entityId, new Date())) !== null;
   }
 
+  /** Như trên cho nhiều bản ghi một lượt. */
+  findActiveEntityIds(tx: Prisma.TransactionClient, tenantId: string, actorId: string, entityType: string, entityIds: string[]): Promise<string[]> {
+    return this.breakGlassRepository.findActiveEntityIds(tx, tenantId, actorId, entityType, entityIds, new Date());
+  }
+
   async tryConsume(
     tenantId: string,
     actorId: string,

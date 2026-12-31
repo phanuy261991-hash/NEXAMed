@@ -28,6 +28,7 @@ import {
   type DataScope,
   type PatientAddress,
   type PregnancyOutcome,
+  RESTRICTED_INFO_NOTICE,
 } from '@nexamed/shared';
 import { addReportExcelHeader } from '../../common/report-excel-header';
 import type { RequestMeta } from '../../common/request-meta';
@@ -35,6 +36,7 @@ import { tryDecryptPii } from '../../infrastructure/crypto/pii-encryption';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { ClinicProfileService } from '../clinic/clinic-profile.service';
+import { RestrictedDiagnosisService } from '../restricted-diagnosis/restricted-diagnosis.service';
 import { GeoRepository } from '../geo/geo.repository';
 import { PatientInsuranceCardService } from '../patient/patient-insurance-card.service';
 import { PatientObgynHistoryRepository, type ObgynHistoryRow } from '../patient/patient-obgyn-history.repository';
@@ -64,6 +66,7 @@ export class AntenatalRegisterService {
     private readonly repository: AntenatalRegisterRepository,
     private readonly historyRepository: PatientObgynHistoryRepository,
     private readonly historyService: PatientObgynHistoryService,
+    private readonly restrictedDiagnosis: RestrictedDiagnosisService,
     private readonly insuranceCardService: PatientInsuranceCardService,
     private readonly geoRepository: GeoRepository,
     private readonly clinicProfileService: ClinicProfileService,
@@ -143,6 +146,7 @@ export class AntenatalRegisterService {
         provinces: new Map((await this.geoRepository.findProvincesByCodes(tx, codes((a) => a.province))).map((p) => [p.code, p.name])),
         wards: new Map((await this.geoRepository.findWardsByCodes(tx, codes((a) => a.ward))).map((w) => [w.code, w.name])),
         histories: await this.historyRepository.findByPatients(tx, tenantId, patientIds),
+        isRestricted: await this.restrictedDiagnosis.restrictedMatcher(tx, tenantId),
         allowed: await this.historyRepository.findStandingRestrictedAccess(tx, tenantId, userId, patientIds),
         heights: await this.repository.findLatestHeights(tx, tenantId, [...new Set(entries.filter((e) => !e.vitalSigns[0]?.heightMm).map((e) => e.patientId))]),
         serviceIds: await this.repository.listLabServiceIds(tx, tenantId),
@@ -175,7 +179,7 @@ export class AntenatalRegisterService {
           address: [address?.street, address?.neighborhood, address?.ward && (data.wards.get(address.ward) ?? address.ward), address?.province && (data.provinces.get(address.province) ?? address.province)].filter(Boolean).join(', '),
           occupation: nameOf(occupations, patient.occupation),
           ethnicity: nameOf(ethnicities, patient.ethnicity),
-          conditions: patient.conditions.map((c) => c.icd10.nameVi),
+          conditions: [...new Set(patient.conditions.map((c) => (!data.allowed.has(patient.id) && data.isRestricted(c.icd10Code) ? RESTRICTED_INFO_NOTICE : c.icd10.nameVi)))],
           personalHistory: patient.personalHistory,
         },
         history: toRegisterHistory(data.histories.get(patient.id), deliveryNames),

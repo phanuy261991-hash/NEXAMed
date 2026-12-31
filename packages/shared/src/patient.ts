@@ -191,6 +191,8 @@ export type CreatePatientRequest = z.infer<typeof createPatientRequestSchema>;
 /** Sửa hồ sơ — bắt buộc gửi kèm `version` đang có ở client cho optimistic locking. */
 export const updatePatientRequestSchema = patientRequestFieldsSchema.partial().extend({
   version: z.number().int().positive(),
+  /** Người sửa đang thấy đủ bệnh nền và tiền sử gia đình (#373). Không gửi thì máy chủ giữ lại các dòng hạn chế xem đang có. */
+  sawRestrictedHistory: z.boolean().optional(),
 });
 export type UpdatePatientRequest = z.infer<typeof updatePatientRequestSchema>;
 
@@ -269,6 +271,8 @@ export const patientDetailSchema = patientSummarySchema.extend({
   // `familyHistory` text tự do cũ (cột DB giữ nguyên, không còn trả trong response nữa).
   conditions: z.array(patientConditionItemSchema),
   familyHistoryRows: z.array(patientFamilyHistoryItemSchema),
+  /** Có bệnh nền hoặc tiền sử gia đình hạn chế xem mà người đang xem không thấy (#373). */
+  hasRestrictedHistory: z.boolean(),
   photoUrl: z.string().nullable(),
   mergedIntoId: z.string().uuid().nullable(),
 });

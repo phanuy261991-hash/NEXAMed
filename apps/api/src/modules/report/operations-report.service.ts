@@ -27,7 +27,7 @@ import type {
   VisitBookRow,
   WaitingReport,
 } from '@nexamed/shared';
-import { VISIT_BOOK_MAX_RANGE_DAYS, formatPatientAge } from '@nexamed/shared';
+import { RESTRICTED_INFO_NOTICE, VISIT_BOOK_MAX_RANGE_DAYS, formatPatientAge } from '@nexamed/shared';
 import { ReportBranchScopeService, type ReportBranchScope } from '../../common/report-branch-scope.service';
 import { decodeReportCursor, encodeReportCursor } from '../../common/report-cursor';
 import { REPORT_EXPORT_ROW_LIMIT } from '../../common/report-table-excel';
@@ -35,6 +35,7 @@ import type { RequestMeta } from '../../common/request-meta';
 import { buildReportExportContext, writeReportExportAudit } from '../../common/report-export-support';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { ClinicProfileService } from '../clinic/clinic-profile.service';
+import { RestrictedDiagnosisService } from '../restricted-diagnosis/restricted-diagnosis.service';
 import { OperationsReportRepository, type OpsPeriod, type VisitBookCursor, type VisitBookFilter } from './operations-report.repository';
 
 interface Actor {
@@ -71,6 +72,7 @@ export class OperationsReportService {
     private readonly repository: OperationsReportRepository,
     private readonly reportBranchScope: ReportBranchScopeService,
     private readonly clinicProfileService: ClinicProfileService,
+    private readonly restrictedDiagnosis: RestrictedDiagnosisService,
     @Inject(DOCTOR_DIRECTORY_PORT) private readonly doctorDirectory: DoctorDirectoryPort,
   ) {}
 
@@ -252,8 +254,10 @@ export class OperationsReportService {
     return { ...period, doctorId: query.doctorId ?? null, icd10Prefix: query.icd10Code ? query.icd10Code.toUpperCase() : null, searchNormalized: normalized === '' ? null : normalized };
   }
 
-  private async loadVisitBookRows(actor: Actor, filter: VisitBookFilter, scope: ReportBranchScope, cursor: VisitBookCursor | null, limit: number, withTotal: boolean) {
+  private async loadVisitBookRows(actor: Actor, baseFilter: VisitBookFilter, scope: ReportBranchScope, cursor: VisitBookCursor | null, limit: number, withTotal: boolean) {
     return this.unitOfWork.runInTenantScope(actor.tenantId, async (tx) => {
+      const patterns = baseFilter.icd10Prefix ? await this.restrictedDiagnosis.filterPatterns(tx, actor) : null;
+      const filter: VisitBookFilter = { ...baseFilter, restricted: patterns ? { patterns, viewerId: actor.userId } : null };
       const [total, raw] = await Promise.all([withTotal ? this.repository.countVisitBook(tx, filter) : Promise.resolve(0), this.repository.listVisitBook(tx, filter, cursor, limit)]);
       const hasMore = raw.length > limit;
       const page = hasMore ? raw.slice(0, limit) : raw;
@@ -264,8 +268,10 @@ export class OperationsReportService {
         this.repository.invoicesByEncounter(tx, actor.tenantId, encounterIds),
         this.repository.doctorNames(tx, actor.tenantId, doctorIds),
       ]);
+      const hides = await this.restrictedDiagnosis.hidesFor(tx, actor, page.flatMap((r) => (diagnoses.has(r.encounterId) ? [{ patientId: r.patientId, code: diagnoses.get(r.encounterId)!.code }] : [])));
       const rows: VisitBookRow[] = page.map((r) => {
         const dx = diagnoses.get(r.encounterId);
+        const dxHidden = dx !== undefined && hides(r.patientId, dx.code);
         const inv = invoices.get(r.encounterId) ?? [];
         return {
           encounterId: r.encounterId,
@@ -280,8 +286,8 @@ export class OperationsReportService {
           visitDate: r.visitDate,
           branchId: r.branchId,
           branchName: scope.names.get(r.branchId) ?? '',
-          diagnosisCode: dx?.code ?? null,
-          diagnosisName: dx?.name ?? null,
+          diagnosisCode: dxHidden ? null : (dx?.code ?? null),
+          diagnosisName: dxHidden ? RESTRICTED_INFO_NOTICE : (dx?.name ?? null),
           doctorId: r.doctorId,
           doctorName: r.doctorId ? (names.get(r.doctorId) ?? null) : null,
           services: listVisitServiceNames(inv),

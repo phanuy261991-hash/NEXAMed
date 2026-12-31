@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Prisma, ProcedureObservation, ProcedureRecord } from '@prisma/client';
-import type { ProcedureForm, ProcedureInput, ProcedureObservationInput } from '@nexamed/shared';
+import { procedureInputSchema, type ProcedureForm, type ProcedureInput, type ProcedureObservationInput, type SignedProcedure } from '@nexamed/shared';
 
 /** Phiếu kèm những gì phải giữ nguyên như lúc ký: tên người làm, tên loại, câu chữ nguy cơ và dặn dò. */
 export type ProcedureContent = ProcedureInput & { doctorName: string; typeName: string; riskText: string; adviceText: string };
@@ -33,6 +33,19 @@ export class ProcedureRecordRepository {
       where: { tenantId, patientId, signedAt: { not: null }, deletedAt: null },
       select: { orderItemId: true, encounterId: true, form: true, performedOn: true, orderItem: { select: { name: true } } },
       orderBy: [{ performedOn: 'desc' }, { id: 'desc' }],
+    });
+  }
+
+  /** Phiếu đã ký của nhiều lượt khám cho bệnh án in, theo thứ tự làm. */
+  async listSignedForEncounters(tx: Prisma.TransactionClient, tenantId: string, encounterIds: string[]): Promise<(SignedProcedure & { encounterId: string })[]> {
+    const rows = await tx.procedureRecord.findMany({
+      where: { tenantId, encounterId: { in: encounterIds }, signedAt: { not: null }, deletedAt: null },
+      select: { encounterId: true, form: true, content: true, orderItem: { select: { name: true } } },
+      orderBy: [{ performedOn: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map((r) => {
+      const { typeName, doctorName } = r.content as unknown as ProcedureContent;
+      return { encounterId: r.encounterId, form: r.form as ProcedureForm, serviceName: r.orderItem.name, typeName, doctorName, data: procedureInputSchema.parse(r.content) };
     });
   }
 

@@ -61,6 +61,8 @@ import { UltrasoundEncounterBlock } from '../ultrasound/UltrasoundEncounterBlock
 import { MilestoneBlock } from '../antenatal/MilestoneBlock';
 import { MaternityPackBlock } from '../maternity-pack/MaternityPackBlock';
 import { ObgynHistoryCard } from '../obgyn-history/ObgynHistoryCard';
+import { RestrictedInfoDialog, RestrictedNotice, RestrictedText } from '../obgyn-history/RestrictedInfo';
+import { diagnosisListText, hasRestrictedDiagnosis, isRestrictedDiagnosis } from '../obgyn-history/obgyn-history-view';
 import { BirthHistoryConsultCard } from '../birth-history/BirthHistoryCard';
 import { capabilitiesOf, useBranchSpecialties } from '../branch/specialty-capabilities';
 import { GrowthConsultCard } from '../growth/GrowthConsultCard';
@@ -282,6 +284,7 @@ export function EncounterConsultationPage() {
   const [openHistoryItem, setOpenHistoryItem] = useState<EncounterHistoryItem | null>(null);
   /** Dialog "Tiền sử bệnh nhân" (Dị ứng/Bản thân/Gia đình) — dùng lại `PatientHistoryDialog` đã có sẵn, mở từ nút "+ Thêm" ở panel Tiền sử bên trái. */
   const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
+  const [restrictedDialogOpen, setRestrictedDialogOpen] = useState(false);
   // "Xem lại" một lượt khám đã "Hoàn tất khám" — mặc định chỉ xem, bấm "Chỉnh sửa thông tin" mới mở
   // lại các ô nhập (lỗi vận hành thật chủ dự án báo cáo, xem docs/DECISIONS.md).
   const [editingCompleted, setEditingCompleted] = useState(false);
@@ -361,6 +364,8 @@ export function EncounterConsultationPage() {
    * phải qua "Đính chính" (2 dialog riêng), không mở khoá input trực tiếp nữa.
    */
   const canEditDraft = !isCompleted && !isCancelled;
+  /** Còn mã hạn chế mà người này không xem được thì không sửa danh sách chẩn đoán (máy chủ cũng chặn, #373). */
+  const diagnosesLocked = hasRestrictedDiagnosis(diagnoses);
 
   /**
    * "Gợi ý mã ICD-10 từ ô Chẩn đoán" — chỉ chạy khi tenant bật công tắc, hồ sơ còn nháp và ô "Chẩn đoán"
@@ -576,7 +581,7 @@ export function EncounterConsultationPage() {
       }
     }
 
-    if (d.length > 0) {
+    if (d.length > 0 && !hasRestrictedDiagnosis(d)) {
       try {
         const result = await saveDiagnosesMutation.mutateAsync({ diagnoses: d.map((x) => ({ icd10Code: x.icd10Code, type: x.type, note: x.note })) });
         setDiagnoses(
@@ -618,6 +623,13 @@ export function EncounterConsultationPage() {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ cần đổi `clinical` mới reset debounce, đọc các giá trị khác qua ref/closure lúc timer chạy là đủ mới.
   }, [clinical]);
+
+  // Vừa mở khẩn phần hạn chế: bản đang hiện còn che thì lấy lại từ máy chủ (lúc còn che không sửa được nên không mất gì).
+  useEffect(() => {
+    const loaded = query.data?.diagnoses;
+    if (!loaded || !hasRestrictedDiagnosis(diagnosesRef.current) || hasRestrictedDiagnosis(loaded)) return;
+    setDiagnoses(loaded.map((d) => ({ icd10Code: d.icd10Code, icd10Name: d.icd10Name, type: d.type, note: d.note ?? undefined, amendmentReason: d.amendmentReason })));
+  }, [query.data]);
 
   async function runAutosave() {
     if (!dirtyRef.current) return;
@@ -1187,9 +1199,9 @@ export function EncounterConsultationPage() {
                   )}
                 </HistoryBoxCard>
 
-                <PersonalHistoryCard conditions={patient.conditions} personalHistory={patient.personalHistory} onAdd={() => setHistoryDialogOpen(true)} />
+                <PersonalHistoryCard restricted={patient.hasRestrictedHistory} onViewRestricted={() => setRestrictedDialogOpen(true)} conditions={patient.conditions} personalHistory={patient.personalHistory} onAdd={() => setHistoryDialogOpen(true)} />
 
-                <FamilyHistoryCard familyHistoryRows={patient.familyHistoryRows} onAdd={() => setHistoryDialogOpen(true)} />
+                <FamilyHistoryCard restricted={patient.hasRestrictedHistory} familyHistoryRows={patient.familyHistoryRows} onAdd={() => setHistoryDialogOpen(true)} />
               </div>
               </FrameCollapseContext.Provider>
             </div>
@@ -1413,7 +1425,7 @@ export function EncounterConsultationPage() {
                   <h3 className="text-sm font-semibold text-slate-800">
                     Chẩn đoán bệnh (ICD-10) <span className="text-rose-500">*</span>
                   </h3>
-                  {isCompleted && editingCompleted && (
+                  {isCompleted && editingCompleted && !diagnosesLocked && (
                     <button type="button" onClick={openDiagnosisAmend} className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700">
                       <PencilSimple size={13} weight="bold" aria-hidden="true" />
                       Đính chính chẩn đoán
@@ -1421,7 +1433,7 @@ export function EncounterConsultationPage() {
                   )}
                 </div>
                 {/* "Xem lại" một lượt khám đã hoàn tất (đã ký, Sprint 5) — sửa phải qua "Đính chính" ở trên, không mở lại ô thêm chẩn đoán trực tiếp. */}
-                {suggestionsActive && !suggestionsQuery.isError && (
+                {suggestionsActive && !diagnosesLocked && !suggestionsQuery.isError && (
                   <DiagnosisSuggestionPanel
                     ref={suggestionPanelRef}
                     groups={suggestionGroups}
@@ -1432,27 +1444,27 @@ export function EncounterConsultationPage() {
                     onRequestInputFocus={() => document.getElementById('clinical-preliminary-diagnosis')?.focus()}
                   />
                 )}
-                {canEditDraft && <Icd10SearchPicker ref={icd10PickerRef} placeholder="Gõ mã hoặc tên bệnh" excludeCodes={diagnoses.map((d) => d.icd10Code)} onSelect={handleAddDiagnosis} />}
+                {canEditDraft && !diagnosesLocked && <Icd10SearchPicker ref={icd10PickerRef} placeholder="Gõ mã hoặc tên bệnh" excludeCodes={diagnoses.map((d) => d.icd10Code)} onSelect={handleAddDiagnosis} />}
 
                 {diagnoses.length === 0 ? (
                   canEditDraft && <p className="mt-1.5 text-[13px] text-slate-600">Cần một bệnh chính để hoàn tất khám.</p>
                 ) : (
                   <ul aria-label="Chẩn đoán đã chọn" className="mt-2 divide-y divide-slate-300 overflow-hidden rounded-md border border-slate-400 bg-white">
-                    {diagnoses.map((d) => (
-                      <li key={d.icd10Code} className={`flex items-center gap-3 px-3 py-2.5 text-[15px] text-slate-900 ${d.type === 'PRIMARY' ? 'bg-blue-100' : ''}`}>
-                        <span className="w-14 flex-none font-semibold tabular-nums text-blue-700">{d.icd10Code}</span>
+                    {diagnoses.map((d, index) => (
+                      <li key={d.icd10Code || index} className={`flex items-center gap-3 px-3 py-2.5 text-[15px] text-slate-900 ${d.type === 'PRIMARY' ? 'bg-blue-100' : ''}`}>
+                        {d.icd10Code && <span className="w-14 flex-none font-semibold tabular-nums text-blue-700">{d.icd10Code}</span>}
                         <span className={`min-w-0 flex-1 ${d.type === 'PRIMARY' ? 'font-semibold' : 'font-medium'}`}>
-                          {d.icd10Name}
+                          {d.icd10Code ? d.icd10Name : <RestrictedText />}
                           {d.amendmentReason && <span className="ml-1.5 text-xs text-slate-600">(đã đính chính)</span>}
                         </span>
-                        {d.type === 'PRIMARY' || !canEditDraft ? (
+                        {d.type === 'PRIMARY' || !canEditDraft || diagnosesLocked ? (
                           <StatusBadge tone={d.type === 'PRIMARY' ? 'info' : 'dark'}>{DIAGNOSIS_TYPE_LABEL[d.type]}</StatusBadge>
                         ) : (
                           <button type="button" onClick={() => handleSetPrimary(d.icd10Code)} className="flex-none text-[13px] font-semibold text-blue-600 hover:text-blue-700">
                             Đặt làm bệnh chính
                           </button>
                         )}
-                        {canEditDraft && (
+                        {canEditDraft && !diagnosesLocked && (
                           <button type="button" onClick={() => handleRemoveDiagnosis(d.icd10Code)} className="flex-none text-slate-500 hover:text-rose-600" aria-label={`Bỏ chẩn đoán ${d.icd10Code}`}>
                             <X size={15} weight="bold" aria-hidden="true" />
                           </button>
@@ -1460,6 +1472,11 @@ export function EncounterConsultationPage() {
                       </li>
                     ))}
                   </ul>
+                )}
+                {diagnosesLocked && (
+                  <div className="mt-2">
+                    <RestrictedNotice onView={() => setRestrictedDialogOpen(true)} />
+                  </div>
                 )}
                 </div>
 
@@ -1550,7 +1567,7 @@ export function EncounterConsultationPage() {
                 patientFullName={patient.fullName}
                 patientDob={formatDobDisplay(patient.dob)}
                 patientGender={GENDER_LABEL[patient.gender] ?? patient.gender}
-                diagnosisLabel={diagnoses.map((d) => `${d.icd10Name} (${d.icd10Code})`).join(' / ')}
+                diagnosisLabel={diagnosisListText(diagnoses)}
                 adviceText={clinical.doctorAdvice}
                 followUpLabel={followUpPrintLabel}
                 patientDobIso={patient.dob}
@@ -1575,7 +1592,7 @@ export function EncounterConsultationPage() {
                 patientDob={formatDobDisplay(patient.dob)}
                 patientGender={GENDER_LABEL[patient.gender] ?? patient.gender}
                 patientPhone={patient.phone}
-                diagnosisLabel={diagnoses.map((d) => `${d.icd10Name} (${d.icd10Code})`).join(' / ')}
+                diagnosisLabel={diagnosisListText(diagnoses)}
                 doctorName={doctorDisplayName}
               />
             )}
@@ -1718,6 +1735,8 @@ export function EncounterConsultationPage() {
         values={consultationPatientToHistoryFormValues(patient)}
         onChange={handlePatientHistoryChange}
       />
+
+      {restrictedDialogOpen && <RestrictedInfoDialog patientId={patient.id} patientName={patient.fullName} onGranted={() => setRestrictedDialogOpen(false)} onClose={() => setRestrictedDialogOpen(false)} />}
 
       {breakGlassPrompt && (
         <BreakGlassDialog
@@ -1906,7 +1925,7 @@ function HistoryCard({ item, highlighted = false, onOpen }: { item: EncounterHis
         )}
       </div>
       {item.primaryDiagnosisName && (
-        <div className={`mb-1 font-semibold text-slate-900 ${highlighted ? 'text-[13.5px]' : 'text-[12.5px]'}`}>{item.primaryDiagnosisName}</div>
+        <div className={`mb-1 font-semibold text-slate-900 ${highlighted ? 'text-[13.5px]' : 'text-[12.5px]'}`}>{isRestrictedDiagnosis(item.primaryDiagnosisName) ? <RestrictedText /> : item.primaryDiagnosisName}</div>
       )}
       {item.chiefComplaint && (
         <p className={`leading-relaxed text-slate-600 ${highlighted ? 'text-[12.5px]' : 'truncate text-[11.5px]'}`}>

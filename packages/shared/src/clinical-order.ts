@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { invoiceStatusSchema, invoiceTypeSchema } from './billing';
 import { maternityPackCoveredLineSchema, maternityPackOptOutReasonSchema } from './maternity-pack';
 import { pregnancyPrintSchema } from './pregnancy-episode';
+import { printDiagnosisSchema } from './prescription';
 import { technicalServiceKindSchema } from './technical-service';
 
 /**
@@ -176,6 +177,10 @@ export const listClinicalOrdersQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
 });
 export type ListClinicalOrdersQuery = z.infer<typeof listClinicalOrdersQuerySchema>;
+
+/** Trả lời khi in phiếu chỉ định: chẩn đoán đủ để ghi lên phiếu (#373); `null` nếu tài khoản không có `encounter.read_clinical`. */
+export const printClinicalOrderResponseSchema = z.object({ ok: z.boolean(), diagnoses: z.array(printDiagnosisSchema).nullable() });
+export type PrintClinicalOrderResponse = z.infer<typeof printClinicalOrderResponseSchema>;
 
 export const clinicalOrderListRowSchema = z.object({
   orderId: z.string().uuid(),

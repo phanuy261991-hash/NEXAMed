@@ -21,6 +21,16 @@ export function RestrictedTag() {
   );
 }
 
+/** Câu báo đứng thay cho tên bệnh bị che trong bảng, danh sách. */
+export function RestrictedText() {
+  return (
+    <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap font-semibold text-amber-800">
+      <Lock size={13} weight="bold" className="flex-none" aria-hidden="true" />
+      {RESTRICTED_INFO_NOTICE}
+    </span>
+  );
+}
+
 /** Dải báo có phần bị che; `onView` mở hộp mở khẩn. */
 export function RestrictedNotice({ onView }: { onView?: () => void }) {
   return (
@@ -43,13 +53,13 @@ export function RestrictedInfoDialog({ patientId, patientName, onGranted, onClos
   const [showErrors, setShowErrors] = useState(false);
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
-  // Mở một lần là mở cả tiền sử, hồ sơ phá thai và sàng lọc sau sinh của người bệnh này.
+  // Mở một lần là mở mọi phần hạn chế của người bệnh này: tiền sử, bệnh nền, chẩn đoán, hồ sơ phá thai, sàng lọc sau sinh.
   const mutation = useMutation({
     mutationFn: requestBreakGlass,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'patient', 'obgyn-history') });
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'patient') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'abortion-record') });
-      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'encounter', 'postpartum-exam') });
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'encounter') });
     },
   });
   const { saveError, run } = useSaveAttempt();

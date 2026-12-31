@@ -171,14 +171,14 @@ export class FollowUpRepository {
   }
 
   /** Chẩn đoán chính (còn hiệu lực) của từng lượt khám — tên theo danh mục ICD-10 của Bộ Y tế. */
-  async primaryDiagnosisNames(tx: Prisma.TransactionClient, tenantId: string, encounterIds: readonly string[]): Promise<Map<string, string>> {
+  async primaryDiagnoses(tx: Prisma.TransactionClient, tenantId: string, encounterIds: readonly string[]): Promise<Map<string, { code: string; name: string }>> {
     if (encounterIds.length === 0) return new Map();
-    const rows = await tx.$queryRaw<Array<{ encounter_id: string; name: string }>>`
-      SELECT DISTINCT ON (d.encounter_id) d.encounter_id, c.name_vi AS name
+    const rows = await tx.$queryRaw<Array<{ encounter_id: string; code: string; name: string }>>`
+      SELECT DISTINCT ON (d.encounter_id) d.encounter_id, d.icd10_code AS code, c.name_vi AS name
         FROM diagnosis d JOIN icd10_catalog c ON c.code = d.icd10_code
        WHERE d.tenant_id = ${tenantId}::uuid AND d.encounter_id = ANY(${encounterIds as string[]}::uuid[]) AND d.deleted_at IS NULL AND d.type = 'PRIMARY'
        ORDER BY d.encounter_id, d.created_at DESC`;
-    return new Map(rows.map((r) => [r.encounter_id, r.name]));
+    return new Map(rows.map((r) => [r.encounter_id, { code: r.code, name: r.name }]));
   }
 
   /** Số lần nhắc và lần nhắc gần nhất của từng lượt khám. */

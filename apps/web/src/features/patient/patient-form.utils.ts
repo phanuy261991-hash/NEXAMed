@@ -83,7 +83,7 @@ export function toCreatePatientRequest(values: PatientFormValues): CreatePatient
 }
 
 export function toUpdatePatientRequest(values: PatientFormValues, version: number): UpdatePatientRequest {
-  return { ...toCreatePatientRequest(values), version };
+  return { ...toCreatePatientRequest(values), version, sawRestrictedHistory: !values.hasRestrictedHistory };
 }
 
 
@@ -110,6 +110,7 @@ export function patientDetailToFormValues(detail: PatientDetail): PatientFormVal
     province: detail.address?.province ?? '',
     allergenIds: detail.allergens.map((a) => a.id),
     personalHistory: detail.personalHistory ?? '',
+    hasRestrictedHistory: detail.hasRestrictedHistory,
     conditions: detail.conditions.map((c) => ({ icd10Code: c.icd10Code, icd10Name: c.icd10Name })),
     familyHistoryRows: detail.familyHistoryRows.map((row) => ({
       draftId: makeDraftId(),
@@ -136,6 +137,7 @@ export function consultationPatientToHistoryFormValues(patient: ConsultationPati
   return {
     ...EMPTY_PATIENT_FORM,
     personalHistory: patient.personalHistory ?? '',
+    hasRestrictedHistory: patient.hasRestrictedHistory,
     conditions: patient.conditions.map((c) => ({ icd10Code: c.icd10Code, icd10Name: c.icd10Name })),
     familyHistoryRows: patient.familyHistoryRows.map((row) => ({
       draftId: makeDraftId(),
@@ -161,6 +163,7 @@ export function buildHistoryUpdatePayload(values: PatientFormValues, version: nu
     allergenIds: values.allergenIds,
     conditionCodes: values.conditions.map((c) => c.icd10Code),
     familyHistoryRows: toFamilyHistoryRowsPayload(values.familyHistoryRows),
+    sawRestrictedHistory: !values.hasRestrictedHistory,
   };
 }
 

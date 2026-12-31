@@ -14,6 +14,7 @@ import {
   exportPatientMedicalRecordRequestSchema,
   listPatientEncounterHistoryQuerySchema,
   patientClinicalSummaryQuerySchema,
+  prescriptionPrintInfoQuerySchema,
   recordPatientProgressPrintRequestSchema,
   reassignEncounterRequestSchema,
   acknowledgePrescriptionWarningRequestSchema,
@@ -95,7 +96,7 @@ export class EncounterController {
   async listPatientHistory(@Param('patientId', new ParseUUIDPipe()) patientId: string, @Query() query: unknown, @Req() req: Request) {
     const dto = listPatientEncounterHistoryQuerySchema.parse(query);
     const { tenantId, userId } = req.user!;
-    return this.encounterService.listPatientEncounterHistory(tenantId, requireBranchId(req.user!), userId, patientId, dto);
+    return this.encounterService.listPatientEncounterHistory(tenantId, requireBranchId(req.user!), userId, patientId, dto, extractRequestMeta(req));
   }
 
   /**
@@ -189,7 +190,7 @@ export class EncounterController {
   @UseInterceptors(AuditViewInterceptor)
   async getConsultation(@Param('id') id: string, @Req() req: Request) {
     const { userId, tenantId } = req.user!;
-    return this.encounterService.getConsultationDetail(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id);
+    return this.encounterService.getConsultationDetail(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id, extractRequestMeta(req));
   }
 
   /**
@@ -213,9 +214,10 @@ export class EncounterController {
   @RequirePermission('encounter', 'read_clinical', { entityIdParam: 'id' })
   @AuditView('encounter')
   @UseInterceptors(AuditViewInterceptor)
-  async getPrescriptionPrintInfo(@Param('id') id: string, @Req() req: Request) {
+  async getPrescriptionPrintInfo(@Param('id') id: string, @Query() query: unknown, @Req() req: Request) {
     const { userId, tenantId } = req.user!;
-    return this.encounterService.getPrescriptionPrintInfo(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id, extractRequestMeta(req));
+    const forPrint = prescriptionPrintInfoQuerySchema.parse(query).forPrint === 'true';
+    return this.encounterService.getPrescriptionPrintInfo(tenantId, requireBranchId(req.user!), userId, req.dataScope!, id, forPrint, extractRequestMeta(req));
   }
 
   /**

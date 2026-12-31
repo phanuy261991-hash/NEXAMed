@@ -8,6 +8,7 @@ import {
   EncounterNotInConsultationError,
   getVietnamDateString,
   MATERNITY_PACK_PORT,
+  maxDataScope,
   type MaternityPackPort,
 } from '@nexamed/core';
 import type {
@@ -17,18 +18,22 @@ import type {
   ClinicalOrderPackageView,
   DataScope,
   GetClinicalOrderResponse,
+  PrintDiagnosis,
   SaveClinicalOrderRequest,
 } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
+import { findScopesForUserPermission } from '../../infrastructure/persistence/permission-lookup.helper';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import type { RequestMeta } from '../../common/request-meta';
 import { InvoiceRepository, type InvoiceLineToCreate } from '../billing/invoice.repository';
 import { BusinessCodeService } from '../clinic/business-code.service';
 import { CareEpisodeRepository } from '../care-episode/care-episode.repository';
+import { DiagnosisRepository } from '../encounter/diagnosis.repository';
 import { EncounterRepository } from '../encounter/encounter.repository';
 import { itemKey, PriceableCatalogService, type ItemRef } from '../pricing/priceable-catalog.service';
 import { PricingService } from '../pricing/pricing.service';
 import { ServicePackageRepository } from '../pricing/service-package.repository';
+import { RestrictedDiagnosisService } from '../restricted-diagnosis/restricted-diagnosis.service';
 import { TechnicalServiceRepository } from '../technical-service/technical-service.repository';
 import { ClinicalOrderRepository, type ClinicalOrderWithLines, type CreateOrderItemData } from './clinical-order.repository';
 
@@ -65,6 +70,8 @@ export class ClinicalOrderService {
     private readonly repository: ClinicalOrderRepository,
     private readonly encounterRepository: EncounterRepository,
     private readonly careEpisodeRepository: CareEpisodeRepository,
+    private readonly diagnosisRepository: DiagnosisRepository,
+    private readonly restrictedDiagnosis: RestrictedDiagnosisService,
     private readonly invoiceRepository: InvoiceRepository,
     private readonly technicalServiceRepository: TechnicalServiceRepository,
     private readonly servicePackageRepository: ServicePackageRepository,
@@ -205,12 +212,14 @@ export class ClinicalOrderService {
   }
 
   /** Ghi audit mỗi lần in phiếu chỉ định (dữ liệu y tế đưa ra giấy) — cùng khuôn in đơn thuốc. */
-  async recordPrint(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, encounterId: string, meta: RequestMeta): Promise<void> {
-    await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      await this.assertEncounterVisible(tx, tenantId, branchId, actorId, dataScope, encounterId);
+  async recordPrint(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, encounterId: string, meta: RequestMeta): Promise<PrintDiagnosis[] | null> {
+    return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+      const encounter = await this.assertEncounterVisible(tx, tenantId, branchId, actorId, dataScope, encounterId);
       const order = await this.repository.findActiveByEncounter(tx, tenantId, encounterId);
       if (!order) throw new NotFoundException();
       await writeAuditLog(tx, tenantId, { actorId, action: 'clinical_order.printed', entityType: 'clinical_order', entityId: order.id, ip: meta.ip, userAgent: meta.userAgent });
+      if (maxDataScope(await findScopesForUserPermission(tx, tenantId, actorId, 'encounter', 'read_clinical')) === 'none') return null;
+      return this.restrictedDiagnosis.printDiagnoses(tx, { tenantId, userId: actorId, meta }, encounter, await this.diagnosisRepository.listForEncounter(tx, tenantId, encounterId), true);
     });
   }
 

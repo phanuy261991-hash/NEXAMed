@@ -2756,6 +2756,7 @@ export interface paths {
                                     icd10Name: string;
                                     ageOfOnsetYears: number | null;
                                 }[];
+                                hasRestrictedHistory: boolean;
                                 photoUrl: string | null;
                                 /** Format: uuid */
                                 mergedIntoId: string | null;
@@ -2995,6 +2996,7 @@ export interface paths {
                                     icd10Name: string;
                                     ageOfOnsetYears: number | null;
                                 }[];
+                                hasRestrictedHistory: boolean;
                                 photoUrl: string | null;
                                 /** Format: uuid */
                                 mergedIntoId: string | null;
@@ -3106,6 +3108,7 @@ export interface paths {
                             ageOfOnsetYears?: number;
                         }[];
                         version: number;
+                        sawRestrictedHistory?: boolean;
                     };
                 };
             };
@@ -3173,6 +3176,7 @@ export interface paths {
                                     icd10Name: string;
                                     ageOfOnsetYears: number | null;
                                 }[];
+                                hasRestrictedHistory: boolean;
                                 photoUrl: string | null;
                                 /** Format: uuid */
                                 mergedIntoId: string | null;
@@ -3340,6 +3344,7 @@ export interface paths {
                                     icd10Name: string;
                                     ageOfOnsetYears: number | null;
                                 }[];
+                                hasRestrictedHistory: boolean;
                                 photoUrl: string | null;
                                 /** Format: uuid */
                                 mergedIntoId: string | null;
@@ -6738,6 +6743,7 @@ export interface paths {
                                         icd10Code: string;
                                         icd10Name: string;
                                     }[];
+                                    hasRestrictedHistory: boolean;
                                     familyHistoryRows: {
                                         /** Format: uuid */
                                         id: string;
@@ -7334,10 +7340,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Thông tin bệnh nhân in thêm trên đơn thuốc (mã BN, CCCD giải mã nếu có quyền xem hồ sơ bệnh nhân, địa chỉ, SĐT, cân nặng, tháng tuổi, người thân) — gọi khi bấm In, ghi nhật ký xem */
+        /** Thông tin bệnh nhân in thêm trên đơn thuốc (mã BN, CCCD giải mã nếu có quyền xem hồ sơ bệnh nhân, địa chỉ, SĐT, cân nặng, tháng tuổi, người thân), ghi nhật ký xem; `forPrint=true` khi bấm In thì trả chẩn đoán đủ */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    forPrint?: "true" | "false";
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -7390,6 +7398,13 @@ export interface paths {
                                     gestationalDays: number;
                                     dueDate: string | null;
                                 } | null;
+                                diagnoses: {
+                                    icd10Code: string;
+                                    icd10Name: string;
+                                    /** @enum {string} */
+                                    type: "PRIMARY" | "SECONDARY";
+                                    note: string | null;
+                                }[];
                             };
                             meta: Record<string, never>;
                         };
@@ -51033,6 +51048,262 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restricted-icd10-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh mục mã bệnh hạn chế xem: mã mặc định và mã phòng khám thêm (#373) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Danh sách sau khi thực hiện */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string | null;
+                                    code: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    source: "HIV" | "STI" | "ABORTION" | "CLINIC";
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền reference_catalog.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Thêm mã bệnh hạn chế xem (#373) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        code: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Danh sách sau khi thực hiện */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string | null;
+                                    code: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    source: "HIV" | "STI" | "ABORTION" | "CLINIC";
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền reference_catalog.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Mã không có trong danh mục hoặc đã hạn chế rồi (RESTRICTED_ICD10_INVALID) */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/restricted-icd10-codes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Bỏ mã phòng khám đã thêm (#373) */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Danh sách sau khi thực hiện */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string | null;
+                                    code: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    source: "HIV" | "STI" | "ABORTION" | "CLINIC";
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền reference_catalog.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy (không tồn tại hoặc thuộc công ty khác) */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -102411,7 +102682,7 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Đã ghi audit */
+                /** @description Đã ghi audit; kèm chẩn đoán đủ để ghi lên phiếu */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -102420,6 +102691,13 @@ export interface paths {
                         "application/json": {
                             data: {
                                 ok: boolean;
+                                diagnoses: {
+                                    icd10Code: string;
+                                    icd10Name: string;
+                                    /** @enum {string} */
+                                    type: "PRIMARY" | "SECONDARY";
+                                    note: string | null;
+                                }[] | null;
                             };
                             meta: Record<string, never>;
                         };

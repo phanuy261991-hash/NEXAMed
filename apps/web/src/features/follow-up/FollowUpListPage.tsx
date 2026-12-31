@@ -23,6 +23,8 @@ import { useDoctorsQuery } from '../appointment/appointment.queries';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { useDataScope, useHasPermission } from '../auth/usePermission';
 import { useFollowUpFeatureEnabledQuery } from '../clinic/clinic.queries';
+import { RestrictedText } from '../obgyn-history/RestrictedInfo';
+import { isRestrictedDiagnosis } from '../obgyn-history/obgyn-history-view';
 import { FollowUpReminderDialog } from './FollowUpReminderDialog';
 import { FOLLOW_UP_REMINDER_RESULT_LABEL, FOLLOW_UP_STATUS_BADGE, FOLLOW_UP_STATUS_LABEL, bookingHref, canRemind, dueLabel, formatDmy, formatPhone, parseFollowUpTab } from './follow-up-model';
 import { useExportFollowUpsMutation, useFollowUpsQuery } from './follow-up.queries';
@@ -148,7 +150,7 @@ function FollowUpListContent() {
       header: 'Lượt khám gốc',
       truncate: true,
       widthClassName: 'w-[23%]',
-      cell: (item) => <TwoLineCell strong={false} main={`${formatDmy(item.sourceDate)}${item.doctorName ? ` · ${item.doctorName}` : ''}`} sub={item.diagnosisName ?? item.encounterNo} />,
+      cell: (item) => <TwoLineCell strong={false} main={`${formatDmy(item.sourceDate)}${item.doctorName ? ` · ${item.doctorName}` : ''}`} sub={isRestrictedDiagnosis(item.diagnosisName) ? <RestrictedText /> : (item.diagnosisName ?? item.encounterNo)} />,
     },
     {
       key: 'status',

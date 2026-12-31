@@ -820,6 +820,8 @@ export const consultationPatientSchema = z.object({
   allergens: z.array(patientAllergenItemSchema),
   /** Bệnh lý nền + thói quen/lối sống có cấu trúc (Sprint 5) — CHỈ XEM ở màn khám, sửa qua hồ sơ bệnh nhân/Tiếp nhận, cùng khuôn `familyHistoryRows`. */
   conditions: z.array(patientConditionItemSchema),
+  /** Có bệnh nền hoặc tiền sử gia đình hạn chế xem mà người đang xem không thấy (#373). */
+  hasRestrictedHistory: z.boolean(),
   /** Tiền sử gia đình có cấu trúc (Sprint 5) — CHỈ XEM ở màn khám, sửa qua hồ sơ bệnh nhân/Tiếp nhận, không còn autosave textarea ở đây. */
   familyHistoryRows: z.array(patientFamilyHistoryItemSchema),
   /** Optimistic lock cho `PATCH /patients/:id` khi bác sĩ cập nhật "Tiền sử bản thân" ngay màn khám. */

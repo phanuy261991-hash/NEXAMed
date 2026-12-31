@@ -93,6 +93,8 @@ export interface MedicalRecordView {
   personalHistoryNote: string;
   conditions: { code: string; name: string }[];
   familyHistory: string[];
+  /** Có bệnh nền hoặc tiền sử gia đình người xem không được thấy (#373). */
+  hasRestrictedHistory: boolean;
   allergies: string[];
   diagnoses: RecordDiagnosis[];
   directions: string[];
@@ -297,6 +299,7 @@ export function buildMedicalRecordView(input: {
     personalHistoryNote: (detail.patient.personalHistory ?? '').trim(),
     conditions: detail.patient.conditions.map((c) => ({ code: c.icd10Code, name: c.icd10Name })),
     familyHistory: detail.patient.familyHistoryRows.map((f) => `${f.relationLabel}: ${f.icd10Code} ${f.icd10Name}`),
+    hasRestrictedHistory: detail.patient.hasRestrictedHistory,
     allergies: detail.patient.allergens.map((a) => a.name),
     diagnoses: [...detail.diagnoses]
       .sort((a, b) => Number(b.type === 'PRIMARY') - Number(a.type === 'PRIMARY'))

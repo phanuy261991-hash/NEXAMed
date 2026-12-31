@@ -1,6 +1,7 @@
 import { ClipboardText } from '@phosphor-icons/react';
 import type { PatientConditionItem, PatientFamilyHistoryItem } from '@nexamed/shared';
 import { DataTable } from '../../shared/ui/DataTable';
+import { RestrictedNotice } from '../obgyn-history/RestrictedInfo';
 import { isHabitConditionCode } from './patient-form.utils';
 
 function AddChipButton({ onAdd }: { onAdd: () => void }) {
@@ -25,11 +26,15 @@ export function PatientHistorySummaryCard({
   conditions,
   familyHistoryRows,
   personalHistory,
+  restricted,
+  onViewRestricted,
   onAdd,
 }: {
   conditions: PatientConditionItem[];
   familyHistoryRows: PatientFamilyHistoryItem[];
   personalHistory: string | null;
+  restricted: boolean;
+  onViewRestricted: () => void;
   onAdd: () => void;
 }) {
   const diseaseConditions = conditions.filter((c) => !isHabitConditionCode(c.icd10Code));
@@ -45,6 +50,11 @@ export function PatientHistorySummaryCard({
       </div>
 
       <div className="p-5">
+        {restricted && (
+          <div className="mb-4">
+            <RestrictedNotice onView={onViewRestricted} />
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <div>
             <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-700">Bệnh lý nền</div>

@@ -6,6 +6,7 @@ import { findRepeatedFamilyConditions } from './patient-form.utils';
 // Import trực tiếp từ module lá (không qua patient-form.utils.ts) — phá vòng lặp import thật sự
 // gây ReferenceError lúc chạy `pnpm dev` (Vite native ESM), xem comment trong `family-relation.ts`.
 import { FAMILY_RELATION_LABELS } from './family-relation';
+import { RestrictedNotice } from '../obgyn-history/RestrictedInfo';
 import { Combobox, type ComboboxOption } from '../../shared/ui/Combobox';
 import { Textarea } from '../../shared/ui/Textarea';
 import { Button } from '../../shared/ui/Button';
@@ -199,6 +200,7 @@ export function PatientHistoryDialog({
         </div>
 
         <div className="flex max-h-[70vh] flex-col gap-6 overflow-y-auto scroll-hover px-6 py-5">
+          {values.hasRestrictedHistory && <RestrictedNotice />}
           {/* 1. Tiền sử bản thân */}
           <div className={sectionBoxClassName}>
             <span className={sectionBadgeClassName}>Tiền sử bản thân</span>

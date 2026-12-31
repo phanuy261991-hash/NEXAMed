@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarBlank, CheckCircle, Heartbeat, Pill, Stethoscope, X } from '@phosphor-icons/react';
 import { ApiError } from '../../shared/api/client';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
@@ -9,6 +9,7 @@ import { PrescriptionNationalCode } from '../../shared/ui/PrescriptionNationalCo
 import { EncounterInsuranceSection } from '../insurance-card/EncounterInsuranceSection';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
 import { ENCOUNTER_STATUS_META } from '../reception/encounter-status';
+import { RestrictedInfoDialog, RestrictedText } from '../obgyn-history/RestrictedInfo';
 import { TREATMENT_DIRECTION_LABEL } from './treatment-plan';
 import { formatDateStringVi, vietnameseWeekdayLabel } from './follow-up-date';
 import { CLINICAL_SECTION_LABEL, DIAGNOSIS_TYPE_LABEL, VitalChip, classifyBmi, type ClinicalKey } from './clinical-display';
@@ -126,7 +127,8 @@ function DialogContent({
   doctorName: string | null;
   receptionTypeName: string | null;
 }) {
-  const { encounter, vitalSigns, diagnoses, clinicalNote, prescription, insurance } = data;
+  const { encounter, patient, vitalSigns, diagnoses, clinicalNote, prescription, insurance } = data;
+  const [openingRestricted, setOpeningRestricted] = useState(false);
   const statusMeta = ENCOUNTER_STATUS_META[encounter.status];
   const signedAt = clinicalNote.reasonForVisit?.signedAt ?? null;
   const amended = Boolean(clinicalNote.reasonForVisit?.amendmentReason);
@@ -274,9 +276,20 @@ function DialogContent({
                     >
                       {DIAGNOSIS_TYPE_LABEL[d.type]}
                     </span>
-                    <strong>{d.icd10Code}</strong> — {d.icd10Name}
+                    {d.icd10Code ? (
+                      <>
+                        <strong>{d.icd10Code}</strong> — {d.icd10Name}
+                      </>
+                    ) : (
+                      <RestrictedText />
+                    )}
                     {d.amendmentReason && <span className="ml-1.5 text-[11px] font-medium text-blue-600">(đã đính chính)</span>}
                   </div>
+                  {!d.icd10Code && (
+                    <Button type="button" variant="secondary" className="flex-none px-2.5 py-1 text-xs" onClick={() => setOpeningRestricted(true)}>
+                      Xem
+                    </Button>
+                  )}
                 </div>
               ))}
             </div>
@@ -317,6 +330,7 @@ function DialogContent({
           <EncounterParaclinicalSection encounterId={encounter.id} />
         </div>
       </div>
+      {openingRestricted && <RestrictedInfoDialog patientId={patient.id} patientName={patient.fullName} onGranted={() => setOpeningRestricted(false)} onClose={() => setOpeningRestricted(false)} />}
     </>
   );
 }

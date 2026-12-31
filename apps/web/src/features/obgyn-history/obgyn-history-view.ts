@@ -7,6 +7,12 @@ import type { ObgynHistory, Para, Pregnancy, PregnancyOutcome, SaveObgynHistoryR
 export const RESTRICTED_INFO_NOTICE = 'Có thông tin hạn chế';
 export const RESTRICTED_INFO_ENTITY = 'restricted_info';
 
+/** Chẩn đoán bị che (#373): máy chủ trả mã rỗng, tên là câu báo chung. */
+export const isRestrictedDiagnosis = (name: string | null | undefined): boolean => name === RESTRICTED_INFO_NOTICE;
+export const hasRestrictedDiagnosis = (items: readonly { icd10Name: string }[]): boolean => items.some((d) => isRestrictedDiagnosis(d.icd10Name));
+/** "Tên (mã) / Tên (mã)"; dòng bị che chỉ có câu báo. */
+export const diagnosisListText = (items: readonly { icd10Code: string; icd10Name: string }[]): string => items.map((d) => (d.icd10Code ? `${d.icd10Name} (${d.icd10Code})` : d.icd10Name)).join(' / ');
+
 export const MENSTRUAL_FLOW_LABELS: Record<NonNullable<ObgynHistory['flow']>, string> = { LIGHT: 'Ít', NORMAL: 'Vừa', HEAVY: 'Nhiều' };
 export const DYSMENORRHEA_LABELS: Record<NonNullable<ObgynHistory['dysmenorrhea']>, string> = { NONE: 'Không', MILD: 'Nhẹ', MODERATE: 'Vừa', SEVERE: 'Nặng' };
 export const CONTRACEPTION_LABELS: Record<NonNullable<ObgynHistory['contraceptionCurrent']>, string> = {

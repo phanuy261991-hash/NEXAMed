@@ -410,3 +410,11 @@ Migration `20270113100000_postpartum`. Hai bảng có RLS, chi nhánh kế thừ
 - `care_episode.birth_weeks`: hồ sơ sinh nơi khác, chỉ có số tuần thì `due_date` phải trống.
 - `care_episode_contact.result` thêm `BOOKED`, `SEEN_ELSEWHERE`, `STOPPED`.
 - Mốc sau sinh nằm cùng `antenatal_schedule`; hai mốc điểm EPDS nằm trong cấu hình phòng khám, không có cột mới.
+
+## Mã bệnh hạn chế xem — `restricted_icd10_code` (v2.42, #373)
+
+Migration `20270114100000_restricted_icd10`, chỉ thêm. Có RLS, chung cả công ty (không có `branch_id`).
+
+- Mã phòng khám thêm: `icd10_code` trỏ `icd10_catalog`; mỗi công ty mỗi mã một dòng còn hiệu lực; bỏ mã thì đóng dòng kèm `deleted_reason`.
+- Mã mặc định (HIV, bệnh lây qua đường tình dục, phá thai) nằm trong `packages/core/src/icd10/restricted.ts`, không có dòng trong bảng.
+- Lượt khám, bệnh nền, tiền sử gia đình không đổi cột nào; che lúc đọc.

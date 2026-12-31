@@ -115,6 +115,11 @@ describe('bản in các báo cáo theo kỳ khác', () => {
 });
 
 describe('bản in Sổ khám bệnh', () => {
+  it('chẩn đoán bị che: in câu báo, không có mã', () => {
+    const spec = buildVisitBookPrintSpec([row({ diagnosisCode: null, diagnosisName: 'Có thông tin hạn chế' })], 1, options);
+    expect(JSON.stringify(spec)).toContain('"Có thông tin hạn chế"');
+  });
+
   const row = (over: Partial<VisitBookRow> = {}): VisitBookRow => ({
     encounterId: '00000000-0000-4000-8000-000000000001',
     encounterNo: 'LK2611000001',
@@ -138,7 +143,7 @@ describe('bản in Sổ khám bệnh', () => {
   const options = { ...ctx, multiBranch: false, filterLines: ['Chẩn đoán chính: J06'] };
 
   it('dòng đủ cột, dịch vụ nối bằng dấu chấm phẩy, có dòng cộng tiền', () => {
-    const spec = buildVisitBookPrintSpec([row(), row({ ageYears: null, ageLabel: '', diagnosisCode: null, doctorName: null, services: [], amount: 0 })], 2, options);
+    const spec = buildVisitBookPrintSpec([row(), row({ ageYears: null, ageLabel: '', diagnosisCode: null, diagnosisName: null, doctorName: null, services: [], amount: 0 })], 2, options);
     const rows = spec.sections[0]!.rows;
     expect(rows[0]).toEqual(['1', '04/11', 'LK2611000001', 'BN2611000001', 'Nguyễn Thị Mai', '34 tuổi', 'Nữ', 'J06.9 Nhiễm trùng hô hấp trên cấp', 'BS. An', 'Khám nội; Xét nghiệm máu', (385000).toLocaleString('vi-VN')]);
     expect(rows[1]).toEqual(['2', '04/11', 'LK2611000001', 'BN2611000001', 'Nguyễn Thị Mai', '', 'Nữ', '', '', '', '0']);

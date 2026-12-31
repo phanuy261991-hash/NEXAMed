@@ -244,6 +244,7 @@ model Tenant {
   procedureRecords ProcedureRecord[]
   gynecologicalContacts GynecologicalContact[]
   contraceptiveTypes ContraceptiveType[]
+  restrictedIcd10Codes RestrictedIcd10Code[]
   procedureObservations ProcedureObservation[]
   maternityPackTemplates MaternityPackTemplate[]
   maternityPackTemplateItems MaternityPackTemplateItem[]
@@ -1296,6 +1297,7 @@ model Icd10Catalog {
   patientConditions      PatientCondition[]
   patientFamilyHistories PatientFamilyHistory[]
   phraseUsages           Icd10PhraseUsage[]
+  restrictedCodes        RestrictedIcd10Code[]
 
   @@index([chapterCode])
   @@index([groupCode])
@@ -8159,4 +8161,25 @@ model MaternityPackChange {
 
   @@unique([tenantId, id])
   @@map("maternity_pack_change")
+}
+
+// Mã bệnh hạn chế xem do phòng khám thêm (#373); mã mặc định ở packages/core/src/icd10/restricted.ts.
+model RestrictedIcd10Code {
+  id        String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId  String @map("tenant_id") @db.Uuid
+  icd10Code String @map("icd10_code")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant       @relation(fields: [tenantId], references: [id])
+  icd10  Icd10Catalog @relation(fields: [icd10Code], references: [code])
+
+  @@map("restricted_icd10_code")
 }

@@ -21,6 +21,7 @@ import { PregnancyDrugModule } from './modules/pregnancy-drug/pregnancy-drug.mod
 import { VaccineModule } from './modules/vaccine/vaccine.module';
 import { GeoModule } from './modules/geo/geo.module';
 import { Icd10Module } from './modules/icd10/icd10.module';
+import { RestrictedDiagnosisModule } from './modules/restricted-diagnosis/restricted-diagnosis.module';
 import { EncounterModule } from './modules/encounter/encounter.module';
 import { GrowthModule } from './modules/growth/growth.module';
 import { ReceptionModule } from './modules/reception/reception.module';
@@ -107,6 +108,7 @@ import { TenantContextMiddleware } from './common/tenant-context.middleware';
     VaccineModule,
     GeoModule,
     Icd10Module,
+    RestrictedDiagnosisModule,
     AllergenModule,
     DrugModule,
     AdviceTemplateModule,

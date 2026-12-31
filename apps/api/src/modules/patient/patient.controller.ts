@@ -123,8 +123,8 @@ export class PatientController {
   @AuditView('patient')
   @UseInterceptors(AuditViewInterceptor)
   async getById(@Param('id') id: string, @Req() req: Request) {
-    const { tenantId } = req.user!;
-    return this.patientService.getPatient(tenantId, id);
+    const { userId, tenantId } = req.user!;
+    return this.patientService.getPatient(tenantId, id, { userId, meta: extractRequestMeta(req) });
   }
 
   @Patch(':id')

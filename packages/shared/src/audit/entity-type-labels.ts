@@ -20,6 +20,7 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   abortion_record: 'Hồ sơ thông tin hạn chế',
   cervical_screening: 'Lần tầm soát cổ tử cung',
   contraceptive_use: 'Biện pháp tránh thai',
+  restricted_icd10_code: 'Mã bệnh hạn chế xem',
   contraceptive_type: 'Loại tránh thai',
   procedure_record: 'Phiếu thủ thuật',
   clinical_order_item: 'Dịch vụ được chỉ định',

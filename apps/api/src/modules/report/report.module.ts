@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ClinicModule } from '../clinic/clinic.module';
 import { IamModule } from '../iam/iam.module';
 import { ReferenceCatalogModule } from '../reference-catalog/reference-catalog.module';
+import { RestrictedDiagnosisModule } from '../restricted-diagnosis/restricted-diagnosis.module';
 import { ClinicalReportController } from './clinical-report.controller';
 import { ClinicalReportRepository } from './clinical-report.repository';
 import { ClinicalReportService } from './clinical-report.service';
@@ -49,7 +50,7 @@ import { RevenueReportService } from './revenue-report.service';
  * `IamModule` cho `DOCTOR_DIRECTORY_PORT` (tên người xuất) — không có vòng phụ thuộc. "Báo cáo ngày" (#287) dùng lại `DashboardRepository`.
  */
 @Module({
-  imports: [ReferenceCatalogModule, ClinicModule, IamModule],
+  imports: [ReferenceCatalogModule, ClinicModule, IamModule, RestrictedDiagnosisModule],
   controllers: [DashboardController, DailyReportController, OperationsReportController, RevenueReportController, DoctorReportController, PharmacyReportController, ServiceConsumptionReportController, SystemReportController, PatientReportController, ClinicalReportController, QualityReportController, VaccinationReportController, ObgynReportController],
   providers: [DashboardService, DashboardRepository, DailyReportService, DailyReportRepository, OperationsReportService, OperationsReportRepository, RevenueReportService, RevenueReportRepository, DoctorReportService, DoctorReportRepository, PharmacyReportService, PharmacyReportRepository, ServiceConsumptionReportService, ServiceConsumptionReportRepository, SystemReportService, SystemReportRepository, PatientReportService, PatientReportRepository, ClinicalReportService, ClinicalReportRepository, QualityReportService, QualityReportRepository, VaccinationReportService, VaccinationReportRepository, ObgynReportService, ObgynReportRepository],
 })

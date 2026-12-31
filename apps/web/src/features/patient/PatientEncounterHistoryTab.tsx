@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Eye, Lock, Stethoscope } from '@phosphor-icons/react';
 import type { PatientEncounterHistoryItem } from '@nexamed/shared';
+import { RestrictedText } from '../obgyn-history/RestrictedInfo';
 import { ApiError } from '../../shared/api/client';
 import { formatVnd } from '../../shared/format/currency';
 import { useColumnVisibility } from '../../shared/hooks/useColumnVisibility';
@@ -303,10 +304,16 @@ function renderCell(key: string, item: PatientEncounterHistoryItem, { multiBranc
         DASH
       );
     case 'diagnosis':
-      return clinical?.primaryDiagnosisCode ? (
+      return clinical?.primaryDiagnosisName ? (
         <>
           <div className="line-clamp-2 font-medium text-slate-900" title={clinical.primaryDiagnosisName ?? undefined}>
-            <strong className="font-semibold">{clinical.primaryDiagnosisCode}</strong> — {clinical.primaryDiagnosisName}
+            {clinical.primaryDiagnosisCode ? (
+              <>
+                <strong className="font-semibold">{clinical.primaryDiagnosisCode}</strong> — {clinical.primaryDiagnosisName}
+              </>
+            ) : (
+              <RestrictedText />
+            )}
           </div>
           {clinical.otherDiagnosisCount > 0 && <div className="text-xs font-semibold text-blue-600">+{clinical.otherDiagnosisCount} chẩn đoán kèm theo</div>}
         </>

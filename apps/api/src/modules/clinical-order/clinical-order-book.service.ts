@@ -7,11 +7,12 @@ import {
   vietnamDayRange,
   type OrderListItemStatus,
 } from '@nexamed/core';
-import { calculateAgeYears, type DataScope, type ListClinicalOrdersQuery, type ListClinicalOrdersResponse } from '@nexamed/shared';
+import { RESTRICTED_INFO_NOTICE, calculateAgeYears, type DataScope, type ListClinicalOrdersQuery, type ListClinicalOrdersResponse } from '@nexamed/shared';
 import { findAllPermissionsForUser } from '../../infrastructure/persistence/permission-lookup.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { DiagnosisRepository } from '../encounter/diagnosis.repository';
 import { UserAccountRepository } from '../iam/user-account.repository';
+import { RestrictedDiagnosisService } from '../restricted-diagnosis/restricted-diagnosis.service';
 import { ClinicalOrderRepository, orderItemInvoiceStatuses } from './clinical-order.repository';
 
 /**
@@ -25,6 +26,7 @@ export class ClinicalOrderBookService {
     private readonly repository: ClinicalOrderRepository,
     private readonly userRepository: UserAccountRepository,
     private readonly diagnosisRepository: DiagnosisRepository,
+    private readonly restrictedDiagnosis: RestrictedDiagnosisService,
   ) {}
 
   async list(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, query: ListClinicalOrdersQuery): Promise<ListClinicalOrdersResponse> {
@@ -55,6 +57,12 @@ export class ClinicalOrderBookService {
       // Chẩn đoán là dữ liệu lâm sàng: chỉ gửi khi actor có `encounter.read_clinical` (lễ tân/thu ngân không có).
       const permissions = await findAllPermissionsForUser(tx, tenantId, actorId);
       const diagnoses = 'encounter.read_clinical' in permissions ? await this.diagnosisRepository.listForEncounters(tx, tenantId, page.map((o) => o.encounter.id)) : null;
+      const primaryOf = (encounterId: string) => diagnoses?.get(encounterId)?.find((d) => d.type === 'PRIMARY');
+      const hides = await this.restrictedDiagnosis.hidesFor(
+        tx,
+        { tenantId, userId: actorId },
+        page.flatMap((o) => (primaryOf(o.encounter.id) ? [{ patientId: o.encounter.patient.id, code: primaryOf(o.encounter.id)!.icd10Code }] : [])),
+      );
 
       const doctorIds = [...new Set(page.map((r) => r.encounter.doctorId).filter((id): id is string => id !== null))];
       const doctorNames = new Map((await this.userRepository.findFullNamesByIds(tx, tenantId, doctorIds)).map((u) => [u.id, u.fullName]));
@@ -78,8 +86,9 @@ export class ClinicalOrderBookService {
           ageYears: calculateAgeYears(patient.dob.toISOString()),
           doctorName: order.encounter.doctorId ? (doctorNames.get(order.encounter.doctorId) ?? null) : null,
           primaryDiagnosis: (() => {
-            const primary = diagnoses?.get(order.encounter.id)?.find((d) => d.type === 'PRIMARY');
-            return primary ? { code: primary.icd10Code, name: primary.icd10.nameVi } : null;
+            const primary = primaryOf(order.encounter.id);
+            if (!primary) return null;
+            return hides(patient.id, primary.icd10Code) ? { code: '', name: RESTRICTED_INFO_NOTICE } : { code: primary.icd10Code, name: primary.icd10.nameVi };
           })(),
           orderedAt: order.createdAt.toISOString(),
           serviceNames: named.map((i) => i.name),

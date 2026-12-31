@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
-import { listIcd10Chapters, listIcd10Codes, listIcd10Groups, listLongTermDiseases, searchIcd10 } from './icd10.api';
+import { addRestrictedIcd10, listIcd10Chapters, listIcd10Codes, listIcd10Groups, listLongTermDiseases, listRestrictedIcd10, removeRestrictedIcd10, searchIcd10 } from './icd10.api';
 
 /** Danh mục ICD-10 read-only (S3-01) — `staleTime: Infinity`, không có mutation nào invalidate. */
 export function useIcd10ChaptersQuery() {
@@ -44,6 +44,19 @@ export function useLongTermDiseasesQuery() {
     staleTime: Infinity,
   });
 }
+
+/** Danh mục "Mã bệnh hạn chế xem" (#373): khác các danh mục trên, phòng khám thêm bớt được. */
+export function useRestrictedIcd10Query() {
+  const { tenantId } = useAppConfig();
+  return useQuery({ queryKey: queryKey(tenantId, 'restricted-icd10'), queryFn: listRestrictedIcd10 });
+}
+/** Đổi danh sách là đổi luôn cái gì bị che, nên làm mới mọi dữ liệu đang giữ. */
+function useRestrictedIcd10Mutation(mutationFn: (value: string) => Promise<void>) {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries() });
+}
+export const useAddRestrictedIcd10Mutation = () => useRestrictedIcd10Mutation(addRestrictedIcd10);
+export const useRemoveRestrictedIcd10Mutation = () => useRestrictedIcd10Mutation(removeRestrictedIcd10);
 
 /** Ô tìm nhanh, bỏ qua cascade — gọi component nên tự `useDebouncedValue(q, 300)` trước khi truyền vào đây. */
 export function useIcd10SearchQuery(q: string) {

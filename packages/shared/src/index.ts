@@ -21,6 +21,7 @@ export * from './abortion-record';
 export * from './cervical-screening';
 export * from './contraception';
 export * from './procedure-record';
+export * from './procedure-record-print';
 export * from './gyn-care';
 export * from './patient-external-medication';
 export * from './patient-document';

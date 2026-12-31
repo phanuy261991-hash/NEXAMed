@@ -84,10 +84,13 @@ export class PatientObgynHistoryRepository {
     return (await this.findStandingRestrictedAccess(tx, tenantId, userId, [patientId])).has(patientId);
   }
 
+  async hasRestrictedInfoPermission(tx: Prisma.TransactionClient, tenantId: string, userId: string): Promise<boolean> {
+    return (await findScopesForUserPermission(tx, tenantId, userId, 'restricted_info', 'read')).some((s) => s !== 'none');
+  }
+
   /** Như trên cho nhiều người bệnh: trả về những người xem được. */
   async findStandingRestrictedAccess(tx: Prisma.TransactionClient, tenantId: string, userId: string, patientIds: string[]): Promise<Set<string>> {
-    const scopes = await findScopesForUserPermission(tx, tenantId, userId, 'restricted_info', 'read');
-    if (scopes.some((s) => s !== 'none')) return new Set(patientIds);
+    if (await this.hasRestrictedInfoPermission(tx, tenantId, userId)) return new Set(patientIds);
     const treated = await tx.encounter.findMany({
       where: { tenantId, patientId: { in: patientIds }, doctorId: userId, status: { notIn: ['CANCELLED', 'NO_SHOW'] }, deletedAt: null },
       select: { patientId: true },

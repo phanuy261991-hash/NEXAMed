@@ -20,6 +20,7 @@ import { PatientReaderAdapter } from '../../infrastructure/patient/patient-reade
 import { ClinicModule } from '../clinic/clinic.module';
 import { ImportAliasModule } from '../import-alias/import-alias.module';
 import { ReferenceCatalogModule } from '../reference-catalog/reference-catalog.module';
+import { RestrictedDiagnosisModule } from '../restricted-diagnosis/restricted-diagnosis.module';
 import { PatientImportController } from './patient-import.controller';
 import { PatientImportService } from './patient-import.service';
 
@@ -44,7 +45,7 @@ import { PatientImportService } from './patient-import.service';
  * để hiện nhãn BHYT/in; gộp hồ sơ (`PatientMergeModule`) chuyển thẻ sang hồ sơ đích — cùng tinh thần các repo dùng chung ở trên.
  */
 @Module({
-  imports: [ClinicModule, ReferenceCatalogModule, ImportAliasModule],
+  imports: [ClinicModule, ReferenceCatalogModule, ImportAliasModule, RestrictedDiagnosisModule],
   // `PatientImportController` PHẢI đứng trước `PatientController` (`GET patients/import-template` không bị `:id` nuốt).
   controllers: [PatientImportController, PatientController, PatientInsuranceCardController, PatientBirthHistoryController, PatientObgynHistoryController],
   providers: [

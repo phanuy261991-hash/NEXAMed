@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { RestrictedText } from '../obgyn-history/RestrictedInfo';
 
 /** Thuộc tính đánh dấu khối chẩn đoán gốc trong trang (PrescriptionPanel) — thanh này chỉ hiện khi khối đó cuộn khuất. */
 const DIAGNOSIS_ANCHOR_ATTR = 'data-diagnosis-anchor';
@@ -56,16 +57,16 @@ export function StickyDiagnosisBar({ diagnoses, scrollRef }: { diagnoses: Sticky
         }`}
       >
         <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-700">Chẩn đoán</span>
-        {diagnoses.map((d) => (
+        {diagnoses.map((d, index) => (
           <span
-            key={d.icd10Code}
+            key={d.icd10Code || index}
             className={
               d.type === 'PRIMARY'
                 ? 'rounded-full border border-brand-teal bg-brand-teal-tint px-2.5 py-1 text-xs font-semibold text-brand-teal-active'
                 : 'rounded-full border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-600'
             }
           >
-            {d.icd10Code} — {d.icd10Name}
+            {d.icd10Code ? `${d.icd10Code} — ${d.icd10Name}` : <RestrictedText />}
           </span>
         ))}
       </div>

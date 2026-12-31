@@ -184,7 +184,7 @@ export function buildVisitBookPrintSpec(rows: readonly VisitBookRow[], total: nu
           r.ageLabel,
           GENDER_LABEL[r.gender] ?? r.gender,
           ...(multi ? [r.branchName] : []),
-          r.diagnosisCode ? `${r.diagnosisCode} ${r.diagnosisName ?? ''}`.trim() : '',
+          [r.diagnosisCode, r.diagnosisName].filter(Boolean).join(' '),
           r.doctorName ?? '',
           r.services.join('; '),
           formatVndPlain(r.amount),

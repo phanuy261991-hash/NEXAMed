@@ -283,7 +283,7 @@ Chốt cho S9 (31/12/2026; mockup https://claude.ai/artifact/69HVvC1w9vRj9aRwZwK
 99. **Bốn báo cáo**: thai phụ (tháng dự sinh, nguy cơ cao, quá hẹn); chất lượng theo dõi (đủ mốc, kết quả sinh, khám lại sau sinh); phụ khoa (tầm soát quá hạn, thủ thuật, tránh thai); gói thai sản (bán, thu, dùng, còn phải phục vụ, hoàn).
 100. Báo cáo là **một trang chia tab trong Trung tâm báo cáo**, chỉ hiện khi bật Sản phụ khoa. Bác sĩ không thấy tiền; danh sách có tên che phần nhạy cảm; xem gộp chi nhánh cần quyền báo cáo công ty.
 
-**Sau S9 (chủ dự án chốt 31/12/2026, chưa làm; mockup duyệt 31/12/2026 https://claude.ai/artifact/5xtiGZx7FtxrTUzHxWxzZh):**
+**Sau S9 (chủ dự án chốt 31/12/2026; câu 101 xong ở #373, câu 102 xong ở #374; mockup duyệt 31/12/2026 https://claude.ai/artifact/5xtiGZx7FtxrTUzHxWxzZh):**
 
 101. **Che mã bệnh nhạy cảm trong chẩn đoán** (câu 25) ở Hẹn tái khám và các danh sách khác; làm trước khi có phòng khám bật phần phá thai. Che HIV, bệnh lây qua đường tình dục, phá thai; người không có quyền thấy "Có thông tin hạn chế", chẩn đoán khác vẫn hiện. Che ở danh sách trên màn hình, Excel, báo cáo in và bệnh án in (theo quyền người in). Đơn thuốc, phiếu chỉ định và gói gửi cổng giữ đủ. Bệnh nền che cùng luật; quầy thuốc giữ đủ; người không có quyền lọc theo mã bị che thì không ra lượt đó. Mã mặc định cố định, phòng khám **bổ sung thêm được mã khác**, không bỏ được mã mặc định.
      - Danh mục "Mã bệnh hạn chế xem" ở Danh mục lâm sàng, theo mẫu "Loại tránh thai"; chung cả công ty; cần một bảng mới lưu mã phòng khám thêm.

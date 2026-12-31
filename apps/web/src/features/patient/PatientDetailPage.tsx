@@ -22,6 +22,7 @@ import { PatientAbortionCard } from '../abortion-record/PatientAbortionCard';
 import { GynCareProfileCard } from '../gyn-care/GynCareProfileCard';
 import { MaternityPackProfileCard } from '../maternity-pack/MaternityPackBlock';
 import { ObgynHistoryCard } from '../obgyn-history/ObgynHistoryCard';
+import { RestrictedInfoDialog } from '../obgyn-history/RestrictedInfo';
 import { BirthHistoryProfileCard } from '../birth-history/BirthHistoryCard';
 import { ImmunizationProfileCard } from '../vaccination-interop/ImmunizationProfileCard';
 import { InsuranceCardSection } from '../insurance-card/InsuranceCardSection';
@@ -102,6 +103,7 @@ export function PatientDetailPage() {
     if (tab) setActiveTab(tab.id);
   }, [requestedTab]);
   const [editing, setEditing] = useState(false);
+  const [restrictedDialogOpen, setRestrictedDialogOpen] = useState(false);
   const [historyDialogOpen, setHistoryDialogOpen] = useState(false);
   const [searchingMergeTarget, setSearchingMergeTarget] = useState(false);
   const [mergeTarget, setMergeTarget] = useState<PatientSummary | null>(null);
@@ -236,6 +238,8 @@ export function PatientDetailPage() {
             conditions={patient.conditions}
             familyHistoryRows={patient.familyHistoryRows}
             personalHistory={patient.personalHistory}
+            restricted={patient.hasRestrictedHistory}
+            onViewRestricted={() => setRestrictedDialogOpen(true)}
             onAdd={() => setHistoryDialogOpen(true)}
           />
         </div>
@@ -254,6 +258,8 @@ export function PatientDetailPage() {
         values={patientDetailToFormValues(patient)}
         onChange={handlePatientHistoryChange}
       />
+
+      {restrictedDialogOpen && <RestrictedInfoDialog patientId={patient.id} patientName={patient.fullName} onGranted={() => setRestrictedDialogOpen(false)} onClose={() => setRestrictedDialogOpen(false)} />}
 
       {editing && <PatientEditDialog patient={patient} onClose={() => setEditing(false)} />}
 

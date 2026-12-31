@@ -4,9 +4,10 @@
  */
 
 import { escapeHtml, formatDate, formatDateTime, vnDateParts } from './medical-record-html-utils';
-import type { ExamMark } from '@nexamed/shared';
+import type { ExamMark, SignedProcedure } from '@nexamed/shared';
 import { renderGynecologicalExamSheet } from './gynecological-exam-sheet';
 import { MS15_CSS, MS15_FIT_SCRIPT, type MedicalRecordBirthHistory, type MedicalRecordFormOptions, type MedicalRecordVaccineCount } from './render-ms15-form-html';
+import { renderProcedureSheet } from './procedure-record-sheet';
 import { renderRecordFormPages } from './record-form';
 
 export type MedicalRecordDiagnosisType = 'PRIMARY' | 'SECONDARY';
@@ -264,6 +265,8 @@ export interface EncounterMedicalRecordDocument {
   paraclinicalResults: MedicalRecordParaclinicalResult[];
   /** Dịch vụ đã chỉ định nhưng khách không làm (#280) — bỏ trống/rỗng = không in mục này. */
   declinedOrderItems?: MedicalRecordDeclinedItem[];
+  /** Phiếu thủ thuật đã ký của lượt khám (#374). */
+  procedures?: SignedProcedure[];
   prescriptionItems: MedicalRecordPrescriptionItem[];
   prescriptionDocuments?: MedicalRecordPrescriptionDocument[];
   generatedAt: string;
@@ -324,7 +327,19 @@ function renderVisit(doc: EncounterMedicalRecordDocument, options: MedicalRecord
   </section>`
     : '';
 
-  const attached = `${examSheet}${clsSheets}${prescriptionSheet}`;
+  const diagnosisText = doc.diagnoses.map((d) => (d.icd10Code ? `${d.icd10Name} (${d.icd10Code})` : d.icd10Name)).join('; ');
+  const procedureSheets = (doc.procedures ?? [])
+    .map(
+      (p) => `<section class="attached">
+    ${clinicHeader}
+    <div class="doc-title">Phiếu thủ thuật</div>
+    <p class="meta">${patientLine}</p>
+    ${renderProcedureSheet(p, diagnosisText)}
+  </section>`,
+    )
+    .join('');
+
+  const attached = `${examSheet}${procedureSheets}${clsSheets}${prescriptionSheet}`;
   const attachedFooter = `${options.footerNote?.trim() ? `<p class="footer-note">${escapeHtml(options.footerNote.trim())}</p>` : ''}<div class="footer">Xuất lúc ${formatDateTime(doc.generatedAt)} · Lý do xuất: ${escapeHtml(doc.reason)}</div>`;
 
   return `<div class="visit">

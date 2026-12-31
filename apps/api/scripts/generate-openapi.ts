@@ -340,6 +340,8 @@ import {
   diagnosisSuggestionRequestSchema,
   diagnosisSuggestionResponseSchema,
   icd10SuggestionStatusSchema,
+  addRestrictedIcd10RequestSchema,
+  listRestrictedIcd10ResponseSchema,
   createInsuranceCardRequestSchema,
   attachCareEpisodeEncountersRequestSchema,
   birthHistoryResponseSchema,
@@ -468,6 +470,7 @@ import {
   saveInsuranceCardResponseSchema,
   updateInsuranceCardRequestSchema,
   consultationDetailResponseSchema,
+  prescriptionPrintInfoQuerySchema,
   prescriptionPrintInfoSchema,
   createAppointmentRequestSchema,
   createExamStationRequestSchema,
@@ -817,6 +820,7 @@ import {
   amendParaclinicalResultRequestSchema,
   listClinicalOrdersQuerySchema,
   listClinicalOrdersResponseSchema,
+  printClinicalOrderResponseSchema,
   listParaclinicalLookupQuerySchema,
   listParaclinicalLookupResponseSchema,
   listPatientIndicatorsResponseSchema,
@@ -1896,9 +1900,9 @@ registry.registerPath({
   method: 'get',
   path: '/api/v1/encounters/{id}/prescription-print-info',
   tags: ['encounter'],
-  summary: 'Thông tin bệnh nhân in thêm trên đơn thuốc (mã BN, CCCD giải mã nếu có quyền xem hồ sơ bệnh nhân, địa chỉ, SĐT, cân nặng, tháng tuổi, người thân) — gọi khi bấm In, ghi nhật ký xem',
+  summary: 'Thông tin bệnh nhân in thêm trên đơn thuốc (mã BN, CCCD giải mã nếu có quyền xem hồ sơ bệnh nhân, địa chỉ, SĐT, cân nặng, tháng tuổi, người thân), ghi nhật ký xem; `forPrint=true` khi bấm In thì trả chẩn đoán đủ',
   security: [{ bearerAuth: [] }],
-  request: { params: encounterActionIdParams },
+  request: { params: encounterActionIdParams, query: prescriptionPrintInfoQuerySchema },
   responses: {
     200: jsonResponse('Thành công', envelope(prescriptionPrintInfoSchema)),
     401: errorResponse('Thiếu hoặc sai access token'),
@@ -5693,6 +5697,29 @@ for (const p of GYN_CARE_PATHS) {
       403: errorResponse(`Không có quyền ${p.permission}`),
       ...(p.params ? { 404: errorResponse('Không tìm thấy (không tồn tại, thuộc công ty khác, hoặc ghi vào chi nhánh khác)') } : {}),
       ...(p.body ? { 409: errorResponse('Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION)') } : {}),
+    },
+  });
+}
+
+const RESTRICTED_ICD10_PATHS: { method: 'get' | 'post' | 'delete'; path: string; summary: string; permission: string; body?: z.ZodTypeAny }[] = [
+  { method: 'get', path: 'restricted-icd10-codes', summary: 'Danh mục mã bệnh hạn chế xem: mã mặc định và mã phòng khám thêm', permission: 'reference_catalog.read' },
+  { method: 'post', path: 'restricted-icd10-codes', summary: 'Thêm mã bệnh hạn chế xem', permission: 'reference_catalog.manage', body: addRestrictedIcd10RequestSchema },
+  { method: 'delete', path: 'restricted-icd10-codes/{id}', summary: 'Bỏ mã phòng khám đã thêm', permission: 'reference_catalog.manage' },
+];
+for (const p of RESTRICTED_ICD10_PATHS) {
+  registry.registerPath({
+    method: p.method,
+    path: `/api/v1/${p.path}`,
+    tags: ['restricted-diagnosis'],
+    summary: `${p.summary} (#373)`,
+    security: [{ bearerAuth: [] }],
+    request: { ...(p.method === 'delete' ? { params: idParams('id') } : {}), ...(p.body ? { body: { content: { 'application/json': { schema: p.body } } } } : {}) },
+    responses: {
+      [p.body ? 201 : 200]: jsonResponse('Danh sách sau khi thực hiện', envelope(listRestrictedIcd10ResponseSchema)),
+      401: errorResponse('Thiếu hoặc sai access token'),
+      403: errorResponse(`Không có quyền ${p.permission}`),
+      ...(p.method === 'delete' ? { 404: errorResponse('Không tìm thấy (không tồn tại hoặc thuộc công ty khác)') } : {}),
+      ...(p.body ? { 422: errorResponse('Mã không có trong danh mục hoặc đã hạn chế rồi (RESTRICTED_ICD10_INVALID)') } : {}),
     },
   });
 }
@@ -10793,7 +10820,7 @@ registry.registerPath({
   security: [{ bearerAuth: [] }],
   request: { params: clinicalOrderParams },
   responses: {
-    200: jsonResponse('Đã ghi audit', envelope(z.object({ ok: z.boolean() }))),
+    200: jsonResponse('Đã ghi audit; kèm chẩn đoán đủ để ghi lên phiếu', envelope(printClinicalOrderResponseSchema)),
     401: errorResponse('Thiếu hoặc sai access token'),
     403: errorResponse('Không có quyền clinical_order.read'),
     404: errorResponse('Lượt khám chưa có phiếu chỉ định (hoặc không tìm thấy)'),

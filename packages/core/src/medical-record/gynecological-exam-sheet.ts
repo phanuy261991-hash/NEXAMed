@@ -1,7 +1,7 @@
 import { DIAGRAM_SHAPES, EXAM_DIAGRAMS, EXAM_MARK_KIND_LABELS, examMarkPosition, type ExamDiagram, type ExamMark } from '@nexamed/shared';
 import { escapeHtml } from './medical-record-html-utils';
 
-function diagramSvg(diagram: ExamDiagram, marks: { mark: ExamMark; no: number }[]): string {
+export function diagramSvg(diagram: ExamDiagram, marks: { mark: Pick<ExamMark, 'x' | 'y'>; no: number }[]): string {
   const { width, height, label, paths, texts } = DIAGRAM_SHAPES[diagram];
   const lines = paths.map((p) => `<path d="${p.d}" stroke-width="${p.w}"${p.dash ? ` stroke-dasharray="${p.dash}"` : ''}/>`).join('');
   const names = texts.map((t) => `<text x="${t.x}" y="${t.y}">${t.text}</text>`).join('');

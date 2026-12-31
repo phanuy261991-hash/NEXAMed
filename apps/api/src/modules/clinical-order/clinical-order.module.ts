@@ -4,6 +4,7 @@ import { CareEpisodeModule } from '../care-episode/care-episode.module';
 import { ClinicModule } from '../clinic/clinic.module';
 import { EncounterModule } from '../encounter/encounter.module';
 import { PricingModule } from '../pricing/pricing.module';
+import { RestrictedDiagnosisModule } from '../restricted-diagnosis/restricted-diagnosis.module';
 import { TechnicalServiceModule } from '../technical-service/technical-service.module';
 import { ClinicalOrderBookController } from './clinical-order-book.controller';
 import { ClinicalOrderBookService } from './clinical-order-book.service';
@@ -19,7 +20,7 @@ import { ServiceDeclineService } from './service-decline.service';
  * (một chiều). `exports: [ClinicalOrderRepository]` — GĐ4 (hàng đợi, kết quả) đọc dòng chỉ định trong cùng transaction.
  */
 @Module({
-  imports: [BillingModule, CareEpisodeModule, ClinicModule, EncounterModule, PricingModule, TechnicalServiceModule],
+  imports: [BillingModule, CareEpisodeModule, ClinicModule, EncounterModule, PricingModule, RestrictedDiagnosisModule, TechnicalServiceModule],
   controllers: [ClinicalOrderController, ClinicalOrderBookController, ServiceDeclineController],
   providers: [ClinicalOrderService, ClinicalOrderBookService, ClinicalOrderRepository, ServiceDeclineService],
   exports: [ClinicalOrderRepository],

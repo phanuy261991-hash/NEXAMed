@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
@@ -7,7 +7,7 @@ import ExcelJS from 'exceljs';
 import request from 'supertest';
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
-import { getVietnamDateString } from '@nexamed/core';
+import { PDF_RENDERER_PORT, getVietnamDateString, type PdfRendererPort } from '@nexamed/core';
 import { addMonths, emptyProcedureInput, type GynCareResponse, type ListGynFollowUpsResponse, type ProcedureForm, type ProcedureInput, type ProcedureView } from '@nexamed/shared';
 import { AppModule } from '../../app.module';
 import { ResponseInterceptor } from '../../common/response.interceptor';
@@ -433,6 +433,29 @@ describe('HTTP e2e — Phụ khoa S7', () => {
       expect(await treatment()).toMatchObject({ outcome: 'LEEP', next: { action: 'HPV', dueOn: addMonths(today, 12) } });
       ok(await post(token.doctor, `/procedures/${treat}/amend`, { version: done.record!.version, amendmentReason: 'Đổi hẹn', data: form('CERVICAL_TREATMENT', { treatment: { method: 'LEEP', hpvOn: shift(200) } }) }));
       expect((await treatment())!.next).toMatchObject({ action: 'HPV', dueOn: shift(200) });
+    });
+
+    it('bệnh án in: chỉ phiếu đã ký, bản đính chính mới nhất; phiếu nháp, cam kết, lời dặn về nhà không vào', async () => {
+      const v = await visit(await createPatient(), [service.COLPOSCOPY, service.OTHER, service.IUD]);
+      const [colpo, other, iud] = v.items as [string, string, string];
+      const signed = ok<ProcedureView>(await sign(colpo, form('COLPOSCOPY', { ...colposcopy('GRADE1', true), description: 'Bản ký đầu' })));
+      ok(await post(token.doctor, `/procedures/${colpo}/amend`, { version: signed.record!.version, amendmentReason: 'Sửa mô tả', data: form('COLPOSCOPY', { ...colposcopy('GRADE1', true), description: 'Bản đính chính' }) }));
+      ok(await sign(iud, form('IUD', device('IUD'))));
+      ok(await put(token.doctor, `/procedures/${other}`, { data: form('OTHER', { description: 'Phiếu còn nháp' }) }));
+      await privileged.encounter.update({ where: { id: v.id }, data: { status: 'COMPLETED', completedAt: new Date() } });
+
+      const spy = vi.spyOn(app.get<PdfRendererPort>(PDF_RENDERER_PORT), 'renderHtmlToPdf').mockResolvedValue(Buffer.from('%PDF-gia'));
+      try {
+        expect((await post(token.doctor, `/encounters/${v.id}/medical-record/export`, { reason: 'Người bệnh xin bản sao' })).status).toBe(200);
+        const html = spy.mock.calls.map((c) => c[0]).join('');
+        expect(html.match(/<div class="doc-title">Phiếu thủ thuật<\/div>/g)).toHaveLength(2);
+        expect(html).toMatch(/Thủ thuật: thủ thuật COLPOSCOPY, sinh thiết \(\d\d\/\d\d\/\d{4}\); đặt vòng tránh thai \(/);
+        expect(html).toContain('Nhận định độ 1 (nhẹ); sinh thiết 2 mẫu; không tai biến.');
+        expect(html).toContain('Bản đính chính');
+        expect(html).not.toMatch(/Bản ký đầu|Phiếu còn nháp|Nguy cơ riêng|Dặn riêng/);
+      } finally {
+        spy.mockRestore();
+      }
     });
 
     it('hai người cùng ký phiếu mới: đúng một người được', async () => {

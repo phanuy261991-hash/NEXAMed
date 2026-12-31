@@ -109,7 +109,7 @@ export class PrescriptionInteropDataService {
     const { encounter, prescription, diagnoses, notes, plan, stored, submissions } = rows;
 
     // Bên ngoài transaction: mỗi service/port tự mở transaction riêng.
-    const patient = await this.patientService.getPatient(tenantId, encounter.patientId);
+    const patient = await this.patientService.getPatient(tenantId, encounter.patientId, 'INTERNAL');
     const provinceCode = patient.address?.province;
     const wardCode = patient.address?.ward;
     const [provinces, wards] = await this.unitOfWork.runInTenantScope(tenantId, (tx) =>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { MagnifyingGlass, PencilSimple } from '@phosphor-icons/react';
 import type { FamilyRelation, PatientGender } from '@nexamed/shared';
 import { calculateAgeYears, computeAgeLabel, computeBirthYear, findRepeatedFamilyConditions } from './patient-form.utils';
+import { RestrictedText } from '../obgyn-history/RestrictedInfo';
 import { PhoneDuplicateWarning } from './PhoneDuplicateWarning';
 import { PatientHistoryDialog } from './PatientHistoryDialog';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
@@ -56,6 +57,8 @@ export interface PatientFormValues {
   conditions: ConditionDraft[];
   /** Tiền sử gia đình có cấu trúc (Sprint 5) — thay ô text "Tiền sử gia đình" cũ. */
   familyHistoryRows: FamilyHistoryRowDraft[];
+  /** Hồ sơ còn bệnh nền hoặc tiền sử gia đình người này không thấy (#373): lưu lại thì máy chủ giữ nguyên các dòng đó. */
+  hasRestrictedHistory: boolean;
   relativeFullName: string;
   relativeRelationship: string;
   relativePhone: string;
@@ -81,6 +84,7 @@ export const EMPTY_PATIENT_FORM: PatientFormValues = {
   personalHistory: '',
   conditions: [],
   familyHistoryRows: [],
+  hasRestrictedHistory: false,
   relativeFullName: '',
   relativeRelationship: '',
   relativePhone: '',
@@ -441,6 +445,7 @@ export function PatientFormFields({
                         : 'empty'
                   }
                 />
+                {values.hasRestrictedHistory && <RestrictedText />}
                 <HistorySummaryPill label="Dị ứng" count={values.allergenIds.length} tone={values.allergenIds.length > 0 ? 'rose' : 'empty'} />
               </div>
               <button

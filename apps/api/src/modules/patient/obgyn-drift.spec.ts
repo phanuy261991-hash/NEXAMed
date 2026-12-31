@@ -93,6 +93,26 @@ describe('gói Sản phụ khoa: web khớp shared', () => {
     }
   });
 
+  it('chữ phiếu thủ thuật: tờ in riêng ở web và trang kèm trong bệnh án giống nhau', async () => {
+    const web = (await webFeature('gyn-care/procedure-print.ts')) as unknown as Pick<typeof shared, 'procedureTimeText' | 'procedureTitle' | 'procedureRows'>;
+    const { sampleProcedureRecord } = (await webFeature('print-template/procedure-print-samples.ts')) as unknown as { sampleProcedureRecord: (form: shared.ProcedureForm) => { data: shared.ProcedureInput; typeName: string; serviceName: string } };
+    for (const form of shared.PROCEDURE_FORMS) {
+      const { data, typeName, serviceName } = sampleProcedureRecord(form);
+      const variants: shared.ProcedureInput[] = [
+        data,
+        shared.emptyProcedureInput(form),
+        { ...data, endedAt: '2026-12-30T18:05:00.000Z', complication: 'OTHER', complicationNote: 'Ngất', specimen: { sent: true, count: null } },
+        ...(data.device ? shared.DEVICE_ACTIONS.map((action) => ({ ...data, description: 'Ghi thêm', device: { ...data.device!, action, removeReason: 'Muốn có thai' } })) : []),
+        ...(data.colposcopy ? [{ ...data, colposcopy: { ...data.colposcopy, adequacy: 'INADEQUATE' as const, curettage: true, biopsy: false } }] : []),
+      ];
+      for (const v of variants) {
+        expect(web.procedureTitle(form, serviceName, v)).toBe(shared.procedureTitle(form, serviceName, v));
+        expect(web.procedureRows(form, v, typeName)).toEqual(shared.procedureRows(form, v, typeName));
+        expect(web.procedureTimeText(v)).toBe(shared.procedureTimeText(v));
+      }
+    }
+  });
+
   it('hồ sơ thai kỳ: nhãn, mốc và phép tính', () => {
     for (const key of ['DATING_METHOD_LABELS', 'CHORIONICITY_LABELS', 'PREGNANCY_RISK_LEVEL_LABELS', 'PREGNANCY_RISK_FACTORS', 'PREGNANCY_RISK_FACTOR_LABELS', 'EPISODE_OUTCOME_LABELS', 'PREGNANCY_EPISODE_LIMITS', 'OVERDUE_DAYS', 'TERM_DAYS'] as const) {
       expect(pregnancy[key], key).toEqual(shared[key]);

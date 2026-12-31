@@ -25,6 +25,7 @@ import { useMaternityPackAction, usePatientMaternityPackQuery } from '../materni
 import { ChargeSeparatelyDialog, PackPaymentCell } from '../maternity-pack/PackCoverage';
 import { TECHNICAL_SERVICE_KIND_LABELS } from '../paraclinical/paraclinical-labels';
 import { useTechnicalServicesQuery } from '../paraclinical/paraclinical.queries';
+import { diagnosisListText } from '../obgyn-history/obgyn-history-view';
 import { getServicePackage, resolvePrices } from '../pricing/pricing.api';
 import { useServicePackagesQuery } from '../pricing/pricing.queries';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
@@ -240,7 +241,7 @@ export function ClinicalOrderPanel({
 
   async function handlePrint() {
     if (!serverOrder) return;
-    await printMutation.mutateAsync();
+    if (!(await run(() => printMutation.mutateAsync()))) return;
     setTimeout(() => window.print(), 100);
   }
 
@@ -618,7 +619,7 @@ export function ClinicalOrderPanel({
           patientGender={patientGender}
           patientPhone={patientPhone}
           encounterNo={encounterNo}
-          diagnosisLabel={diagnosisLabel}
+          diagnosisLabel={printMutation.data?.diagnoses ? diagnosisListText(printMutation.data.diagnoses) : diagnosisLabel}
           doctorName={doctorName}
           printedAt={new Date().toISOString()}
         />

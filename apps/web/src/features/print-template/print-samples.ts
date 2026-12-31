@@ -92,6 +92,7 @@ export function buildSamplePrescriptionVariant(variant: SamplePrescriptionVarian
     guardian: { fullName: 'Nguyễn Văn Nam', relationship: 'Chồng' },
     insurance: SAMPLE_INSURANCE,
     pregnancy: null,
+    diagnoses: [],
   };
   if (variant === 'CHILD') {
     return {

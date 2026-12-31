@@ -431,7 +431,7 @@ Mockup đã duyệt: https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7. Kế ho�
 - **Điều dưỡng ghi được mục hạn chế nhưng lưu xong không xem lại được**; ghi chú mới nối thêm vào ghi chú cũ, không ghi đè cái mình không thấy.
 - **In bệnh án theo quyền người in**: không có quyền thì bỏ phần hạn chế và ghi "Có thông tin hạn chế". Đang mở khẩn thì in đủ, có nhật ký. Tiền sử vào mục III.2, kết quả khám vào mục IV.2 của mẫu 15/BV-01, hình vẽ in trang kèm.
 - Gộp hồ sơ bệnh nhân: tiền sử chuyển sang hồ sơ đích khi bên đó chưa có; đã có thì giữ của đích.
-- **Chưa làm, đã chốt làm sau S1**: che mã bệnh nhạy cảm trong chẩn đoán. Tới lúc đó, chẩn đoán HIV, giang mai, phá thai vẫn hiện như mã khác.
+- Che mã bệnh nhạy cảm trong chẩn đoán: làm sau, xong ở #373.
 
 ## 361 — Gói Sản phụ khoa S2: hồ sơ thai kỳ (28/12/2026, chủ dự án chốt 8 câu)
 
@@ -458,7 +458,7 @@ Mockup đã duyệt: https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs. Điểm 
 - **Kết quả HIV, giang mai là thông tin hạn chế (#360)**: che ở tab Kết quả CLS, phiếu kết quả in, tệp kết quả, sổ và giấy khám thai. Cổng đọc kết quả che mặc định, nơi gọi phải xin rõ mới được đọc đủ. Người nhập và duyệt xét nghiệm vẫn thấy ở màn làm việc của họ.
 - **Sổ khám thai A3/CSYT**: 29 cột, theo chi nhánh, gồm lượt đã hoàn tất có phiếu khám thai. Máy chủ dựng và che từng ô nên màn hình, bản in và Excel giống nhau. Mở khẩn không áp dụng cho sổ, vì sổ là xem hàng loạt. Tối đa 366 ngày; màn hình và bản in 1.000 lượt, Excel 10.000 lượt. Xuất Excel có nhật ký.
 - **Quyền mới**: `antenatal_exam.read`, `antenatal_exam.update`, `pregnancy_follow_up.read`, `pregnancy_follow_up.contact`, `antenatal_register.read`. Lễ tân chỉ có hai quyền `pregnancy_follow_up`. Bác sĩ ghi phiếu khám thai của lượt mình khám, nhưng đánh dấu mốc được cho mọi thai kỳ, vì mốc thuộc hồ sơ dùng chung (#359).
-- **Chưa làm**: số đo thai và nước ối (S4); che mã bệnh nhạy cảm trong chẩn đoán và bệnh nền, nên bệnh nền vẫn hiện ở cột Tiền sử của sổ.
+- **Chưa làm**: số đo thai và nước ối (S4). Che mã bệnh nhạy cảm trong chẩn đoán và bệnh nền đã xong ở #373.
 
 ## 363 — Gói Sản phụ khoa S4: siêu âm sản phụ khoa (29/12/2026, chủ dự án chốt 8 câu)
 
@@ -544,7 +544,7 @@ Mockup đã duyệt: https://claude.ai/artifact/TWfMFfrYhNntKy6jJgRzNC. Căn c�
 - **Kho**: chọn mặt hàng và lô chỉ để ghi nhận; trừ kho và tính tiền vẫn theo phiếu xuất kho.
 - **Sáu quyền mới**: `gyn_care.read` (bác sĩ, điều dưỡng), `gyn_care.update` và `procedure_record.update` (bác sĩ), `gyn_care.support` (bác sĩ, điều dưỡng: mũi tiêm, theo dõi sau thủ thuật), `gyn_follow_up.read` và `gyn_follow_up.contact` (thêm lễ tân). Lễ tân ở trang theo dõi chỉ thấy "Đến hạn khám phụ khoa" và ngày; máy chủ không gửi kết quả hay biện pháp.
 - **Chi nhánh**: tầm soát và tránh thai đi theo người bệnh, chi nhánh nào cũng xem và ghi tiếp được. Phiếu thủ thuật ghi ở chi nhánh của lượt khám, nơi khác chỉ xem. Trang theo dõi chỉ hiện người có lần ghi mới nhất ở chi nhánh đang làm việc. Danh mục loại tránh thai chung cả công ty.
-- **Nguy cơ, lời dặn và giấy cam kết của thủ thuật do người viết mã soạn, cần bác sĩ và pháp lý đọc trước khi dùng thật.** Phiếu thủ thuật chưa vào bệnh án in.
+- **Nguy cơ, lời dặn và giấy cam kết của thủ thuật do người viết mã soạn, cần bác sĩ và pháp lý đọc trước khi dùng thật.** Phiếu thủ thuật vào bệnh án in từ #374.
 - **Khác mockup**: thêm "Điều trị" và "VIA" ở việc tiếp theo, phân loại; thêm "Sửa việc tiếp theo", "Ngừng dùng", "Xoá ghi nhầm"; ô "Được trễ" cho thuốc tiêm phòng khám thêm; phiếu phải lưu có giờ bắt đầu rồi mới ghi theo dõi; dải gợi ý sau khi duyệt chỉ hiện với người xem được phần phụ khoa và không có ở hộp duyệt kết quả đối tác; còn lâu thì ghi "còn … năm, tháng" thay số ngày.
 - **Lỗi chung đã sửa**: tờ in mở từ hộp ở màn khám bị lệch và mất đầu trang, vì nằm trong khung có vị trí riêng; ba tờ in của S6 cũng bị. Nay tờ in ẩn gắn thẳng vào thân trang (`shared/print/PrintPortal.tsx`), nhiều tờ một lần in thì bọc `PrintStack`.
 
@@ -617,3 +617,31 @@ Phần gửi đơn đã xong từ 20/10/2026 (#242), mới thử với cổng gi
 - **Mã thuốc quốc gia**: tài liệu ghi "Cục Khám Chữa Bệnh chưa có quy định". Phần mềm đang bắt buộc đủ 20 ký tự theo Quyết định 808, thiếu là không gửi. Phải hỏi trước khi nới.
 - **Mã cơ sở 5 ký tự có thể có chữ** (001 đến ZZZ); phần mềm chỉ nhận 5 chữ số. Chưa sửa vì mã này dùng chung với thẻ BHYT.
 - Không thấy môi trường thử nào trong tài liệu. Các câu đã có trả lời được ghi ở `docs/product/prescription-interop-questions.md`.
+
+## 373 — Che mã bệnh nhạy cảm và danh mục "Mã bệnh hạn chế xem" (31/12/2026)
+
+Chủ dự án duyệt mockup 31/12/2026 (https://claude.ai/artifact/5xtiGZx7FtxrTUzHxWxzZh), yêu cầu thêm: phòng khám tự bổ sung mã ngoài danh sách mặc định.
+
+- **Che gì**: HIV, bệnh lây qua đường tình dục, phá thai; ở chẩn đoán, bệnh nền và tiền sử gia đình. Người không có quyền thấy "Có thông tin hạn chế", bệnh khác vẫn hiện.
+- **Ai thấy đủ**: bác sĩ từng khám người bệnh, người có quyền `restricted_info.read`, người đang mở khẩn hồ sơ đó (ghi lý do, nhập lại mật khẩu).
+- **Che ở máy chủ trước khi trả dữ liệu**: màn khám, lịch sử khám, hồ sơ người bệnh, Hẹn tái khám, Phiếu chỉ định, Sổ khám bệnh (màn hình, Excel, bản in) và bệnh án in theo quyền của người in.
+- **Giữ đủ**: đơn thuốc in, phiếu chỉ định in, gói gửi cổng đơn thuốc, quầy thuốc, báo cáo chỉ đếm số ca. Máy chủ chỉ trả chẩn đoán đủ cho người có quyền in đúng chứng từ đó, và ghi nhật ký `encounter.restricted_diagnosis_printed`. Không lấy được chẩn đoán thì báo lỗi và không in.
+- **Lọc Sổ khám theo mã bị che** thì không ra lượt đó, để bộ lọc không làm lộ bệnh.
+- **Lưu không làm mất mã**: người không thấy mã mà sửa bệnh nền hoặc tiền sử gia đình thì mã hạn chế được giữ lại. Chẩn đoán có mã bị che thì khoá sửa, muốn sửa phải mở khẩn.
+- **Danh mục**: mã mặc định nằm trong mã nguồn (`packages/core/src/icd10/restricted.ts`), không bỏ được. Mã phòng khám thêm ở bảng `restricted_icd10_code`, bỏ được. Chung cả công ty; mã nhóm che cả mã con; áp dụng ngay cho lượt khám cũ.
+- **Giới hạn**:
+  - Chữ bác sĩ tự gõ (chẩn đoán sơ bộ, ghi chú, lời dặn) không che được.
+  - Nhật ký đính chính chẩn đoán ghi trước bản này còn chứa mã; từ nay không ghi mã nữa.
+  - Mở khẩn áp cho một hồ sơ, không mở bộ lọc theo mã ở Sổ khám.
+  - Hồ sơ có mã bị che thì cả hai khối tiền sử đều báo hạn chế, vì máy chủ không cho biết mã nằm ở khối nào.
+- **Lỗi có từ trước, sửa cùng đợt**: người không có quyền in bấm "In đơn" thì màn hình không báo gì. Nguyên nhân: lỗi của lệnh ghi nhận in không được bắt. Nay báo "Chưa in được đơn" kèm lý do. Kịch bản Chrome giữ ca này.
+- Test: `restricted-diagnosis-http.spec.ts` (công ty khác, chi nhánh khác, quyền), `restricted-diagnosis.spec.ts` (web), `scripts/ui-audit/restricted-diagnosis-check.cjs` (Chrome qua IP LAN).
+
+## 374 — Phiếu thủ thuật vào bệnh án in (31/12/2026)
+
+- **Chỉ phiếu đã ký.** Bản đính chính thay bản gốc.
+- **Tóm tắt** ở mục IV.5 "Đã xử lý" (ngày, tên, người làm, kết quả) và ở mục 4 của Tổng kết. **Nguyên phiếu** ở trang kèm "Phiếu thủ thuật", sau hình khám, trước phiếu cận lâm sàng; soi cổ tử cung có hình.
+- Giấy cam kết và lời dặn về nhà không vào bệnh án in. Phá thai có hồ sơ riêng, không nằm ở đây.
+- Chẩn đoán trên trang kèm che theo quyền người in, như #373.
+- Khác mockup một chỗ: nhận định soi in theo nhãn thật của phiếu, ví dụ "Nhận định độ 1 (nhẹ)", thay cho chữ mẫu "Nghi tổn thương nhẹ".
+- Tên viết tắt như "LEEP" giữ nguyên chữ hoa khi đứng giữa câu.

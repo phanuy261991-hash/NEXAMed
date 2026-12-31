@@ -16,6 +16,7 @@ import {
 import {
   FOLLOW_UP_REMINDER_RESULT_LABEL,
   FOLLOW_UP_STATUS_LABEL,
+  RESTRICTED_INFO_NOTICE,
   type CreateFollowUpReminderRequest,
   type DataScope,
   type FollowUpItem,
@@ -30,6 +31,7 @@ import { findAllPermissionsForUser } from '../../infrastructure/persistence/perm
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { ClinicProfileService } from '../clinic/clinic-profile.service';
+import { RestrictedDiagnosisService, type DiagnosisViewer } from '../restricted-diagnosis/restricted-diagnosis.service';
 import { FollowUpRepository, type FollowUpCursor, type FollowUpFilter, type FollowUpRow } from './follow-up.repository';
 
 interface Actor {
@@ -65,6 +67,7 @@ export class FollowUpService {
     private readonly unitOfWork: UnitOfWorkService,
     private readonly repository: FollowUpRepository,
     private readonly clinicProfileService: ClinicProfileService,
+    private readonly restrictedDiagnosis: RestrictedDiagnosisService,
     @Inject(DOCTOR_DIRECTORY_PORT) private readonly doctorDirectory: DoctorDirectoryPort,
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfig: ClinicConfigReaderPort,
   ) {}
@@ -98,21 +101,28 @@ export class FollowUpService {
       const [counts, rows] = await Promise.all([this.repository.countTabs(tx, filter), this.repository.list(tx, filter, query.tab, cursor, query.limit)]);
       const hasMore = rows.length > query.limit;
       const page = hasMore ? rows.slice(0, query.limit) : rows;
-      const items = await this.toItems(tx, actor.tenantId, page, today, 'encounter.read_clinical' in permissions);
+      const items = await this.toItems(tx, actor, page, today, 'encounter.read_clinical' in permissions);
       return { items, nextCursor: hasMore ? encodeCursor(page[page.length - 1]!) : null, counts };
     });
   }
 
-  private async toItems(tx: Parameters<FollowUpRepository['doctorNames']>[0], tenantId: string, rows: readonly FollowUpRow[], today: string, canViewClinical: boolean): Promise<FollowUpItem[]> {
+  private async toItems(tx: Parameters<FollowUpRepository['doctorNames']>[0], viewer: DiagnosisViewer, rows: readonly FollowUpRow[], today: string, canViewClinical: boolean): Promise<FollowUpItem[]> {
+    const { tenantId } = viewer;
     const encounterIds = rows.map((r) => r.encounterId);
     const doctorIds = [...new Set(rows.map((r) => r.doctorId).filter((id): id is string => id !== null))];
     const [doctorNames, stats, diagnoses] = await Promise.all([
       this.repository.doctorNames(tx, tenantId, doctorIds),
       this.repository.reminderStats(tx, tenantId, encounterIds),
-      canViewClinical ? this.repository.primaryDiagnosisNames(tx, tenantId, encounterIds) : Promise.resolve(new Map<string, string>()),
+      canViewClinical ? this.repository.primaryDiagnoses(tx, tenantId, encounterIds) : Promise.resolve(new Map<string, { code: string; name: string }>()),
     ]);
+    const hides = await this.restrictedDiagnosis.hidesFor(
+      tx,
+      viewer,
+      rows.flatMap((r) => (diagnoses.has(r.encounterId) ? [{ patientId: r.patientId, code: diagnoses.get(r.encounterId)!.code }] : [])),
+    );
     return rows.map((r) => {
       const s = stats.get(r.encounterId);
+      const dx = diagnoses.get(r.encounterId);
       return {
         encounterId: r.encounterId,
         encounterNo: r.encounterNo,
@@ -125,7 +135,7 @@ export class FollowUpService {
         sourceDate: r.sourceDate,
         doctorId: r.doctorId,
         doctorName: r.doctorId ? (doctorNames.get(r.doctorId) ?? null) : null,
-        diagnosisName: canViewClinical ? (diagnoses.get(r.encounterId) ?? null) : null,
+        diagnosisName: dx ? (hides(r.patientId, dx.code) ? RESTRICTED_INFO_NOTICE : dx.name) : null,
         reminderCount: s?.count ?? 0,
         lastReminder: s?.last ? { remindedAt: s.last.remindedAt.toISOString(), result: s.last.result, byName: s.last.byName } : null,
       };
@@ -173,7 +183,7 @@ export class FollowUpService {
     const items = await this.unitOfWork.runInTenantScope(actor.tenantId, async (tx) => {
       const permissions = await findAllPermissionsForUser(tx, actor.tenantId, actor.userId);
       const rows = await this.repository.list(tx, filter, query.tab, null, EXPORT_ROW_LIMIT);
-      return this.toItems(tx, actor.tenantId, rows.slice(0, EXPORT_ROW_LIMIT), today, 'encounter.read_clinical' in permissions);
+      return this.toItems(tx, actor, rows.slice(0, EXPORT_ROW_LIMIT), today, 'encounter.read_clinical' in permissions);
     });
 
     const workbook = new ExcelJS.Workbook();

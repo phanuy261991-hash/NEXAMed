@@ -91,6 +91,13 @@ Lý do `doctor.encounter.read = global` (không phải `personal`+break-glass nh
 - Gọi `NotificationPort` báo `clinic_admin`/`system_admin` — **v1 adapter vẫn no-op** (chỉ ghi log), gửi thật (SMS/Zalo) là việc của giai đoạn sau khi `NotificationPort` có adapter thật (xem `docs/DECISIONS.md` #015). Không tự ý cài adapter thật ở v1.
 - `break_glass_session` append-only như `audit_log` — không sửa/xoá.
 
+### Mã bệnh hạn chế xem (`docs/DECISIONS.md` #373)
+
+- Mọi nơi trả mã hoặc tên bệnh **kèm danh tính người bệnh** phải đi qua `RestrictedDiagnosisService` (`apps/api/src/modules/restricted-diagnosis/`): che trước khi trả, không để web tự che. Thêm màn hình, báo cáo hoặc tệp Excel mới có chẩn đoán thì thêm ca vào `restricted-diagnosis-http.spec.ts`.
+- Lưu danh sách bệnh thì giữ lại mã người gửi không thấy; lọc theo mã thì loại lượt bị che.
+- Chỉ trả chẩn đoán đủ để in khi người gọi có quyền in đúng chứng từ đó, kèm dòng nhật ký.
+- Không ghi mã bệnh vào nhật ký.
+
 Nguyên tắc chung: quyền kiểm ở tầng service/repository (guard đọc `role_permission` + lọc theo `data_scope`), không chỉ ẩn nút trên UI. `system_admin` **không** có `patient.read`/`encounter.read` nào ở mức nào — không có đường tắt xem dữ liệu lâm sàng thường trực, chỉ qua break-glass như mọi vai trò khác.
 
 **Hiện thực (chốt ở S2-01, `apps/api/src/common/permission.guard.ts`)**: `PermissionGuard` + decorator `@RequirePermission(module, action, { entityIdParam? })`. Guard gộp `data_scope` từ mọi vai trò user đang giữ (`maxDataScope`, lấy scope rộng nhất — `packages/core/src/rbac/data-scope.ts`); `none`/không có dòng `role_permission` nào → nếu route có `entityIdParam` thì thử `BreakGlassService.tryConsume()`, không có phiên hợp lệ thì `403` với `error.details.breakGlassAvailable: true`; route list/create không có `entityIdParam` nên bị chặn `none` là chặn hẳn, không break-glass được (đúng tinh thần "break-glass áp dụng khi bị chặn bởi scope cho một bản ghi cụ thể"). Scope khác `none` (`personal`/`department`/`global`) được gắn vào `req.dataScope` cho service/repository tự quyết định có cần lọc thêm hay không — **giới hạn đã biết**: các bảng chưa có khái niệm "chủ sở hữu" rõ ràng trong tài liệu này (ví dụ `patient`) coi `personal`/`department` tương đương `global` (không lọc), vì ma trận mặc định seed sẵn (`packages/core/src/rbac/permissions.ts`) không dùng hai scope đó cho các permission như vậy — chỉ trở thành vấn đề thật nếu `clinic_admin` tự cấu hình vai trò tuỳ biến qua ADM-07 (P1, chưa hiện thực).

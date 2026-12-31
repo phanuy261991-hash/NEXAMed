@@ -14,6 +14,8 @@ import { PregnancyDrugModule } from '../pregnancy-drug/pregnancy-drug.module';
 import { PregnancyDrugCheckService } from './pregnancy-drug-check.service';
 import { PregnancyStatusRepository } from './pregnancy-status.repository';
 import { PrescriptionInteropModule } from '../prescription-interop/prescription-interop.module';
+import { GynCareDataModule } from '../gyn-care/gyn-care-data.module';
+import { RestrictedDiagnosisModule } from '../restricted-diagnosis/restricted-diagnosis.module';
 import { EncounterController } from './encounter.controller';
 import { CurrentMedicationController } from './current-medication.controller';
 import { CurrentMedicationService } from './current-medication.service';
@@ -87,7 +89,7 @@ import { EncounterReaderAdapter } from '../../infrastructure/encounter/encounter
  * `INTEROP_SUBMISSION_SOURCE_PORT` do `PrescriptionInteropSourceModule` (@Global) cung cấp từ `PrescriptionInteropDataService` (export ở đây).
  */
 @Module({
-  imports: [PatientModule, ClinicModule, BillingModule, GeoModule, PrintTemplateModule, WorkShiftAssignmentModule, ReferenceCatalogModule, PrescriptionInteropModule, DrugInteractionModule, PregnancyDrugModule],
+  imports: [PatientModule, ClinicModule, BillingModule, GeoModule, PrintTemplateModule, WorkShiftAssignmentModule, ReferenceCatalogModule, PrescriptionInteropModule, DrugInteractionModule, PregnancyDrugModule, RestrictedDiagnosisModule, GynCareDataModule],
   controllers: [EncounterController, CurrentMedicationController, GynecologicalExamController, AntenatalExamController, AntenatalScheduleController, PregnancyFollowUpController, PostpartumExamController, AntenatalRegisterController],
   providers: [
     EncounterService,

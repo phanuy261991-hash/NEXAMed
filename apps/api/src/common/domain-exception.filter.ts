@@ -168,6 +168,7 @@ const DOMAIN_ERROR_STATUS: Record<string, number> = {
   LAB_PARTNER_IN_USE: HttpStatus.CONFLICT,
   INTEROP_SUBMISSION_NOT_SENDABLE: HttpStatus.CONFLICT,
   INTEROP_GUARDIAN_EDIT_FORBIDDEN: HttpStatus.FORBIDDEN,
+  RESTRICTED_DIAGNOSIS_LOCKED: HttpStatus.FORBIDDEN,
   DRUG_DUPLICATE_CODE: HttpStatus.CONFLICT,
   // Mặt hàng "Chỉ dùng nội bộ" (#297) không kê đơn được — xung đột với cấu hình mặt hàng (409).
   DRUG_INTERNAL_USE_ONLY: HttpStatus.CONFLICT,

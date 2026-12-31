@@ -95,7 +95,7 @@ export interface EncounterHistoryRow {
   checkedInAt: Date;
   doctorId: string | null;
   chiefComplaint: string | null;
-  diagnoses: { icd10: { nameVi: string } }[];
+  diagnoses: { icd10Code: string; icd10: { nameVi: string } }[];
 }
 
 /** Chỗ DUY NHẤT gọi Prisma cho bảng `encounter` — theo .claude/docs/coding-standards.md. Export
@@ -402,7 +402,7 @@ export class EncounterRepository {
         chiefComplaint: true,
         diagnoses: {
           where: { type: 'PRIMARY', deletedAt: null },
-          select: { icd10: { select: { nameVi: true } } },
+          select: { icd10Code: true, icd10: { select: { nameVi: true } } },
         },
       },
       orderBy: { checkedInAt: 'desc' },

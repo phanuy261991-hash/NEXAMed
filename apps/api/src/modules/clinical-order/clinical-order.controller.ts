@@ -46,13 +46,13 @@ export class ClinicalOrderController {
     return this.service.markResultsSeen(tenantId, requireBranchId(req.user!), userId, req.dataScope!, encounterId);
   }
 
-  /** Ghi audit in phiếu chỉ định (web tự dựng bản in từ dữ liệu đã tải). */
+  /** Ghi audit in phiếu chỉ định, trả chẩn đoán đủ để ghi lên phiếu (web tự dựng bản in từ dữ liệu đã tải). */
   @Post('print')
   @RequirePermission('clinical_order', 'read', { entityIdParam: 'encounterId' })
   @HttpCode(200)
   async print(@Param('encounterId', ParseUUIDPipe) encounterId: string, @Req() req: Request) {
     const { userId, tenantId } = req.user!;
-    await this.service.recordPrint(tenantId, requireBranchId(req.user!), userId, req.dataScope!, encounterId, extractRequestMeta(req));
-    return { ok: true };
+    const diagnoses = await this.service.recordPrint(tenantId, requireBranchId(req.user!), userId, req.dataScope!, encounterId, extractRequestMeta(req));
+    return { ok: true, diagnoses };
   }
 }

@@ -45,6 +45,12 @@ import { PatientAllergenRepository, type PatientAllergenRow } from './patient-al
 import { PatientConditionRepository, type PatientConditionRow } from './patient-condition.repository';
 import { PatientFamilyHistoryRepository, type PatientFamilyHistoryRow } from './patient-family-history.repository';
 import { PatientInsuranceCardService } from './patient-insurance-card.service';
+import { RestrictedDiagnosisService } from '../restricted-diagnosis/restricted-diagnosis.service';
+
+export interface PatientViewer {
+  userId: string;
+  meta?: RequestMeta;
+}
 
 /** Ảnh đại diện sống 15 phút — bằng access token TTL, tự làm mới mỗi lần gọi lại API chi tiết. */
 const PHOTO_URL_TTL_SECONDS = 15 * 60;
@@ -77,6 +83,7 @@ export class PatientService {
     private readonly patientConditionRepository: PatientConditionRepository,
     private readonly patientFamilyHistoryRepository: PatientFamilyHistoryRepository,
     private readonly insuranceCardService: PatientInsuranceCardService,
+    private readonly restrictedDiagnosis: RestrictedDiagnosisService,
     private readonly businessCodeService: BusinessCodeService,
     private readonly configService: ConfigService,
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
@@ -106,10 +113,7 @@ export class PatientService {
 
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const created = await this.createInTx(tx, tenantId, actorId, dto, meta, encryptionKey);
-      const allergens = await this.patientAllergenRepository.listForPatient(tx, tenantId, created.id);
-      const conditions = await this.patientConditionRepository.listForPatient(tx, tenantId, created.id);
-      const familyHistoryRows = await this.patientFamilyHistoryRepository.listForPatient(tx, tenantId, created.id);
-      return this.toDetail(created, encryptionKey, allergens, conditions, familyHistoryRows);
+      return this.loadDetail(tx, created, encryptionKey, { userId: actorId, meta });
     });
   }
 
@@ -183,17 +187,15 @@ export class PatientService {
     return created;
   }
 
-  async getPatient(tenantId: string, id: string): Promise<PatientDetail> {
+  /** `viewer` = người sẽ nhìn thấy kết quả (quyết định phần hạn chế xem, #373); `'INTERNAL'` = máy chủ tự dùng cho đơn thuốc và gói gửi cổng, không đưa bệnh nền ra màn hình. */
+  async getPatient(tenantId: string, id: string, viewer: PatientViewer | 'INTERNAL'): Promise<PatientDetail> {
     const encryptionKey = this.configService.getOrThrow<string>('ENCRYPTION_KEY');
     return this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const patient = await this.patientRepository.findById(tx, tenantId, id);
       if (!patient) {
         throw new NotFoundException();
       }
-      const allergens = await this.patientAllergenRepository.listForPatient(tx, tenantId, id);
-      const conditions = await this.patientConditionRepository.listForPatient(tx, tenantId, id);
-      const familyHistoryRows = await this.patientFamilyHistoryRepository.listForPatient(tx, tenantId, id);
-      return this.toDetail(patient, encryptionKey, allergens, conditions, familyHistoryRows);
+      return this.loadDetail(tx, patient, encryptionKey, viewer);
     });
   }
 
@@ -324,10 +326,14 @@ export class PatientService {
         await this.patientAllergenRepository.replaceForPatient(tx, tenantId, id, actorId, dto.allergenIds);
       }
       if (dto.conditionCodes !== undefined) {
-        await this.patientConditionRepository.replaceForPatient(tx, tenantId, id, actorId, dto.conditionCodes);
+        const kept = await this.restrictedRowsToKeep(tx, tenantId, id, { userId: actorId, meta }, dto.sawRestrictedHistory, await this.patientConditionRepository.listForPatient(tx, tenantId, id));
+        await this.patientConditionRepository.replaceForPatient(tx, tenantId, id, actorId, [...new Set([...kept.map((c) => c.icd10Code), ...dto.conditionCodes])]);
       }
       if (dto.familyHistoryRows !== undefined) {
-        await this.patientFamilyHistoryRepository.replaceForPatient(tx, tenantId, id, actorId, dto.familyHistoryRows);
+        const kept = await this.restrictedRowsToKeep(tx, tenantId, id, { userId: actorId, meta }, dto.sawRestrictedHistory, await this.patientFamilyHistoryRepository.listForPatient(tx, tenantId, id));
+        const sent = new Set(dto.familyHistoryRows.map((r) => `${r.relation}|${r.icd10Code}`));
+        const missing = kept.filter((r) => !sent.has(`${r.relation}|${r.icd10Code}`)).map((r) => ({ relation: r.relation, icd10Code: r.icd10Code, ageOfOnsetYears: r.ageOfOnsetYears ?? undefined }));
+        await this.patientFamilyHistoryRepository.replaceForPatient(tx, tenantId, id, actorId, [...missing, ...dto.familyHistoryRows]);
       }
 
       await writeAuditLog(tx, tenantId, {
@@ -343,10 +349,7 @@ export class PatientService {
       if (!updated) {
         throw new NotFoundException();
       }
-      const allergens = await this.patientAllergenRepository.listForPatient(tx, tenantId, id);
-      const conditions = await this.patientConditionRepository.listForPatient(tx, tenantId, id);
-      const familyHistoryRows = await this.patientFamilyHistoryRepository.listForPatient(tx, tenantId, id);
-      return this.toDetail(updated, encryptionKey, allergens, conditions, familyHistoryRows);
+      return this.loadDetail(tx, updated, encryptionKey, { userId: actorId, meta });
     });
   }
 
@@ -384,13 +387,34 @@ export class PatientService {
     return `••••${nationalId.slice(-4)}`;
   }
 
+  private async loadDetail(tx: Prisma.TransactionClient, patient: Patient, encryptionKey: string, viewer: PatientViewer | 'INTERNAL'): Promise<PatientDetail> {
+    const { tenantId, id } = patient;
+    const allergens = await this.patientAllergenRepository.listForPatient(tx, tenantId, id);
+    const conditions = await this.patientConditionRepository.listForPatient(tx, tenantId, id);
+    const familyHistoryRows = await this.patientFamilyHistoryRepository.listForPatient(tx, tenantId, id);
+    const codes = [...conditions, ...familyHistoryRows].map((r) => ({ patientId: id, code: r.icd10Code }));
+    const hides = viewer === 'INTERNAL' ? () => false : await this.restrictedDiagnosis.hidesFor(tx, { tenantId, ...viewer }, codes);
+    const visible = (r: { icd10Code: string }) => !hides(id, r.icd10Code);
+    return { ...this.toDetail(patient, encryptionKey, allergens, conditions.filter(visible), familyHistoryRows.filter(visible)), hasRestrictedHistory: codes.some((c) => hides(id, c.code)) };
+  }
+
+  /** Dòng hạn chế đang có mà lần lưu này không được làm mất: người lưu không thấy chúng nên danh sách gửi lên thiếu (#373). */
+  private async restrictedRowsToKeep<T extends { icd10Code: string }>(tx: Prisma.TransactionClient, tenantId: string, patientId: string, actor: PatientViewer, saw: boolean | undefined, rows: T[]): Promise<T[]> {
+    if (saw) {
+      const hides = await this.restrictedDiagnosis.hidesFor(tx, { tenantId, ...actor }, rows.map((r) => ({ patientId, code: r.icd10Code })));
+      return rows.filter((r) => hides(patientId, r.icd10Code));
+    }
+    const isRestricted = await this.restrictedDiagnosis.restrictedMatcher(tx, tenantId);
+    return rows.filter((r) => isRestricted(r.icd10Code));
+  }
+
   private toDetail(
     patient: Patient,
     encryptionKey: string,
     allergens: PatientAllergenRow[],
     conditions: PatientConditionRow[],
     familyHistoryRows: PatientFamilyHistoryRow[],
-  ): PatientDetail {
+  ): Omit<PatientDetail, 'hasRestrictedHistory'> {
     return {
       ...this.toSummary(patient, encryptionKey),
       legacyCode: patient.legacyCode,
@@ -489,10 +513,7 @@ export class PatientService {
       if (!updated) {
         throw new NotFoundException();
       }
-      const allergens = await this.patientAllergenRepository.listForPatient(tx, tenantId, id);
-      const conditions = await this.patientConditionRepository.listForPatient(tx, tenantId, id);
-      const familyHistoryRows = await this.patientFamilyHistoryRepository.listForPatient(tx, tenantId, id);
-      return this.toDetail(updated, encryptionKey, allergens, conditions, familyHistoryRows);
+      return this.loadDetail(tx, updated, encryptionKey, { userId: actorId, meta });
     });
   }
 

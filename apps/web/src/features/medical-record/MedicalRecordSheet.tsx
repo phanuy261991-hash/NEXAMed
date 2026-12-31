@@ -12,6 +12,7 @@ import { GynecologicalExamContentView } from '../gynecological-exam/Gynecologica
 import { PostpartumRows } from '../postpartum/PostpartumExamBlock';
 import { closingRows, contraceptionText, examRows } from '../postpartum/postpartum-draft';
 import { ObgynHistoryContent } from '../obgyn-history/ObgynHistoryCard';
+import { RestrictedText } from '../obgyn-history/RestrictedInfo';
 import type { ChildHistory } from './child-history';
 import type { ObgynRecord } from './obgyn-record';
 import type { MedicalRecordView, ParaclinicalResult } from './medical-record-model';
@@ -176,10 +177,10 @@ function DiagnosisList({ diagnoses }: { diagnoses: MedicalRecordView['diagnoses'
   if (diagnoses.length === 0) return <p className="text-[13.5px] italic text-slate-500">{NOT_RECORDED}</p>;
   return (
     <div className="flex flex-col gap-2">
-      {diagnoses.map((d) => (
-        <div key={d.code} className="flex flex-wrap items-baseline gap-2.5">
-          <span className="shrink-0 rounded-[5px] border border-blue-200 bg-blue-50 px-2 py-0.5 text-[12.5px] font-semibold tabular-nums text-blue-700">{d.code}</span>
-          <span className="min-w-0 text-[13.5px] text-slate-900">{d.name}</span>
+      {diagnoses.map((d, index) => (
+        <div key={d.code || index} className="flex flex-wrap items-baseline gap-2.5">
+          {d.code && <span className="shrink-0 rounded-[5px] border border-blue-200 bg-blue-50 px-2 py-0.5 text-[12.5px] font-semibold tabular-nums text-blue-700">{d.code}</span>}
+          <span className="min-w-0 text-[13.5px] text-slate-900">{d.code ? d.name : <RestrictedText />}</span>
           {d.primary ? (
             <span className="rounded bg-blue-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">Chính</span>
           ) : (
@@ -271,10 +272,15 @@ export function MedicalRecordSheet({
                   ))}
                 </div>
               )}
+              {view.hasRestrictedHistory && (
+                <p className="mb-1 text-[13px]">
+                  <RestrictedText />
+                </p>
+              )}
               {view.personalHistoryNote ? (
                 <p className="text-[13px] leading-relaxed text-slate-700">{view.personalHistoryNote}</p>
               ) : (
-                view.conditions.length === 0 && <p className="text-[13px] italic text-slate-500">{NOT_RECORDED}</p>
+                view.conditions.length === 0 && !view.hasRestrictedHistory && <p className="text-[13px] italic text-slate-500">{NOT_RECORDED}</p>
               )}
             </div>
             <ChildHistoryBlock history={childHistory} />
@@ -295,6 +301,10 @@ export function MedicalRecordSheet({
                     </span>
                   ))}
                 </div>
+              ) : view.hasRestrictedHistory ? (
+                <p className="text-[13px]">
+                  <RestrictedText />
+                </p>
               ) : (
                 <p className="text-[13px] italic text-slate-500">{NOT_RECORDED}</p>
               )}

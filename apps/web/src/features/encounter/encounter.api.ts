@@ -33,9 +33,9 @@ export async function getConsultationDetail(id: string): Promise<ConsultationDet
   ) as ConsultationDetailResponse;
 }
 
-/** Thông tin bệnh nhân in thêm trên đơn thuốc (#242) — chỉ gọi khi đơn đã ký và sắp in. */
-export async function getPrescriptionPrintInfo(id: string): Promise<PrescriptionPrintInfo> {
-  return unwrap(await getApiClient().GET('/api/v1/encounters/{id}/prescription-print-info', { params: { path: { id } } })) as PrescriptionPrintInfo;
+/** Thông tin bệnh nhân in thêm trên đơn thuốc (#242) — chỉ gọi khi đơn đã ký. `forPrint` = đang bấm In: trả chẩn đoán đủ, kể cả mã người in không xem được (#373). */
+export async function getPrescriptionPrintInfo(id: string, forPrint = false): Promise<PrescriptionPrintInfo> {
+  return unwrap(await getApiClient().GET('/api/v1/encounters/{id}/prescription-print-info', { params: { path: { id }, query: forPrint ? { forPrint: 'true' } : {} } })) as PrescriptionPrintInfo;
 }
 
 export async function saveDiagnoses(id: string, body: SaveDiagnosesRequest): Promise<SaveDiagnosesResponse> {

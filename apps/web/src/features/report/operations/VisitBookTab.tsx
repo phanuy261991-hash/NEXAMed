@@ -21,6 +21,8 @@ import { TwoLineCell } from '../../../shared/ui/TwoLineCell';
 import { useDoctorsQuery } from '../../appointment/appointment.queries';
 import { ReportScopeControl } from '../../branch/ReportScopeControl';
 import type { ReportScopeState } from '../../branch/useReportScope';
+import { RestrictedText } from '../../obgyn-history/RestrictedInfo';
+import { isRestrictedDiagnosis } from '../../obgyn-history/obgyn-history-view';
 import { GENDER_LABEL } from '../../patient/patient-form.utils';
 import { getVisitBook, type VisitBookParams } from './operations.api';
 import { formatDayMonth } from './operations-model';
@@ -50,7 +52,7 @@ function visitBookColumns(items: readonly VisitBookRow[], multiBranch: boolean):
       header: 'Chẩn đoán chính · Bác sĩ',
       widthClassName: 'w-[27%]',
       truncate: true,
-      cell: (r) => <TwoLineCell strong={false} main={r.diagnosisCode ? `${r.diagnosisCode} ${r.diagnosisName ?? ''}` : '—'} sub={[r.doctorName, multiBranch ? r.branchName : null].filter(Boolean).join(' · ')} />,
+      cell: (r) => <TwoLineCell strong={false} main={isRestrictedDiagnosis(r.diagnosisName) ? <RestrictedText /> : r.diagnosisCode ? `${r.diagnosisCode} ${r.diagnosisName ?? ''}` : '—'} sub={[r.doctorName, multiBranch ? r.branchName : null].filter(Boolean).join(' · ')} />,
     },
     { key: 'services', header: 'Dịch vụ', widthClassName: 'w-[17%]', truncate: true, cell: (r) => r.services.join('; ') },
     { key: 'amount', header: 'Thành tiền', align: 'right', nowrap: true, cell: (r) => <span className="font-semibold">{formatVndPlain(r.amount)}</span> },

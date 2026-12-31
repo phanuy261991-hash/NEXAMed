@@ -51,6 +51,13 @@ export class BreakGlassRepository {
     });
   }
 
+  /** Trong danh sách này, bản ghi nào người dùng đang có phiên còn hạn. */
+  async findActiveEntityIds(tx: Prisma.TransactionClient, tenantId: string, actorId: string, entityType: string, entityIds: string[], now: Date): Promise<string[]> {
+    if (entityIds.length === 0) return [];
+    const rows = await tx.breakGlassSession.findMany({ where: { tenantId, actorId, entityType, entityId: { in: entityIds }, expiresAt: { gt: now } }, select: { entityId: true }, distinct: ['entityId'] });
+    return rows.map((r) => r.entityId);
+  }
+
   async getDurationMinutes(tx: Prisma.TransactionClient, tenantId: string): Promise<number> {
     const setting = await tx.tenantSetting.findFirst({
       where: { tenantId, key: BREAK_GLASS_DURATION_SETTING_KEY },

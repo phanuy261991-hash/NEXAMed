@@ -30,6 +30,7 @@ export * from './advice-template-errors';
 export * from './tenant-module-errors';
 export * from './vaccine-errors';
 export * from './prescription-interop-errors';
+export * from './restricted-diagnosis-errors';
 export * from './vaccination-interop-errors';
 export * from './leave-request-errors';
 export * from './shift-swap-errors';

@@ -1,3 +1,4 @@
+import { procedureSummaryLine, proceduresTreatmentLine } from '@nexamed/shared';
 import { ageAt, escapeHtml, formatDate, vnDateParts } from './medical-record-html-utils';
 import { officialEthnicityCode, officialProvinceCode } from './official-codes';
 import type { EncounterMedicalRecordDocument, MedicalRecordParaclinicalResult, MedicalRecordPrintOptions, MedicalRecordVitalSigns } from './render-patient-medical-record-html';
@@ -238,7 +239,9 @@ function declinedText(doc: EncounterMedicalRecordDocument): string {
 
 function treatedText(doc: EncounterMedicalRecordDocument): string {
   const drugs = doc.prescriptionItems.map((i) => `${i.drugName}, ${i.quantity}${i.unitCode ? ` ${i.unitCode}` : ''}`).join('; ');
-  return [doc.treatment?.content.trim() ?? '', drugs].filter(Boolean).map(sentence).join(' ');
+  const care = [doc.treatment?.content.trim() ?? '', drugs].filter(Boolean).map(sentence).join(' ');
+  // Mỗi phiếu thủ thuật đã ký một dòng, nguyên phiếu ở trang kèm (#374).
+  return [...(doc.procedures ?? []).map(procedureSummaryLine), care].filter(Boolean).join('\n');
 }
 
 const icdBoxes = (code: string | undefined): string => boxes((code ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(), 4);
@@ -334,9 +337,10 @@ function renderSummaryPage(doc: EncounterMedicalRecordDocument): string {
   const primary = doc.diagnoses.find((d) => d.type === 'PRIMARY') ?? doc.diagnoses[0];
   const others = doc.diagnoses.filter((d) => d !== primary);
   // Mẫu chỉ có một hàng ô mã cho bệnh kèm theo: mã đầu vào ô, từ bệnh thứ hai ghi mã ngay sau tên.
-  const othersText = others.map((d, i) => `${withNote(d)}${i > 0 ? ` (${d.icd10Code})` : ''}`).join('; ');
+  const othersText = others.map((d, i) => `${withNote(d)}${i > 0 && d.icd10Code ? ` (${d.icd10Code})` : ''}`).join('; ');
   const count = countRecordSheets(doc.paraclinicalResults);
-  const treatmentText = [treatment?.directionLabels.join('; ') ?? '', treatment?.content.trim() ?? ''].filter(Boolean).map(sentence).join(' ');
+  const directions = [treatment?.directionLabels.join('; ') ?? '', treatment?.content.trim() ?? ''].filter(Boolean).map(sentence).join(' ');
+  const treatmentText = [directions, proceduresTreatmentLine(doc.procedures ?? [])].filter(Boolean).join('\n');
   const next = [notes.advice.trim(), treatment?.followUpDateLabel ? `Hẹn tái khám: ${treatment.followUpDateLabel}.` : ''].filter(Boolean).join('\n');
   const fileRow = (name: string, sheets: number): string => `<div class="row"><span style="padding-left:8px">- ${name}</span><span>${sheets > 0 ? sheets : ''}</span></div>`;
   const handover = (title: string, border: boolean): string => `<div class="col" style="flex:1${border ? ';border-bottom:1px solid #000' : ''}"><b style="text-align:center">${title}</b><span>Họ tên…………………</span></div>`;

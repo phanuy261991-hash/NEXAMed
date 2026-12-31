@@ -1,4 +1,5 @@
 import type { PatientConditionItem } from '@nexamed/shared';
+import { RestrictedNotice } from '../obgyn-history/RestrictedInfo';
 import { HistoryBoxCard } from './AllergyBanner';
 import { isHabitConditionCode } from './patient-form.utils';
 
@@ -11,10 +12,15 @@ import { isHabitConditionCode } from './patient-form.utils';
 export function PersonalHistoryCard({
   conditions,
   personalHistory,
+  restricted,
+  onViewRestricted,
   onAdd,
 }: {
   conditions: PatientConditionItem[];
   personalHistory: string | null;
+  /** Có bệnh nền hoặc tiền sử gia đình người này không được xem (#373). */
+  restricted: boolean;
+  onViewRestricted: () => void;
   onAdd: () => void;
 }) {
   const diseaseConditions = conditions.filter((c) => !isHabitConditionCode(c.icd10Code));
@@ -22,7 +28,13 @@ export function PersonalHistoryCard({
 
   return (
     <HistoryBoxCard title="Tiền sử bản thân" frameKey="personal" onAdd={onAdd}>
+      {restricted && (
+        <div className="mb-2">
+          <RestrictedNotice onView={onViewRestricted} />
+        </div>
+      )}
       {diseaseConditions.length === 0 && habitConditions.length === 0 && !personalHistory ? (
+        !restricted && 
         <p className="text-[13px] text-slate-400">Chưa ghi nhận.</p>
       ) : (
         <div className="space-y-2">

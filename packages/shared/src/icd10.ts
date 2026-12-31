@@ -58,3 +58,17 @@ export const searchIcd10QuerySchema = z.object({ q: z.string().min(1) });
 export type SearchIcd10Query = z.infer<typeof searchIcd10QuerySchema>;
 export const searchIcd10ResponseSchema = z.object({ items: z.array(icd10CodeItemSchema) });
 export type SearchIcd10Response = z.infer<typeof searchIcd10ResponseSchema>;
+
+/** Danh mục "Mã bệnh hạn chế xem" (docs/DECISIONS.md #373): mã đi kèm phần mềm (`id` rỗng, không bỏ được) và mã phòng khám thêm. Chung cả công ty. */
+export const RESTRICTED_ICD10_SOURCES = ['HIV', 'STI', 'ABORTION', 'CLINIC'] as const;
+export const restrictedIcd10ItemSchema = z.object({
+  id: z.string().uuid().nullable(),
+  code: z.string(),
+  name: z.string(),
+  source: z.enum(RESTRICTED_ICD10_SOURCES),
+});
+export type RestrictedIcd10Item = z.infer<typeof restrictedIcd10ItemSchema>;
+export const listRestrictedIcd10ResponseSchema = z.object({ items: z.array(restrictedIcd10ItemSchema) });
+export type ListRestrictedIcd10Response = z.infer<typeof listRestrictedIcd10ResponseSchema>;
+export const addRestrictedIcd10RequestSchema = z.object({ code: z.string().trim().min(1).max(10) });
+export type AddRestrictedIcd10Request = z.infer<typeof addRestrictedIcd10RequestSchema>;

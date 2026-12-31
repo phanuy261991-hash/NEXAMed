@@ -19,7 +19,9 @@ import { ParaclinicalResultViewDialog } from '../paraclinical-result/Paraclinica
 import { useCanViewResultContent } from '../paraclinical-result/useCanViewResultContent';
 import { ClinicalOrderPrintView } from './ClinicalOrderPrintView';
 import { orderProgressBadge } from './clinical-order-book-labels';
-import { printPatientInfo } from './clinical-order-print-info';
+import { RestrictedText } from '../obgyn-history/RestrictedInfo';
+import { missingPrintDiagnosis, printPatientInfo } from './clinical-order-print-info';
+import { PRINT_DIAGNOSIS_ERROR } from './clinical-order-print-info';
 import { useClinicalOrderQuery, usePrintClinicalOrderMutation } from './clinical-order.queries';
 
 const ITEM_STATUS_BADGE: Record<ClinicalOrderItemView['status'], { tone: StatusBadgeTone; label: string }> = {
@@ -63,10 +65,16 @@ export function ClinicalOrderDetailDialog({ row, onClose }: { row: ClinicalOrder
   }, [onClose, viewing]);
 
   const order = query.data?.order ?? null;
-  const info = printPatientInfo(row);
+  const info = printPatientInfo(row, printMutation.data?.diagnoses);
+  const [printError, setPrintError] = useState<string | null>(null);
 
   async function handlePrint() {
-    await printMutation.mutateAsync().catch(() => undefined);
+    setPrintError(null);
+    const printed = await printMutation.mutateAsync().catch(() => undefined);
+    if (missingPrintDiagnosis(row, printed?.diagnoses)) {
+      setPrintError(PRINT_DIAGNOSIS_ERROR);
+      return;
+    }
     setTimeout(() => window.print(), 100);
   }
 
@@ -105,8 +113,8 @@ export function ClinicalOrderDetailDialog({ row, onClose }: { row: ClinicalOrder
             {row.primaryDiagnosis && (
               <div>
                 <dt className="text-sm font-medium text-slate-500">Chẩn đoán</dt>
-                <dd className="text-[15px] font-semibold text-slate-900">{row.primaryDiagnosis.code}</dd>
-                <dd className="text-xs font-medium text-slate-500">{row.primaryDiagnosis.name}</dd>
+                <dd className="text-[15px] font-semibold text-slate-900">{row.primaryDiagnosis.code || <RestrictedText />}</dd>
+                {row.primaryDiagnosis.code && <dd className="text-xs font-medium text-slate-500">{row.primaryDiagnosis.name}</dd>}
               </div>
             )}
           </dl>
@@ -193,6 +201,11 @@ export function ClinicalOrderDetailDialog({ row, onClose }: { row: ClinicalOrder
           )}
         </div>
 
+        {printError && (
+          <div className="mt-3">
+            <ErrorBanner message={printError} />
+          </div>
+        )}
         <div className="mt-5 flex justify-end gap-2">
           <PrintButton documentType="CLINICAL_ORDER" onPrint={() => void handlePrint()} loading={printMutation.isPending} disabled={!order}>
             In phiếu chỉ định

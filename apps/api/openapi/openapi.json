@@ -6253,6 +6253,9 @@
                             ]
                           }
                         },
+                        "hasRestrictedHistory": {
+                          "type": "boolean"
+                        },
                         "photoUrl": {
                           "type": [
                             "string",
@@ -6296,6 +6299,7 @@
                         "allergens",
                         "conditions",
                         "familyHistoryRows",
+                        "hasRestrictedHistory",
                         "photoUrl",
                         "mergedIntoId"
                       ]
@@ -7159,6 +7163,9 @@
                             ]
                           }
                         },
+                        "hasRestrictedHistory": {
+                          "type": "boolean"
+                        },
                         "photoUrl": {
                           "type": [
                             "string",
@@ -7202,6 +7209,7 @@
                         "allergens",
                         "conditions",
                         "familyHistoryRows",
+                        "hasRestrictedHistory",
                         "photoUrl",
                         "mergedIntoId"
                       ]
@@ -7494,6 +7502,9 @@
                   "version": {
                     "type": "integer",
                     "exclusiveMinimum": 0
+                  },
+                  "sawRestrictedHistory": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -7759,6 +7770,9 @@
                             ]
                           }
                         },
+                        "hasRestrictedHistory": {
+                          "type": "boolean"
+                        },
                         "photoUrl": {
                           "type": [
                             "string",
@@ -7802,6 +7816,7 @@
                         "allergens",
                         "conditions",
                         "familyHistoryRows",
+                        "hasRestrictedHistory",
                         "photoUrl",
                         "mergedIntoId"
                       ]
@@ -8248,6 +8263,9 @@
                             ]
                           }
                         },
+                        "hasRestrictedHistory": {
+                          "type": "boolean"
+                        },
                         "photoUrl": {
                           "type": [
                             "string",
@@ -8291,6 +8309,7 @@
                         "allergens",
                         "conditions",
                         "familyHistoryRows",
+                        "hasRestrictedHistory",
                         "photoUrl",
                         "mergedIntoId"
                       ]
@@ -16894,6 +16913,9 @@
                                 ]
                               }
                             },
+                            "hasRestrictedHistory": {
+                              "type": "boolean"
+                            },
                             "familyHistoryRows": {
                               "type": "array",
                               "items": {
@@ -16953,6 +16975,7 @@
                             "personalHistory",
                             "allergens",
                             "conditions",
+                            "hasRestrictedHistory",
                             "familyHistoryRows",
                             "version"
                           ]
@@ -19368,7 +19391,7 @@
         "tags": [
           "encounter"
         ],
-        "summary": "Thông tin bệnh nhân in thêm trên đơn thuốc (mã BN, CCCD giải mã nếu có quyền xem hồ sơ bệnh nhân, địa chỉ, SĐT, cân nặng, tháng tuổi, người thân) — gọi khi bấm In, ghi nhật ký xem",
+        "summary": "Thông tin bệnh nhân in thêm trên đơn thuốc (mã BN, CCCD giải mã nếu có quyền xem hồ sơ bệnh nhân, địa chỉ, SĐT, cân nặng, tháng tuổi, người thân), ghi nhật ký xem; `forPrint=true` khi bấm In thì trả chẩn đoán đủ",
         "security": [
           {
             "bearerAuth": []
@@ -19383,6 +19406,18 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "forPrint",
+            "in": "query"
           }
         ],
         "responses": {
@@ -19583,6 +19618,39 @@
                             "gestationalDays",
                             "dueDate"
                           ]
+                        },
+                        "diagnoses": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "icd10Code": {
+                                "type": "string"
+                              },
+                              "icd10Name": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "PRIMARY",
+                                  "SECONDARY"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "icd10Code",
+                              "icd10Name",
+                              "type",
+                              "note"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -19594,7 +19662,8 @@
                         "ageMonths",
                         "guardian",
                         "insurance",
-                        "pregnancy"
+                        "pregnancy",
+                        "diagnoses"
                       ]
                     },
                     "meta": {
@@ -147035,6 +147104,519 @@
           },
           "409": {
             "description": "Không còn ghi được (GYN_CARE_CONFLICT, PARACLINICAL_PAYMENT_REQUIRED) hoặc người khác vừa cập nhật (CONCURRENT_MODIFICATION)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/restricted-icd10-codes": {
+      "get": {
+        "tags": [
+          "restricted-diagnosis"
+        ],
+        "summary": "Danh mục mã bệnh hạn chế xem: mã mặc định và mã phòng khám thêm (#373)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách sau khi thực hiện",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "HIV",
+                                  "STI",
+                                  "ABORTION",
+                                  "CLINIC"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "code",
+                              "name",
+                              "source"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền reference_catalog.read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "restricted-diagnosis"
+        ],
+        "summary": "Thêm mã bệnh hạn chế xem (#373)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 10
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Danh sách sau khi thực hiện",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "HIV",
+                                  "STI",
+                                  "ABORTION",
+                                  "CLINIC"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "code",
+                              "name",
+                              "source"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền reference_catalog.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Mã không có trong danh mục hoặc đã hạn chế rồi (RESTRICTED_ICD10_INVALID)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/restricted-icd10-codes/{id}": {
+      "delete": {
+        "tags": [
+          "restricted-diagnosis"
+        ],
+        "summary": "Bỏ mã phòng khám đã thêm (#373)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách sau khi thực hiện",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uuid"
+                              },
+                              "code": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "HIV",
+                                  "STI",
+                                  "ABORTION",
+                                  "CLINIC"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "code",
+                              "name",
+                              "source"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {}
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Thiếu hoặc sai access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không có quyền reference_catalog.manage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy (không tồn tại hoặc thuộc công ty khác)",
             "content": {
               "application/json": {
                 "schema": {
@@ -290071,7 +290653,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Đã ghi audit",
+            "description": "Đã ghi audit; kèm chẩn đoán đủ để ghi lên phiếu",
             "content": {
               "application/json": {
                 "schema": {
@@ -290082,10 +290664,47 @@
                       "properties": {
                         "ok": {
                           "type": "boolean"
+                        },
+                        "diagnoses": {
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "icd10Code": {
+                                "type": "string"
+                              },
+                              "icd10Name": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "PRIMARY",
+                                  "SECONDARY"
+                                ]
+                              },
+                              "note": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "icd10Code",
+                              "icd10Name",
+                              "type",
+                              "note"
+                            ]
+                          }
                         }
                       },
                       "required": [
-                        "ok"
+                        "ok",
+                        "diagnoses"
                       ]
                     },
                     "meta": {

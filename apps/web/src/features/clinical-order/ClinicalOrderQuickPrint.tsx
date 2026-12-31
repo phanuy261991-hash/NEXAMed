@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ClinicalOrderListRow } from '@nexamed/shared';
 import { ClinicalOrderPrintView } from './ClinicalOrderPrintView';
-import { printPatientInfo } from './clinical-order-print-info';
+import { PRINT_DIAGNOSIS_ERROR, missingPrintDiagnosis, printPatientInfo } from './clinical-order-print-info';
 import { useClinicalOrderQuery, usePrintClinicalOrderMutation } from './clinical-order.queries';
 
 /**
@@ -22,11 +22,14 @@ export function ClinicalOrderQuickPrint({ row, onDone, onError }: { row: Clinica
   useEffect(() => {
     if (!order || started.current) return;
     started.current = true;
-    // Ghi audit "in" rồi mới mở hộp thoại in; audit lỗi không chặn việc in.
+    // Ghi audit "in" rồi mới mở hộp thoại in; lỗi thì vẫn in, trừ khi đang thiếu chẩn đoán đủ để ghi lên phiếu.
     void printMutation
       .mutateAsync()
       .catch(() => undefined)
-      .finally(() => setTimeout(() => window.print(), 150));
+      .then((printed) => {
+        if (missingPrintDiagnosis(row, printed?.diagnoses)) onError(PRINT_DIAGNOSIS_ERROR);
+        else setTimeout(() => window.print(), 150);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy đúng một lần khi phiếu vừa tải xong; `printMutation` không ổn định theo từng lần render.
   }, [order]);
 
@@ -36,7 +39,7 @@ export function ClinicalOrderQuickPrint({ row, onDone, onError }: { row: Clinica
   }, [onDone]);
 
   if (!order) return null;
-  const info = printPatientInfo(row);
+  const info = printPatientInfo(row, printMutation.data?.diagnoses);
   return (
     <ClinicalOrderPrintView
       order={order}

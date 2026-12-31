@@ -196,8 +196,9 @@ Mở từ Hàng đợi khám (`/encounters/:id`). Menu Sản phụ khoa, chỉ c
 | KB-23 | Phá thai an toàn | Hồ sơ năm bước cho thuốc và hút chân không đến hết 12 tuần; chặn khi thiếu tư vấn, cam kết, người giám hộ với người dưới 18 tuổi. In giấy cam kết, đơn của người giám hộ, hướng dẫn về nhà. Kết quả tự ghi vào tiền sử. Danh sách khám lại, ghi cuộc gọi. Chỉ người được xem thông tin hạn chế mới thấy; dịch vụ có tên kín ở quầy và giấy in | Công tắc theo chi nhánh, mặc định tắt |
 | KB-24 | Tầm soát cổ tử cung | Kết quả HPV, tế bào, VIA, soi, giải phẫu bệnh trên một dòng thời gian; ghi được kết quả nơi khác. Gợi ý việc tiếp theo và ngày hẹn, bác sĩ xác nhận hoặc sửa | Chi nhánh Sản phụ khoa; dịch vụ xét nghiệm đã khai loại tầm soát ở DM-04 |
 | KB-25 | Tránh thai | Vòng, que cấy, thuốc tiêm: loại, lô, ngày hết hạn tự tính; thuốc uống. Cảnh báo khi mới sinh hoặc đang cho con bú. Tiêm trễ quá mức phải ghi cách loại trừ thai. Trừ kho vẫn theo phiếu xuất kho | Chi nhánh Sản phụ khoa |
-| KB-26 | Thủ thuật | Phiếu đặt và tháo vòng, que; soi, sinh thiết; điều trị cổ tử cung; thủ thuật khác. Cảnh báo khi viêm cấp, chặn đặt vòng và cấy que khi đang mang thai. Theo dõi sau thủ thuật, ký, đính chính, in giấy cam kết và phiếu. Phiếu chưa vào bệnh án in | Dịch vụ loại Thủ thuật ở DM-04 |
+| KB-26 | Thủ thuật | Phiếu đặt và tháo vòng, que; soi, sinh thiết; điều trị cổ tử cung; thủ thuật khác. Cảnh báo khi viêm cấp, chặn đặt vòng và cấy que khi đang mang thai. Theo dõi sau thủ thuật, ký, đính chính, in giấy cam kết và phiếu. Phiếu đã ký vào bệnh án in | Dịch vụ loại Thủ thuật ở DM-04 |
 | KB-27 | Theo dõi phụ khoa | Người đến hạn tầm soát, thay vòng, que, tiêm mũi tiếp; ghi cuộc gọi, in danh sách. Lễ tân chỉ thấy ngày cần hẹn | Chi nhánh Sản phụ khoa |
+| KB-28 | Che mã bệnh nhạy cảm | HIV, bệnh lây qua đường tình dục, phá thai và mã phòng khám thêm: người không có quyền thấy "Có thông tin hạn chế" ở màn khám, hồ sơ, danh sách, Sổ khám, bệnh án in. Đơn thuốc và phiếu chỉ định in ghi đủ. Không che được chữ bác sĩ tự gõ | Quyền xem thông tin hạn chế; danh mục ở DM-03 |
 | KB-28 | Gói thai sản trả trước | Bán gói khám và cận lâm sàng có số lượt theo tuần thai, thu một lần; tự trừ lượt khi tiếp nhận hoặc chỉ định; đổi gói, đổi lượt, huỷ và hoàn phần chưa dùng; in báo giá, phiếu theo dõi, xuất danh sách. Mỗi thai kỳ một gói. Có sẵn một gói mẫu chưa bật, chưa có giá | Chi nhánh Sản phụ khoa |
 | KB-29 | Khám sau sinh | Phiếu cho mẹ và từng bé đến hết 12 tuần, gắn vào hồ sơ thai kỳ đã sinh hoặc tạo nhanh khi sinh nơi khác. Dấu hiệu nguy hiểm phải ghi hướng xử trí. In phiếu, giấy chuyển tuyến; đính chính có lý do | Chi nhánh Sản phụ khoa |
 | KB-30 | Sàng lọc trầm cảm sau sinh | Hai câu hỏi nhanh, thang EPDS trên máy hoặc nhập từ bản giấy; hai mốc điểm sửa được ở Cấu hình. Có ý nghĩ tự hại thì hàng đợi của bác sĩ hiện "Cần gặp ngay". Che với người không có quyền | Chi nhánh Sản phụ khoa |
@@ -374,7 +375,7 @@ Menu: Quản trị
 |---|---|---|---|
 | DM-01 | Danh mục dùng chung (`/admin/catalog`) | Địa giới, dân tộc, nghề nghiệp, nguồn khách, loại tiếp nhận, hình thức thanh toán, loại thu chi, loại lịch hẹn... | "Cách sinh": có chi nhánh Nhi |
 | DM-02 | Tổ chức và Nhân sự (`/admin/catalog-organization`) | Khoa/phòng, học vị, chức danh, trạng thái và hình thức làm việc | |
-| DM-03 | Chuyên môn (`/admin/catalog-clinical`) | ICD-10, bệnh được kê trên 30 ngày, từ viết tắt chẩn đoán, dị nguyên, tương tác thuốc, thuốc cho thai phụ, liều trẻ em, loại tránh thai, dịch vụ khám, mẫu lời dặn (công ty mới có sẵn 5 mẫu) | Vắc-xin, gói tiêm: Gói Tiêm chủng |
+| DM-03 | Chuyên môn (`/admin/catalog-clinical`) | ICD-10, bệnh được kê trên 30 ngày, từ viết tắt chẩn đoán, mã bệnh hạn chế xem, dị nguyên, tương tác thuốc, thuốc cho thai phụ, liều trẻ em, loại tránh thai, dịch vụ khám, mẫu lời dặn (công ty mới có sẵn 5 mẫu) | Vắc-xin, gói tiêm: Gói Tiêm chủng |
 | DM-04 | Cận lâm sàng (`/admin/catalog-paraclinical`) | Dịch vụ kỹ thuật (xét nghiệm, hình ảnh, thăm dò, thủ thuật), chỉ số xét nghiệm, gói dịch vụ, mẫu bệnh phẩm, mẫu kết quả. Công ty mới có sẵn 12 dịch vụ xét nghiệm, 4 dịch vụ hình ảnh và điện tim kèm mẫu kết quả, chưa có giá và khoảng tham chiếu | |
 | DM-05 | Danh mục kho (`/admin/catalog-warehouse`) | Kho, hoạt chất, nhóm dị ứng chéo, nhóm thuốc, đường dùng, hãng và nước sản xuất... | |
 | DM-06 | Nhập danh mục từ Excel | Thuốc, vật tư, dịch vụ kỹ thuật, hoạt chất, tương tác thuốc, thuốc cho thai phụ, liều trẻ em, giá đối tác xét nghiệm | |
@@ -478,7 +479,6 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 - Báo cáo riêng để bác sĩ tự xem số của mình (Tổng quan bác sĩ chỉ có số trong ngày).
 - Báo cáo lãi lỗ toàn diện (mới có lãi gộp thuốc và vật tư).
 - Hồ sơ quản lý dài hạn cho bệnh mạn tính (mới có hồ sơ thai kỳ, KB-12).
-- Che mã bệnh nhạy cảm (HIV, giang mai, phá thai) trong phần chẩn đoán; mới che ở tiền sử sản phụ khoa và kết quả xét nghiệm.
 
 ## 7. Cách cập nhật file này
 

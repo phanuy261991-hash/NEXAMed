@@ -47,7 +47,7 @@ import { NarcoticCommitmentDialog } from './NarcoticCommitmentDialog';
 import { NarcoticCommitmentPrintView } from './NarcoticCommitmentPrintView';
 import { CommitmentStrip, NarcoticCourseTable, NarcoticStartDateDialog } from './NarcoticPrescriptionBlocks';
 import { COMMITMENT_COPIES, DOCUMENT_LABEL, copiesOfKind, splitGroups, splitText, type CommitmentPrintData } from './narcotic-prescription';
-import { getNarcoticCommitment } from './encounter.api';
+import { getNarcoticCommitment, getPrescriptionPrintInfo } from './encounter.api';
 import { usePatientQuery } from '../patient/patient.queries';
 import { useResolvedPrintTemplate } from '../../shared/print/print-template.queries';
 import { formatDobDisplay } from '../../shared/format/date';
@@ -58,6 +58,7 @@ import { AmendSentNotice } from '../prescription-interop/AmendSentNotice';
 import { InteropInfoBlock } from '../prescription-interop/InteropInfoBlock';
 import { CurrentMedicationButton } from '../current-medication/CurrentMedicationButton';
 import { makeDraftId } from '../../shared/make-draft-id';
+import { RESTRICTED_INFO_NOTICE, diagnosisListText } from '../obgyn-history/obgyn-history-view';
 import { DEFAULT_DURATION_DAYS, appendPreviousPrescriptionItems, itemToDraft, markDaysOwn, masterDaysOf, masterLineOf, moveLine, toxicLinesFirst, withLineDays, type DraftLine } from './prescription-draft-lines';
 import {
   useAmendPrescriptionMutation,
@@ -325,6 +326,8 @@ export function PrescriptionPanel({
    * tồn" đang bật) trước đây KHÔNG hiện gì cả, bác sĩ không biết vì sao không ký được. Hiện inline
    * (không Toast, đúng `ui-guidelines.md` mục 4.3), cùng khuôn `formError` ở `EncounterConsultationPage.tsx`. */
   const [signError, setSignError] = useState<string | null>(null);
+  /** Chẩn đoán đủ cho tờ đơn, chỉ lấy lúc bấm In khi màn hình đang che (#373). */
+  const [printDiagnosisLabel, setPrintDiagnosisLabel] = useState<string | null>(null);
 
   const [amendOpen, setAmendOpen] = useState(false);
   const [amendLines, setAmendLines] = useState<DraftLine[]>([]);
@@ -543,7 +546,14 @@ export function PrescriptionPanel({
 
   async function handlePrint(documentId: string | null = null) {
     setPrintDocumentId(documentId);
-    await printMutation.mutateAsync();
+    setSignError(null);
+    try {
+      await printMutation.mutateAsync();
+      setPrintDiagnosisLabel(diagnosisLabel.includes(RESTRICTED_INFO_NOTICE) ? diagnosisListText((await getPrescriptionPrintInfo(encounterId, true)).diagnoses) : null);
+    } catch (err) {
+      setSignError(`Chưa in được đơn. ${describeSaveError(err)}`);
+      return;
+    }
     // Bấm In ngay khi vừa ký có thể thông tin bệnh nhân (CCCD, địa chỉ...) chưa nạp xong — đợi nốt để bản in không thiếu ô (lỗi nạp thì vẫn in, các ô đó tự ẩn).
     if (printInfoQuery.isFetching) await printInfoQuery.refetch().catch(() => undefined);
     setTimeout(() => window.print(), 100);
@@ -1234,7 +1244,7 @@ export function PrescriptionPanel({
           patientFullName={patientFullName}
           patientDob={patientDob}
           patientGender={patientGender}
-          diagnosisLabel={diagnosisLabel}
+          diagnosisLabel={printDiagnosisLabel ?? diagnosisLabel}
           items={prescription.items}
           documents={prescription.documents}
           printDocumentId={printDocumentId}

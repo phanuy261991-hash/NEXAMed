@@ -33,6 +33,7 @@ import {
   type ProcedureStatus,
   type ProcedureView,
   type SaveProcedureRequest,
+  RESTRICTED_INFO_NOTICE,
 } from '@nexamed/shared';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { findAllPermissionsForUser } from '../../infrastructure/persistence/permission-lookup.helper';
@@ -40,6 +41,7 @@ import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work
 import { CareEpisodeRepository } from '../care-episode/care-episode.repository';
 import { ClinicalOrderRepository, isOrderItemPaid, type ProcedureItemRow } from '../clinical-order/clinical-order.repository';
 import { DiagnosisRepository } from '../encounter/diagnosis.repository';
+import { RestrictedDiagnosisService } from '../restricted-diagnosis/restricted-diagnosis.service';
 import { GynecologicalExamRepository } from '../encounter/gynecological-exam.repository';
 import { CervicalScreeningRepository } from './cervical-screening.repository';
 import { ContraceptiveRepository } from './contraceptive.repository';
@@ -92,6 +94,7 @@ export class ProcedureRecordService {
     private readonly diagnosisRepository: DiagnosisRepository,
     private readonly examRepository: GynecologicalExamRepository,
     private readonly support: GynSupportService,
+    private readonly restrictedDiagnosis: RestrictedDiagnosisService,
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfig: ClinicConfigReaderPort,
     @Inject(SIGNATURE_PORT) private readonly signaturePort: SignaturePort,
   ) {}
@@ -363,6 +366,7 @@ export class ProcedureRecordService {
     const names = await this.support.names(tx, tenantId, [record?.signedBy ?? null, ...observations.map((o) => o.createdBy)]);
     const content = record && contentOf(record);
     const diagnoses = await this.diagnosisRepository.listForEncounter(tx, tenantId, encounter.id);
+    const hides = await this.restrictedDiagnosis.hidesFor(tx, actor, diagnoses.map((d) => ({ patientId: patient.id, code: d.icd10Code })));
     return {
       itemId: item.id,
       encounterId: encounter.id,
@@ -374,7 +378,7 @@ export class ProcedureRecordService {
       serviceName: item.name,
       form,
       ...(content && record.signedAt ? { riskText: content.riskText, adviceText: content.adviceText } : this.serviceTexts(ctx)),
-      diagnosis: diagnoses.map((d) => `${d.icd10.nameVi} (${d.icd10Code})`).join('; '),
+      diagnosis: [...new Set(diagnoses.map((d) => (hides(patient.id, d.icd10Code) ? RESTRICTED_INFO_NOTICE : `${d.icd10.nameVi} (${d.icd10Code})`)))].join('; '),
       status,
       canEdit,
       canObserve: writable && 'gyn_care.support' in permissions,

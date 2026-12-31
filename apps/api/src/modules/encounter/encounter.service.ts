@@ -47,6 +47,7 @@ import {
   PrescriptionItemMissingDoseError,
   PrescriptionNonSplittableDoseError,
   PrescriptionRequiresDiagnosisError,
+  RestrictedDiagnosisLockedError,
   PrescriptionStockInsufficientError,
   PrescriptionWarningNotAcknowledgeableError,
   recordFormCodeForSpecialty,
@@ -111,7 +112,7 @@ import {
   PrescriptionPregnancyReasonRequiredError,
   type InteractionDrugLine,
 } from '@nexamed/core';
-import { FAMILY_RELATION_LABELS, TREATMENT_DIRECTION_LABELS, type PrescriptionKind, areItemDosesOnDrugGrid, calculateAgeMonths, calculateAgeYears, formatDrugUsage, formatAntenatalExamText, formatGynecologicalExamText, formatPatientDose, formatPrescriptionDose, hasFractionalPrescriptionDose, isPrescriptionDoseComplete, resolvePrescriptionItemDose, specialtyCapabilities } from '@nexamed/shared';
+import { FAMILY_RELATION_LABELS, RESTRICTED_INFO_NOTICE, TREATMENT_DIRECTION_LABELS, type PrescriptionKind, areItemDosesOnDrugGrid, calculateAgeMonths, calculateAgeYears, formatDrugUsage, formatAntenatalExamText, formatGynecologicalExamText, formatPatientDose, formatPrescriptionDose, hasFractionalPrescriptionDose, isPrescriptionDoseComplete, resolvePrescriptionItemDose, specialtyCapabilities } from '@nexamed/shared';
 import type {
   AmendClinicalNoteRequest,
   AmendDiagnosesRequest,
@@ -161,12 +162,14 @@ import type {
 import { PDFDocument } from 'pdf-lib';
 import type { ClinicalNote, Encounter, EncounterTreatmentPlan, Prisma, VitalSign } from '@prisma/client';
 import { PrintTemplateService } from '../print-template/print-template.service';
+import { ProcedureRecordRepository } from '../gyn-care/procedure-record.repository';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { findAllPermissionsForUser, findScopesForUserPermission } from '../../infrastructure/persistence/permission-lookup.helper';
 import type { RequestMeta } from '../../common/request-meta';
 import { DrugInteractionRepository } from '../drug-interaction/drug-interaction.repository';
 import { CurrentMedicationService, type CurrentMedicationLine } from './current-medication.service';
+import { RestrictedDiagnosisService, type DiagnosisViewer } from '../restricted-diagnosis/restricted-diagnosis.service';
 import { DiagnosisSuggestionService } from './diagnosis-suggestion.service';
 import { selectIngredientDose } from './ingredient-dose-selection';
 import { NO_PREGNANCY_CHECK, PregnancyDrugCheckService, type PregnancyCheckResult, type PregnancyControlConfig } from './pregnancy-drug-check.service';
@@ -335,6 +338,7 @@ export class EncounterService {
     private readonly gynecologicalExamRepository: GynecologicalExamRepository,
     private readonly antenatalExamRepository: AntenatalExamRepository,
     private readonly postpartumExamService: PostpartumExamService,
+    private readonly procedureRecordRepository: ProcedureRecordRepository,
     private readonly careEpisodeRepository: CareEpisodeRepository,
     private readonly prescriptionRepository: PrescriptionRepository,
     private readonly patientAllergenRepository: PatientAllergenRepository,
@@ -343,6 +347,7 @@ export class EncounterService {
     private readonly patientService: PatientService,
     private readonly birthHistoryService: PatientBirthHistoryService,
     private readonly obgynHistoryService: PatientObgynHistoryService,
+    private readonly restrictedDiagnosis: RestrictedDiagnosisService,
     private readonly insuranceCardService: PatientInsuranceCardService,
     private readonly invoiceRepository: InvoiceRepository,
     private readonly clinicProfileService: ClinicProfileService,
@@ -688,6 +693,7 @@ export class EncounterService {
     actorId: string,
     dataScope: DataScope,
     id: string,
+    forPrint: boolean,
     meta: RequestMeta,
   ): Promise<PrescriptionPrintInfo> {
     // "Áp dụng BHYT" (#243) — đọc TRƯỚC transaction (port tự mở transaction riêng).
@@ -700,10 +706,16 @@ export class EncounterService {
       const patientScope = maxDataScope(await findScopesForUserPermission(tx, tenantId, actorId, 'patient', 'read'));
       const prescription = await this.prescriptionRepository.findActiveForEncounter(tx, tenantId, id);
       const escort = prescription?.escortName ? { fullName: prescription.escortName, relationship: prescription.escortRelation } : null;
-      return { patientId: encounter.patientId, escort, weightGram: encounter.vitalSigns[0]?.weightGram ?? null, canReadPatient: patientScope !== 'none', insuranceSnapshot: encounter.insuranceSnapshot, pregnancy: await this.careEpisodeRepository.findPregnancyPrint(tx, tenantId, actorId, encounter) };
+      const rows = await this.diagnosisRepository.listForEncounter(tx, tenantId, id);
+      const viewer = { tenantId, userId: actorId, meta };
+      // Chẩn đoán đủ chỉ dành cho người in được đơn này; thiếu quyền in thì tham số `forPrint` không mở được mã bị che (#373).
+      const printScope = forPrint ? maxDataScope(await findScopesForUserPermission(tx, tenantId, actorId, 'prescription', 'print')) : 'none';
+      const canPrint = printScope !== 'none' && (printScope !== 'personal' || encounter.doctorId === actorId);
+      const diagnoses = await this.restrictedDiagnosis.printDiagnoses(tx, viewer, encounter, rows, canPrint);
+      return { diagnoses, patientId: encounter.patientId, escort, weightGram: encounter.vitalSigns[0]?.weightGram ?? null, canReadPatient: patientScope !== 'none', insuranceSnapshot: encounter.insuranceSnapshot, pregnancy: await this.careEpisodeRepository.findPregnancyPrint(tx, tenantId, actorId, encounter) };
     });
     // `PatientService` tự mở transaction riêng — gọi NGOÀI transaction trên (cùng nguyên tắc `exportMedicalRecordPdf()`).
-    const patient = await this.patientService.getPatient(tenantId, context.patientId);
+    const patient = await this.patientService.getPatient(tenantId, context.patientId, 'INTERNAL');
     const nationalId = context.canReadPatient ? patient.nationalId : null;
     if (nationalId) {
       // Số CCCD đã giải mã đang rời máy chủ để in ra giấy — dòng nhật ký RIÊNG (ngoài `encounter.viewed` chung của `@AuditView`) để truy được "ai đã in CCCD của bệnh nhân này". KHÔNG ghi giá trị CCCD.
@@ -731,6 +743,7 @@ export class EncounterService {
       // Số thẻ BHYT hiện rõ cho người có quyền xem hồ sơ bệnh nhân (chủ dự án chốt, #243) — không có quyền thì không trả.
       insurance: context.canReadPatient ? this.insuranceCardService.toEncounterInsurance(context.insuranceSnapshot, insuranceEnabled) : null,
       pregnancy: context.pregnancy,
+      diagnoses: context.diagnoses,
     };
   }
 
@@ -760,7 +773,7 @@ export class EncounterService {
     return { byEncounter: revealRestricted ? await this.paraclinicalResultsReader.listSignedForEncounters(tenantId, encounterIds, { revealRestricted }) : masked, revealRestricted };
   }
 
-  async getConsultationDetail(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, id: string): Promise<ConsultationDetailResponse> {
+  async getConsultationDetail(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, id: string, meta?: RequestMeta): Promise<ConsultationDetailResponse> {
     // Kho Thuốc GĐ5 — đọc cấu hình + tồn kho TRƯỚC transaction chính, cùng nguyên tắc `signPrescription()`
     // (`ClinicConfigReaderPort`/`StockAvailabilityPort` tự mở transaction riêng, không lồng được).
     // Bug thật phát hiện lúc verify Playwright: thiếu đúng đoạn này khiến cảnh báo `stock_insufficient`
@@ -802,17 +815,29 @@ export class EncounterService {
       const vitalSigns = latestVitalSign ? this.toVitalSignResponse(latestVitalSign, encounter.patient.dob) : null;
 
       const historyRows = await this.encounterRepository.listHistoryForPatient(tx, tenantId, encounter.patientId, id, CONSULTATION_HISTORY_LIMIT);
+      const diagnosisRows = await this.diagnosisRepository.listForEncounter(tx, tenantId, id);
+      // Bệnh lý nền + thói quen/lối sống và tiền sử gia đình có cấu trúc (Sprint 5): CHỈ XEM ở màn khám, sửa qua hồ sơ bệnh nhân/Tiếp nhận (PatientHistoryDialog).
+      const conditionRows = await this.patientConditionRepository.listForPatient(tx, tenantId, encounter.patientId);
+      const familyHistoryRows = await this.patientFamilyHistoryRepository.listForPatient(tx, tenantId, encounter.patientId);
+      // Che mã bệnh nhạy cảm (#373): xét một lần cho mọi mã sắp trả về.
+      const historyCodes = [...conditionRows, ...familyHistoryRows].map((r) => r.icd10Code);
+      const hidesFor = await this.restrictedDiagnosis.hidesFor(
+        tx,
+        { tenantId, userId: actorId, meta },
+        [...historyCodes, ...diagnosisRows.map((d) => d.icd10Code), ...historyRows.flatMap((h) => h.diagnoses.map((d) => d.icd10Code))].map((code) => ({ patientId: encounter.patientId, code })),
+      );
+      const hides = (code: string) => hidesFor(encounter.patientId, code);
+
       const history = historyRows.map((row) => ({
         encounterId: row.id,
         branchId: row.branchId,
         checkedInAt: row.checkedInAt.toISOString(),
         doctorId: row.doctorId,
         chiefComplaint: row.chiefComplaint,
-        primaryDiagnosisName: row.diagnoses[0]?.icd10.nameVi ?? null,
+        primaryDiagnosisName: row.diagnoses[0] ? (hides(row.diagnoses[0].icd10Code) ? RESTRICTED_INFO_NOTICE : row.diagnoses[0].icd10.nameVi) : null,
       }));
 
-      const diagnosisRows = await this.diagnosisRepository.listForEncounter(tx, tenantId, id);
-      const diagnoses = diagnosisRows.map((row) => this.toDiagnosisItem(row));
+      const diagnoses = diagnosisRows.map((row) => this.toDiagnosisItem(row, hides(row.icd10Code)));
 
       const noteRows = await this.clinicalNoteRepository.listForEncounter(tx, tenantId, id);
       const treatmentPlanRow = await this.treatmentPlanRepository.findActive(tx, tenantId, id);
@@ -820,12 +845,6 @@ export class EncounterService {
       // Kê đơn (Sprint 4) — dị nguyên đã biết của bệnh nhân (PRE-03) + đơn thuốc đang hiệu lực.
       const allergenRows = await this.patientAllergenRepository.listForPatient(tx, tenantId, encounter.patientId);
       const prescriptionRow = await this.prescriptionRepository.findActiveForEncounter(tx, tenantId, id);
-      // Bệnh lý nền + thói quen/lối sống có cấu trúc (Sprint 5) — CHỈ XEM ở màn khám, sửa qua hồ sơ
-      // bệnh nhân/Tiếp nhận (PatientHistoryDialog), cùng khuôn familyHistoryRows ngay dưới.
-      const conditionRows = await this.patientConditionRepository.listForPatient(tx, tenantId, encounter.patientId);
-      // Tiền sử gia đình có cấu trúc (Sprint 5) — CHỈ XEM ở màn khám (không còn textarea/autosave
-      // riêng, xem docs/DECISIONS.md), sửa qua hồ sơ bệnh nhân/Tiếp nhận.
-      const familyHistoryRows = await this.patientFamilyHistoryRepository.listForPatient(tx, tenantId, encounter.patientId);
 
       return {
         encounter: toEncounterSummary(encounter),
@@ -838,8 +857,9 @@ export class EncounterService {
           phone: encounter.patient.phone,
           personalHistory: encounter.patient.personalHistory,
           allergens: allergenRows.map((a) => ({ id: a.allergenId, name: a.allergenName, allergenGroupName: a.allergenGroupName })),
-          conditions: conditionRows.map((c) => ({ icd10Code: c.icd10Code, icd10Name: c.icd10Name })),
-          familyHistoryRows: familyHistoryRows.map((f) => ({
+          hasRestrictedHistory: historyCodes.some(hides),
+          conditions: conditionRows.filter((c) => !hides(c.icd10Code)).map((c) => ({ icd10Code: c.icd10Code, icd10Name: c.icd10Name })),
+          familyHistoryRows: familyHistoryRows.filter((f) => !hides(f.icd10Code)).map((f) => ({
             id: f.id,
             relation: f.relation,
             relationLabel: FAMILY_RELATION_LABELS[f.relation],
@@ -938,7 +958,7 @@ export class EncounterService {
    * `invoice.read` — máy chủ không gửi trường nào actor không được xem (không chỉ ẩn ở giao diện). Chỉ lấy bản ĐÃ KÝ của chẩn đoán/ghi chú/kế hoạch điều trị/đơn thuốc: lượt khám
    * đang dở không lộ bản nháp.
    */
-  async listPatientEncounterHistory(tenantId: string, branchId: string, actorId: string, patientId: string, query: ListPatientEncounterHistoryQuery): Promise<PatientEncounterHistoryResponse> {
+  async listPatientEncounterHistory(tenantId: string, branchId: string, actorId: string, patientId: string, query: ListPatientEncounterHistoryQuery, meta?: RequestMeta): Promise<PatientEncounterHistoryResponse> {
     // Mã bệnh nhân không thuộc công ty này → 404 như MỌI endpoint theo bệnh nhân khác (`/patients/:id`, thẻ BHYT, ví, kết quả cận lâm sàng). Trước đây trả 200 + danh sách rỗng: không rò rỉ
     // dữ liệu (đã kiểm chứng ở bản SaaS chạy thật, docs/DECISIONS.md #244) nhưng khác biệt với các endpoint còn lại, và để lộ được 'mã này có tồn tại hay không' qua so sánh phản hồi.
     const [patient] = await this.patientReader.findSummariesByIds(tenantId, [patientId]);
@@ -967,7 +987,8 @@ export class EncounterService {
             this.prescriptionRepository.findActiveForEncounters(tx, tenantId, ids),
           ]).then(([diagnoses, notes, plans, prescriptions]) => ({ diagnoses, notes, plans, prescriptions }))
         : null;
-      return { encounters, counts, nextCursor: hasMore ? (encounters[encounters.length - 1]?.id ?? null) : null, clinicalRows };
+      const hides = await this.restrictedDiagnosis.hidesFor(tx, { tenantId, userId: actorId, meta }, [...(clinicalRows?.diagnoses.values() ?? [])].flat().map((d) => ({ patientId, code: d.icd10Code })));
+      return { hides, encounters, counts, nextCursor: hasMore ? (encounters[encounters.length - 1]?.id ?? null) : null, clinicalRows };
     });
 
     // Các port dưới đây tự mở transaction riêng — gọi NGOÀI transaction trên (cùng nguyên tắc `getConsultationDetail`).
@@ -994,6 +1015,7 @@ export class EncounterService {
         const rows = page.clinicalRows;
         const signedDiagnoses = (rows.diagnoses.get(e.id) ?? []).filter((d) => d.signedAt !== null);
         const primary = signedDiagnoses.find((d) => d.type === 'PRIMARY') ?? null;
+        const primaryHidden = primary !== null && page.hides(patientId, primary.icd10Code);
         const signedNotes = (rows.notes.get(e.id) ?? []).filter((n) => n.signedAt !== null);
         const noteContent = (section: string) => signedNotes.find((n) => n.section === section)?.content.trim() || null;
         const plan = rows.plans.get(e.id);
@@ -1003,8 +1025,8 @@ export class EncounterService {
         const cls = clsCounts.get(e.id);
         if (!reason) reason = noteContent('REASON_FOR_VISIT');
         clinical = {
-          primaryDiagnosisCode: primary?.icd10Code ?? null,
-          primaryDiagnosisName: primary?.icd10.nameVi ?? null,
+          primaryDiagnosisCode: primaryHidden ? null : (primary?.icd10Code ?? null),
+          primaryDiagnosisName: primaryHidden ? RESTRICTED_INFO_NOTICE : (primary?.icd10.nameVi ?? null),
           otherDiagnosisCount: primary ? signedDiagnoses.length - 1 : signedDiagnoses.length,
           conclusion: noteContent('CONCLUSION'),
           followUpDate: signedPlan && signedPlan.directions.includes('FOLLOW_UP') && signedPlan.followUpDate ? signedPlan.followUpDate.toISOString().slice(0, 10) : null,
@@ -1055,7 +1077,7 @@ export class EncounterService {
    */
   async exportMedicalRecordPdf(tenantId: string, actorId: string, dataScope: DataScope, patientId: string, request: ExportAllMedicalRecordsRequest, meta: RequestMeta): Promise<{ pdf: Buffer; patientCode: string; encounterCount: number }> {
     const { from, to, reason } = request;
-    const patient = await this.patientService.getPatient(tenantId, patientId);
+    const patient = await this.patientService.getPatient(tenantId, patientId, { userId: actorId, meta });
     const heads = await this.unitOfWork.runInTenantScope(tenantId, (tx) =>
       this.encounterRepository.listAllCompletedForPatient(tx, tenantId, patientId, {
         from: from ? vietnamDayRange(from).startUtc : undefined,
@@ -1162,7 +1184,7 @@ export class EncounterService {
       return e;
     });
 
-    const patient = await this.patientService.getPatient(tenantId, head.patientId);
+    const patient = await this.patientService.getPatient(tenantId, head.patientId, { userId: actorId, meta });
     const pdf = await this.renderMedicalRecordPdf(tenantId, { userId: actorId, meta }, patient, [head], reason);
     return { pdf, patientId: head.patientId, fileLabel: head.archiveNo ?? head.encounterNo };
   }
@@ -1222,7 +1244,7 @@ export class EncounterService {
     const provinceCode = patient.address?.province;
     const wardCode = patient.address?.ward;
     const data = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const [provinces, wards, diagnoses, notes, plans, prescriptions, vitals, gynecologicalExams, antenatalExams, postpartumTexts] = await Promise.all([
+      const [provinces, wards, diagnoses, notes, plans, prescriptions, vitals, gynecologicalExams, antenatalExams, postpartumTexts, procedures] = await Promise.all([
         this.geoRepository.findProvincesByCodes(tx, provinceCode ? [provinceCode] : []),
         this.geoRepository.findWardsByCodes(tx, wardCode ? [wardCode] : []),
         this.diagnosisRepository.listForEncounters(tx, tenantId, encounterIds),
@@ -1233,8 +1255,10 @@ export class EncounterService {
         this.gynecologicalExamRepository.findActiveForEncounters(tx, tenantId, encounterIds),
         this.antenatalExamRepository.findActiveForEncounters(tx, tenantId, encounterIds),
         this.postpartumExamService.findRecordTexts(tx, tenantId, encounterIds),
+        this.procedureRecordRepository.listSignedForEncounters(tx, tenantId, encounterIds),
       ]);
-      return { provinces, wards, diagnoses, notes, plans, prescriptions, vitals, gynecologicalExams, antenatalExams, postpartumTexts };
+      const hides = await this.restrictedDiagnosis.hidesFor(tx, { tenantId, ...printedBy }, [...diagnoses.values()].flat().map((d) => ({ patientId: patient.id, code: d.icd10Code })));
+      return { provinces, wards, diagnoses, hides, notes, plans, prescriptions, vitals, gynecologicalExams, antenatalExams, postpartumTexts, procedures };
     });
 
     const wardName = data.wards[0]?.name ?? wardCode ?? null;
@@ -1253,7 +1277,7 @@ export class EncounterService {
       nationality: nameOf(nationalities, patient.nationality),
       personalHistory: patient.personalHistory,
       allergenNames: patient.allergens.map((a) => a.name),
-      conditionNames: patient.conditions.map((c) => c.icd10Name),
+      conditionNames: [...patient.conditions.map((c) => c.icd10Name), ...(patient.hasRestrictedHistory ? [RESTRICTED_INFO_NOTICE] : [])],
       familyHistoryLines: patient.familyHistoryRows.map((f) => `${f.relationLabel}: ${f.icd10Name}${f.ageOfOnsetYears != null ? ` (${f.ageOfOnsetYears} tuổi)` : ''}`),
       relative: [relativeName, patient.relativeAddress].filter(Boolean).join(', ') || null,
       relativePhone: patient.relativePhone,
@@ -1299,7 +1323,9 @@ export class EncounterService {
         },
         insurance: this.toMedicalRecordInsurance(head.insuranceSnapshot, insuranceEnabled),
         vitalSigns: this.toMedicalRecordVitals(data.vitals.get(head.id)),
-        diagnoses: (data.diagnoses.get(head.id) ?? []).map((d) => ({ icd10Code: d.icd10Code, icd10Name: d.icd10.nameVi, type: d.type, note: d.note })),
+        diagnoses: (data.diagnoses.get(head.id) ?? []).map((d) =>
+          data.hides(patient.id, d.icd10Code) ? { icd10Code: '', icd10Name: RESTRICTED_INFO_NOTICE, type: d.type, note: null } : { icd10Code: d.icd10Code, icd10Name: d.icd10.nameVi, type: d.type, note: d.note },
+        ),
         notes: {
           reason: text(noteResponse.reasonForVisit) || (head.chiefComplaint ?? '').trim(),
           illness: text(noteResponse.illnessProgress),
@@ -1314,6 +1340,7 @@ export class EncounterService {
         treatment: this.toMedicalRecordTreatment(noteResponse),
         paraclinicalResults: (paraclinicalByEncounter[head.id] ?? []).map((r) => ({ ...r, pdfAttachedCount: r.itemId ? (attachedCountByItem.get(r.itemId) ?? 0) : 0 })),
         declinedOrderItems: declinedByEncounter[head.id] ?? [],
+        procedures: data.procedures.filter((p) => p.encounterId === head.id).map(({ encounterId: _encounterId, ...p }) => p),
         prescriptionItems: this.toMedicalRecordRxItems(signedPrescription, unitNames),
         prescriptionDocuments: (signedPrescription?.documents ?? []).map((d) => ({ kind: d.kind, nationalCode: d.nationalCode })),
         generatedAt,
@@ -1404,6 +1431,7 @@ export class EncounterService {
         throw new DiagnosisPrimaryRequiredError();
       }
 
+      await this.assertNoHiddenDiagnosis(tx, { tenantId, userId: actorId, meta }, existing.patientId, await this.diagnosisRepository.listForEncounter(tx, tenantId, id));
       await this.diagnosisRepository.replaceForEncounter(
         tx,
         tenantId,
@@ -1423,7 +1451,7 @@ export class EncounterService {
         userAgent: meta.userAgent,
       });
 
-      return { items: rows.map((row) => this.toDiagnosisItem(row)) };
+      return { items: await this.toVisibleDiagnosisItems(tx, { tenantId, userId: actorId, meta }, existing.patientId, rows) };
     });
   }
 
@@ -1454,6 +1482,12 @@ export class EncounterService {
       }
 
       const beforeRows = await this.diagnosisRepository.listForEncounter(tx, tenantId, id);
+      await this.assertNoHiddenDiagnosis(tx, { tenantId, userId: actorId, meta }, existing.patientId, beforeRows);
+      const auditCode = await this.restrictedDiagnosis.auditCode(tx, tenantId);
+      const auditRow = (d: { icd10Code: string; type: string; note?: string | null }) => {
+        const code = auditCode(d.icd10Code);
+        return { icd10Code: code, type: d.type, note: code === d.icd10Code ? (d.note ?? null) : null };
+      };
       const signature = await this.signaturePort.sign(tenantId, actorId, { entityType: 'diagnosis', entityId: id });
       await this.diagnosisRepository.amendForEncounter(
         tx,
@@ -1482,13 +1516,13 @@ export class EncounterService {
         action: 'diagnosis.amended',
         entityType: 'encounter',
         entityId: id,
-        beforeJson: beforeRows.map((r) => ({ icd10Code: r.icd10Code, type: r.type, note: r.note })) as unknown as Prisma.InputJsonValue,
-        afterJson: { amendmentReason: dto.amendmentReason, diagnoses: dto.diagnoses } as unknown as Prisma.InputJsonValue,
+        beforeJson: beforeRows.map(auditRow),
+        afterJson: { amendmentReason: dto.amendmentReason, diagnoses: dto.diagnoses.map(auditRow) },
         ip: meta.ip,
         userAgent: meta.userAgent,
       });
 
-      return { items: rows.map((row) => this.toDiagnosisItem(row)) };
+      return { items: await this.toVisibleDiagnosisItems(tx, { tenantId, userId: actorId, meta }, existing.patientId, rows) };
     });
   }
 
@@ -2136,7 +2170,7 @@ export class EncounterService {
       if (missingDose.length > 0) {
         throw new PrescriptionItemMissingDoseError(missingDose.map((i) => ({ drugId: i.drugId, drugName: i.drugName })));
       }
-      this.assertCompliant(await this.buildCompliance(tx, tenantId, active, kindCtx));
+      this.assertCompliant(await this.buildCompliance(tx, tenantId, active, kindCtx, existing.patientId));
       this.assertNoNonSplittableFractionalDose(active.items, prescriptionSplitBlockEnabled);
       // Chặn ký khi liều vi phạm quy tắc (#334) — chỉ khi phòng khám bật chế độ chặn; ngược lại chỉ ghi vào nhật ký ký đơn.
       const doseCheck = await this.buildDoseCheck(tx, tenantId, existing.patientId, active.items, parseAcknowledgedWarnings(active.acknowledgedWarnings), doseCtx);
@@ -2384,7 +2418,7 @@ export class EncounterService {
         throw new NotFoundException();
       }
       // Kiểm theo Thông tư 26/2025 trên bản mới (cần loại đơn, số ngày đã chốt) — ném lỗi thì cả đính chính bị huỷ.
-      this.assertCompliant(await this.buildCompliance(tx, tenantId, updated, kindCtx));
+      this.assertCompliant(await this.buildCompliance(tx, tenantId, updated, kindCtx, existing.patientId));
       // Chặn sau khi đã dựng bản mới trong transaction: ném lỗi thì cả đính chính bị huỷ (cần `is_splittable` của từng thuốc nên chỉ biết được ở đây).
       this.assertNoNonSplittableFractionalDose(updated.items, prescriptionSplitBlockEnabled);
       // Chặn cả bản đính chính khi liều vi phạm quy tắc và phòng khám bật chế độ chặn (#334) — ném lỗi thì cả đính chính bị huỷ.
@@ -2766,12 +2800,12 @@ export class EncounterService {
     const doseCheck = row.signedAt === null ? await this.buildDoseCheck(tx, tenantId, patientId, row.items, acknowledged, doseCtx) : null;
     const interaction = row.signedAt === null ? await this.buildInteractionCheck(tx, tenantId, patientId, row.encounterId, row.items, acknowledged, doseCtx.interaction) : NO_INTERACTION_CHECK;
     const pregnancy = row.signedAt === null ? await this.buildPregnancyCheck(tx, tenantId, kindCtx.actorId, { id: row.encounterId, patientId }, row.items, acknowledged, doseCtx.pregnancy) : NO_PREGNANCY_CHECK;
-    const compliance = row.signedAt === null ? await this.buildCompliance(tx, tenantId, row, kindCtx) : null;
+    const compliance = row.signedAt === null ? await this.buildCompliance(tx, tenantId, row, kindCtx, patientId) : null;
     return this.toPrescriptionResponse(row, allergenNames, onHandByDrugId, kindCtx, doseCheck, interaction, compliance, pregnancy);
   }
 
   /** Kiểm đơn theo Thông tư 26/2025/TT-BYT — chạy TRONG transaction chính, chỉ đọc. Loại đơn tính theo ánh xạ kể cả khi phòng khám tắt chế độ mã chuẩn. */
-  private async buildCompliance(tx: Prisma.TransactionClient, tenantId: string, row: PrescriptionWithItems, kindCtx: PrescriptionKindContext): Promise<PrescriptionCompliance> {
+  private async buildCompliance(tx: Prisma.TransactionClient, tenantId: string, row: PrescriptionWithItems, kindCtx: PrescriptionKindContext, patientId: string): Promise<PrescriptionCompliance> {
     const info = await this.encounterRepository.findComplianceInfo(tx, tenantId, row.encounterId);
     if (!info) throw new NotFoundException();
     const diagnoses = await this.diagnosisRepository.listForEncounter(tx, tenantId, row.encounterId);
@@ -2807,9 +2841,10 @@ export class EncounterService {
     const over30 = lines.some((l) => l.kind === 'C' && (l.durationDays ?? 0) > MAX_DAYS_DEFAULT);
     // Tên theo chẩn đoán bác sĩ đã chọn: Phụ lục VII có nhiều dòng cùng mã (I10 có cả "Tăng huyết áp" lẫn "có biến chứng").
     const disease = over30 ? diagnoses.find((d) => findLongTermDisease(d.icd10Code) !== null) : undefined;
+    const hides = await this.restrictedDiagnosis.hidesFor(tx, { tenantId, userId: kindCtx.actorId }, disease ? [{ patientId, code: disease.icd10Code }] : []);
     return {
       issues,
-      stableDiseaseName: disease?.icd10.nameVi ?? null,
+      stableDiseaseName: disease ? (hides(patientId, disease.icd10Code) ? RESTRICTED_INFO_NOTICE : disease.icd10.nameVi) : null,
       termKinds: (['N', 'H'] as const).filter((kind) => lines.some((l) => l.kind === kind)),
     };
   }
@@ -3020,17 +3055,29 @@ export class EncounterService {
     };
   }
 
-  private toDiagnosisItem(row: DiagnosisWithIcd10Name): DiagnosisItem {
+  /** Người lưu không thấy hết chẩn đoán đang có thì danh sách gửi lên sẽ làm mất mã bị che: từ chối (#373). */
+  private async assertNoHiddenDiagnosis(tx: Prisma.TransactionClient, viewer: DiagnosisViewer, patientId: string, rows: DiagnosisWithIcd10Name[]): Promise<void> {
+    const hides = await this.restrictedDiagnosis.hidesFor(tx, viewer, rows.map((r) => ({ patientId, code: r.icd10Code })));
+    if (rows.some((r) => hides(patientId, r.icd10Code))) throw new RestrictedDiagnosisLockedError();
+  }
+
+  private async toVisibleDiagnosisItems(tx: Prisma.TransactionClient, viewer: DiagnosisViewer, patientId: string, rows: DiagnosisWithIcd10Name[]): Promise<DiagnosisItem[]> {
+    const hides = await this.restrictedDiagnosis.hidesFor(tx, viewer, rows.map((r) => ({ patientId, code: r.icd10Code })));
+    return rows.map((row) => this.toDiagnosisItem(row, hides(patientId, row.icd10Code)));
+  }
+
+  /** `hidden`: mã để rỗng, tên thay bằng "Có thông tin hạn chế"; vẫn giữ dòng để biết lượt khám có chẩn đoán. */
+  private toDiagnosisItem(row: DiagnosisWithIcd10Name, hidden: boolean): DiagnosisItem {
     return {
       id: row.id,
-      icd10Code: row.icd10Code,
-      icd10Name: row.icd10.nameVi,
+      icd10Code: hidden ? '' : row.icd10Code,
+      icd10Name: hidden ? RESTRICTED_INFO_NOTICE : row.icd10.nameVi,
       type: row.type,
-      note: row.note,
+      note: hidden ? null : row.note,
       signedAt: row.signedAt ? row.signedAt.toISOString() : null,
       signedBy: row.signedBy,
       supersedesId: row.supersedesId,
-      amendmentReason: row.amendmentReason,
+      amendmentReason: hidden ? null : row.amendmentReason,
       version: row.version,
     };
   }

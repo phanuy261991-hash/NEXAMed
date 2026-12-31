@@ -53,6 +53,7 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       tenantIds.push(id);
     },
     async cleanup() {
+      await prisma.restrictedIcd10Code.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // Thứ tự xoá theo FK: bảng con trước bảng cha. deleteMany trên bảng không có dòng nào
       // khớp là no-op an toàn — không cần biết trước caller có seed role/session hay không.
       await prisma.auditLog.deleteMany({ where: { tenantId: { in: tenantIds } } });

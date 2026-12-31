@@ -25,6 +25,7 @@ export * from './geo/data';
 export * from './geo/official-ward-codes';
 export * from './icd10/data';
 export * from './icd10/roman-numeral';
+export * from './icd10/restricted';
 export * from './icd10/suggest/clinical-abbreviations';
 export * from './icd10/suggest/split-diagnosis-phrases';
 export * from './icd10/suggest/rank-icd10-candidates';

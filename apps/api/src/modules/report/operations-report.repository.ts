@@ -55,6 +55,8 @@ export interface VisitBookFilter extends OpsPeriod {
   doctorId: string | null;
   /** Tiền tố mã ICD-10 chẩn đoán chính, đã viết hoa. */
   icd10Prefix: string | null;
+  /** Lọc theo mã mà người xem không có quyền xem thông tin hạn chế: bỏ lượt có mã khớp các mẫu này, trừ người bệnh do chính họ khám (#373). */
+  restricted?: { patterns: string[]; viewerId: string } | null;
   /** Tên đã bỏ dấu + viết thường, SĐT hoặc mã BN. */
   searchNormalized: string | null;
 }
@@ -224,8 +226,12 @@ export class OperationsReportRepository {
 
   private visitBookWhere(f: VisitBookFilter): Prisma.Sql {
     const doctor = f.doctorId ? Prisma.sql`AND e.doctor_id = ${f.doctorId}::uuid` : Prisma.empty;
+    const restricted = f.restricted
+      ? Prisma.sql`AND (NOT d.icd10_code LIKE ANY(${f.restricted.patterns}::text[]) OR EXISTS (
+          SELECT 1 FROM encounter t WHERE t.tenant_id = e.tenant_id AND t.patient_id = e.patient_id AND t.doctor_id = ${f.restricted.viewerId}::uuid AND t.deleted_at IS NULL AND t.status::text NOT IN ('CANCELLED', 'NO_SHOW')))`
+      : Prisma.empty;
     const icd = f.icd10Prefix
-      ? Prisma.sql`AND EXISTS (SELECT 1 FROM diagnosis d WHERE d.tenant_id = e.tenant_id AND d.encounter_id = e.id AND d.deleted_at IS NULL AND d.type::text = 'PRIMARY' AND upper(d.icd10_code) LIKE ${f.icd10Prefix + '%'})`
+      ? Prisma.sql`AND EXISTS (SELECT 1 FROM diagnosis d WHERE d.tenant_id = e.tenant_id AND d.encounter_id = e.id AND d.deleted_at IS NULL AND d.type::text = 'PRIMARY' AND upper(d.icd10_code) LIKE ${f.icd10Prefix + '%'} ${restricted})`
       : Prisma.empty;
     const search = f.searchNormalized
       ? Prisma.sql`AND (pt.search_key LIKE ${'%' + f.searchNormalized + '%'} OR pt.phone LIKE ${f.searchNormalized + '%'} OR lower(pt.patient_code) LIKE ${'%' + f.searchNormalized + '%'})`

@@ -478,6 +478,13 @@ export const acknowledgePrescriptionWarningRequestSchema = z.object({
 });
 export type AcknowledgePrescriptionWarningRequest = z.infer<typeof acknowledgePrescriptionWarningRequestSchema>;
 
+/** Chẩn đoán ghi lên giấy của người bệnh. */
+export const printDiagnosisSchema = z.object({ icd10Code: z.string(), icd10Name: z.string(), type: z.enum(['PRIMARY', 'SECONDARY']), note: z.string().nullable() });
+export type PrintDiagnosis = z.infer<typeof printDiagnosisSchema>;
+
+/** `forPrint=true`: gọi đúng lúc bấm In, trả chẩn đoán đủ cho giấy của người bệnh; không có thì mã hạn chế xem vẫn bị che (#373). */
+export const prescriptionPrintInfoQuerySchema = z.object({ forPrint: z.enum(['true', 'false']).optional() });
+
 /**
  * Thông tin bệnh nhân IN THÊM trên đơn thuốc (docs/DECISIONS.md #242, mockup 20/10/2026) — chỉ lấy khi bấm In, KHÔNG nằm trong `GET .../consultation` để không giải mã CCCD mỗi lần mở màn khám.
  * `nationalId` đã giải mã; `null` nếu bệnh nhân chưa có CCCD HOẶC người in không có quyền xem hồ sơ bệnh nhân (`patient.read`).
@@ -497,6 +504,8 @@ export const prescriptionPrintInfoSchema = z.object({
   insurance: encounterInsuranceSchema.nullable(),
   /** Dòng "Tuổi thai" (#361); `null` khi không mang thai hoặc chưa rõ tuổi thai. */
   pregnancy: pregnancyPrintSchema.nullable(),
+  /** Đủ cả mã hạn chế xem khi gọi với `forPrint=true` (#373). */
+  diagnoses: z.array(printDiagnosisSchema),
 });
 export type PrescriptionPrintInfo = z.infer<typeof prescriptionPrintInfoSchema>;
 

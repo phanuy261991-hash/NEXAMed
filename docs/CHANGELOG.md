@@ -2,6 +2,15 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 31/12/2026 (phần 4) — Che mã bệnh nhạy cảm, phiếu thủ thuật vào bệnh án in
+
+- **Che HIV, bệnh lây qua đường tình dục, phá thai** trong chẩn đoán, bệnh nền và tiền sử gia đình (#373). Người không có quyền thấy "Có thông tin hạn chế"; bác sĩ từng khám người bệnh vẫn thấy đủ, người khác mở khẩn được. Đơn thuốc và phiếu chỉ định in vẫn ghi đủ.
+- **Danh mục "Mã bệnh hạn chế xem"** ở Danh mục Chuyên môn: phòng khám thêm được mã của mình, mã mặc định không bỏ được. Áp dụng ngay cho lượt khám cũ.
+- **Phiếu thủ thuật đã ký vào bệnh án in**: tóm tắt trong bệnh án, nguyên phiếu ở trang kèm (#374).
+- **Sửa lỗi**: người không có quyền in đơn bấm "In đơn" thì nay có thông báo.
+- Nâng cấp cần `pnpm db:deploy`.
+- Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/restricted-diagnosis-check.cjs`.
+
 ## 31/12/2026 (phần 3) — Sửa lỗi mất phiên đăng nhập
 
 - **Không còn bị đẩy về màn đăng nhập** khi chuyển trang nhanh, mở nhiều tab, mất mạng hoặc máy chủ khởi động lại (#371). Mất kết nối lúc mở trang thì hiện thông báo và tự vào lại khi có mạng.
