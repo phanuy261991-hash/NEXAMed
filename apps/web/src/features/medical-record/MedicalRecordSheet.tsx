@@ -9,6 +9,8 @@ import { ParaclinicalResultViewDialog } from '../paraclinical-result/Paraclinica
 import type { ParaclinicalGroup } from '../paraclinical-result/paraclinical-group';
 import { AntenatalRows } from '../antenatal/AntenatalExamBlock';
 import { GynecologicalExamContentView } from '../gynecological-exam/GynecologicalExamBlock';
+import { PostpartumRows } from '../postpartum/PostpartumExamBlock';
+import { closingRows, contraceptionText, examRows } from '../postpartum/postpartum-draft';
 import { ObgynHistoryContent } from '../obgyn-history/ObgynHistoryCard';
 import type { ChildHistory } from './child-history';
 import type { ObgynRecord } from './obgyn-record';
@@ -332,7 +334,7 @@ export function MedicalRecordSheet({
           </div>
           <div>
             <SubLabel>2. Các bộ phận</SubLabel>
-            {(view.regionalExam !== '' || (obgyn.exam === null && obgyn.antenatal === null)) && <Prose text={view.regionalExam} />}
+            {(view.regionalExam !== '' || (obgyn.exam === null && obgyn.antenatal === null && obgyn.postpartum === null)) && <Prose text={view.regionalExam} />}
             {obgyn.exam && (
               <div className="mt-2">
                 <SubLabel>Khám phụ khoa</SubLabel>
@@ -349,6 +351,12 @@ export function MedicalRecordSheet({
                   pregnancy={obgyn.antenatal.pregnancy}
                   heightMm={obgyn.antenatal.heightMm}
                 />
+              </div>
+            )}
+            {obgyn.postpartum?.item && obgyn.postpartum.birth && (
+              <div className="mt-2">
+                <SubLabel>Khám sau sinh</SubLabel>
+                <PostpartumRows rows={[...examRows(obgyn.postpartum.item, obgyn.postpartum.vitals, obgyn.postpartum.birth), ...closingRows(obgyn.postpartum.item, contraceptionText(obgyn.postpartum.item, null))]} />
               </div>
             )}
           </div>

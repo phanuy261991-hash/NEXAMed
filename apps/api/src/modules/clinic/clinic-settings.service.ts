@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
   CashierDrawerSeparateRequiresMultiCashierError,
@@ -90,6 +90,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         purchaseOrderSettings,
         vaccinationSettings,
         maternityPackSettings,
+        epdsSettings,
       ] = await Promise.all([
         this.clinicSettingsRepository.getBusinessHours(tx, tenantId),
         this.clinicSettingsRepository.getSlotDurationMinutes(tx, tenantId),
@@ -146,6 +147,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getPurchaseOrderSettings(tx, tenantId),
         this.clinicSettingsRepository.getVaccinationSettings(tx, tenantId),
         this.clinicSettingsRepository.getMaternityPackSettings(tx, tenantId),
+        this.clinicSettingsRepository.getEpdsSettings(tx, tenantId),
       ]);
       return {
         businessHours,
@@ -203,6 +205,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         ...purchaseOrderSettings,
         ...vaccinationSettings,
         ...maternityPackSettings,
+        ...epdsSettings,
       };
     });
   }
@@ -544,6 +547,11 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
       if (dto.maternityPackRemindDays !== undefined) {
         await this.clinicSettingsRepository.upsertMaternityPackRemindDays(tx, tenantId, actorId, dto.maternityPackRemindDays);
       }
+      if (dto.epdsWatchFrom !== undefined || dto.epdsHighFrom !== undefined) {
+        const epds = { ...(await this.clinicSettingsRepository.getEpdsSettings(tx, tenantId)), ...(dto.epdsWatchFrom !== undefined ? { epdsWatchFrom: dto.epdsWatchFrom } : {}), ...(dto.epdsHighFrom !== undefined ? { epdsHighFrom: dto.epdsHighFrom } : {}) };
+        if (epds.epdsHighFrom <= epds.epdsWatchFrom) throw new BadRequestException('Mốc nguy cơ cao phải lớn hơn mốc cần lưu ý.');
+        await this.clinicSettingsRepository.upsertEpdsSettings(tx, tenantId, actorId, epds);
+      }
       if (dto.vaccineStockHoldDays !== undefined) {
         await this.clinicSettingsRepository.upsertVaccineStockHoldDays(tx, tenantId, actorId, dto.vaccineStockHoldDays);
       }
@@ -614,6 +622,8 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         dto.vaccineStockHoldDays !== undefined ||
         dto.maternityPackHoldDays !== undefined ||
         dto.maternityPackRemindDays !== undefined ||
+        dto.epdsWatchFrom !== undefined ||
+        dto.epdsHighFrom !== undefined ||
         dto.vaccinePostAdvice !== undefined;
       if (hasChanges) {
         await writeAuditLog(tx, tenantId, {
@@ -683,6 +693,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         purchaseOrderSettings,
         vaccinationSettings,
         maternityPackSettings,
+        epdsSettings,
       ] = await Promise.all([
         this.clinicSettingsRepository.getBusinessHours(tx, tenantId),
         this.clinicSettingsRepository.getSlotDurationMinutes(tx, tenantId),
@@ -739,6 +750,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getPurchaseOrderSettings(tx, tenantId),
         this.clinicSettingsRepository.getVaccinationSettings(tx, tenantId),
         this.clinicSettingsRepository.getMaternityPackSettings(tx, tenantId),
+        this.clinicSettingsRepository.getEpdsSettings(tx, tenantId),
       ]);
       return {
         businessHours,
@@ -796,6 +808,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         ...purchaseOrderSettings,
         ...vaccinationSettings,
         ...maternityPackSettings,
+        ...epdsSettings,
       };
     });
     if (autoAppointmentTurnedOn) {
@@ -974,6 +987,10 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
   /** `ClinicConfigReaderPort` — mục "Tiêm chủng" (#341 mục 6): module `vaccine` đọc TRƯỚC transaction (ngày tự huỷ, "Sắp đến", job tự huỷ). */
   getVaccineAutoAppointmentInTx(tx: unknown, tenantId: string): Promise<boolean> {
     return this.clinicSettingsRepository.getVaccineAutoAppointment(tx as Prisma.TransactionClient, tenantId);
+  }
+
+  getEpdsSettings(tenantId: string): ReturnType<ClinicConfigReaderPort['getEpdsSettings']> {
+    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getEpdsSettings(tx, tenantId));
   }
 
   getMaternityPackSettings(tenantId: string): ReturnType<ClinicConfigReaderPort['getMaternityPackSettings']> {

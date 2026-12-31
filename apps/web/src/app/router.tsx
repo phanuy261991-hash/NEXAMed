@@ -107,6 +107,7 @@ const DoctorReportPage = lazyRoute(() => import('../features/report/doctors/Doct
 const RevenueReportPage = lazyRoute(() => import('../features/report/revenue/RevenueReportPage').then((m) => ({ default: m.RevenueReportPage })));
 const SystemReportPage = lazyRoute(() => import('../features/report/system/SystemReportPage').then((m) => ({ default: m.SystemReportPage })));
 const QualityReportPage = lazyRoute(() => import('../features/report/quality/QualityReportPage').then((m) => ({ default: m.QualityReportPage })));
+const ObgynReportPage = lazyRoute(() => import('../features/report/obgyn/ObgynReportPage').then((m) => ({ default: m.ObgynReportPage })));
 const VaccinationReportPage = lazyRoute(() => import('../features/report/vaccination/VaccinationReportPage').then((m) => ({ default: m.VaccinationReportPage })));
 const VaccineEstimatePage = lazyRoute(() => import('../features/vaccine-plan/VaccineEstimatePage').then((m) => ({ default: m.VaccineEstimatePage })));
 const VaccinePlanPage = lazyRoute(() => import('../features/vaccine-plan/VaccinePlanPage').then((m) => ({ default: m.VaccinePlanPage })));
@@ -270,6 +271,8 @@ export const router = createBrowserRouter([
       { path: 'reports/clinical', element: <RequirePermissionRoute module="clinical_report" action="read"><ClinicalReportPage /></RequirePermissionRoute> },
       // Trang báo cáo "Tiêm chủng" (#344): 4 tab (Mũi đã tiêm, Sổ tiêm chi tiết, Không tiêm và phản ứng, Gói và mũi đến hạn), quyền vaccination_report.read, cần gói Tiêm chủng.
       { path: 'reports/vaccination', element: <RequirePermissionRoute module="vaccination_report" action="read"><ModulePackGate packId="vaccination"><VaccinationReportPage /></ModulePackGate></RequirePermissionRoute> },
+      // Trang báo cáo "Sản phụ khoa" (#370): 4 tab, quyền obgyn_report.read; tab Gói thai sản cần thêm revenue_report.read.
+      { path: 'reports/obgyn', element: <RequirePermissionRoute module="obgyn_report" action="read"><ObgynReportPage /></RequirePermissionRoute> },
       // Trang báo cáo "Bệnh nhân" (#287): 3 tab (Bệnh nhân mới và cũ, Tuổi giới và địa bàn, Bệnh nhân không quay lại), quyền patient_report.read.
       { path: 'reports/patients', element: <RequirePermissionRoute module="patient_report" action="read"><PatientReportPage /></RequirePermissionRoute> },
       // Trang báo cáo "Thuốc và vật tư" (#287): 3 tab (Đã phát, Lãi gộp, Kiểm soát đặc biệt) + 4 tab dẫn sang báo cáo kho cũ, quyền pharmacy_report.read.

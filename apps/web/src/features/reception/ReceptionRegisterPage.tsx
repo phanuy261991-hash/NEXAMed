@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { ReceptionIntakeForm, type ReceptionIntakeCheckinContext } from './ReceptionIntakeForm';
 
@@ -17,6 +17,7 @@ export function ReceptionRegisterPage() {
   useBreadcrumb([{ label: 'Tiếp nhận và Đặt lịch' }, { label: 'Tiếp nhận bệnh nhân' }]);
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const checkin = (location.state as { checkin?: ReceptionIntakeCheckinContext } | null)?.checkin;
 
   return (
@@ -25,7 +26,7 @@ export function ReceptionRegisterPage() {
       {checkin ? (
         <ReceptionIntakeForm mode="checkin" checkin={checkin} onSuccess={() => navigate('/reception')} onCancel={() => navigate(-1)} />
       ) : (
-        <ReceptionIntakeForm mode="direct" onSuccess={() => navigate('/reception')} onCancel={() => navigate('/reception')} />
+        <ReceptionIntakeForm mode="direct" initialPatientId={searchParams.get('patient')} onSuccess={() => navigate('/reception')} onCancel={() => navigate('/reception')} />
       )}
     </div>
   );

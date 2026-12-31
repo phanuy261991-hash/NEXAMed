@@ -27,6 +27,8 @@ export interface ReportKpiItem {
   tone?: ReportKpiTone;
   /** Màu của dòng phụ (ví dụ "▲ 8,4% so với kỳ trước"); bỏ trống = xám. */
   subTone?: ReportKpiSubTone;
+  /** Có thì con số bấm được để mở danh sách. */
+  onOpen?: () => void;
 }
 
 export function ReportKpiStrip({ items, ariaLabel }: { items: readonly ReportKpiItem[]; ariaLabel: string }) {
@@ -35,7 +37,15 @@ export function ReportKpiStrip({ items, ariaLabel }: { items: readonly ReportKpi
       {items.map((item) => (
         <div key={item.label} className="flex min-w-[200px] flex-1 basis-[200px] flex-col gap-1 border-r border-slate-100 px-5 py-4 last:border-r-0">
           <div className="text-[15px] font-semibold text-slate-800">{item.label}</div>
-          <div className={`text-2xl font-semibold tabular-nums ${TONE_CLASS[item.tone ?? 'default']}`}>{item.value}</div>
+          <div className={`text-2xl font-semibold tabular-nums ${TONE_CLASS[item.tone ?? 'default']}`}>
+            {item.onOpen ? (
+              <button type="button" aria-label={`${item.label}: ${item.value}, mở danh sách`} onClick={item.onOpen} className="underline decoration-1 underline-offset-4 hover:decoration-2">
+                {item.value}
+              </button>
+            ) : (
+              item.value
+            )}
+          </div>
           {item.sub && <div className={`text-[12.5px] ${item.subTone ? SUB_TONE_CLASS[item.subTone] : 'text-slate-600'}`}>{item.sub}</div>}
         </div>
       ))}

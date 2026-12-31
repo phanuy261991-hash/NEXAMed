@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CareEpisodeListResponse, CloseCareEpisodeRequest, OpenCareEpisodeRequest, PregnancyTag, RegisterInfantRequest, ReopenCareEpisodeRequest, SavePregnancyRiskRequest, UpdatePregnancyEpisodeRequest } from '@nexamed/shared';
+import type { CareEpisodeListResponse, CloseCareEpisodeRequest, CreateBirthEpisodeRequest, OpenCareEpisodeRequest, PregnancyTag, RegisterInfantRequest, ReopenCareEpisodeRequest, SavePregnancyRiskRequest, UpdatePregnancyEpisodeRequest } from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
 import { useHasPermission } from '../auth/usePermission';
@@ -10,6 +10,7 @@ import {
   getCareEpisodeFlags,
   listCareEpisodes,
   openCareEpisode,
+  recordBirthEpisode,
   registerInfant,
   reopenCareEpisode,
   savePregnancyRisk,
@@ -18,6 +19,7 @@ import {
 
 export type CareEpisodeAction =
   | { type: 'open'; body: OpenCareEpisodeRequest }
+  | { type: 'birth'; body: CreateBirthEpisodeRequest }
   | { type: 'pregnancy'; id: string; body: UpdatePregnancyEpisodeRequest }
   | { type: 'risk'; id: string; body: SavePregnancyRiskRequest }
   | { type: 'register-infant'; id: string; infantId: string; body: RegisterInfantRequest }
@@ -60,6 +62,8 @@ export function useCareEpisodeMutation(patientId: string) {
       switch (action.type) {
         case 'open':
           return openCareEpisode(patientId, action.body);
+        case 'birth':
+          return recordBirthEpisode(patientId, action.body);
         case 'pregnancy':
           return updatePregnancyEpisode(patientId, action.id, action.body);
         case 'risk':

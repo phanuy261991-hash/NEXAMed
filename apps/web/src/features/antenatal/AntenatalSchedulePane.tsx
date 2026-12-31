@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { CalendarCheck, ListChecks, PencilSimple, Plus, Trash } from '@phosphor-icons/react';
-import type { AntenatalMilestoneDef, AntenatalSchedule, AntenatalScheduleResponse, AntenatalVisitDef } from '@nexamed/shared';
+import type { AntenatalMilestoneDef, AntenatalSchedule, AntenatalScheduleResponse, AntenatalVisitDef, PostpartumMilestoneDef } from '@nexamed/shared';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { useSaveFlash } from '../../shared/hooks/useSaveFlash';
 import { makeDraftId } from '../../shared/make-draft-id';
@@ -19,16 +19,19 @@ import { Textarea } from '../../shared/ui/Textarea';
 import { useHasPermission } from '../auth/usePermission';
 import { CheckField, InputField } from '../obgyn-history/fields';
 import { useTechnicalServicesQuery } from '../paraclinical/paraclinical.queries';
+import { parseWhole } from '../obgyn-history/obgyn-history-view';
+import { TwoLineCell } from '../../shared/ui/TwoLineCell';
 import { useAntenatalScheduleQuery, useSaveAntenatalScheduleMutation } from './antenatal.queries';
-import { parseWindow, weekEndText, weekInput, weekRangeText, weekStartText } from './milestone-view';
+import { POSTPARTUM_BUILTIN_KEYS, parseWindow, postpartumMilestoneErrors, weekEndText, weekInput, weekRangeText, weekStartText } from './milestone-view';
 
 const TABS = [
   { id: 'milestones', label: 'Mốc sàng lọc' },
   { id: 'visits', label: 'Lịch khám' },
   { id: 'danger', label: 'Dấu hiệu nguy hiểm' },
+  { id: 'postpartum', label: 'Sau sinh' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
-type Editing = { type: 'milestone'; index: number | null } | { type: 'visit'; index: number | null };
+type Editing = { type: 'milestone'; index: number | null } | { type: 'visit'; index: number | null } | { type: 'postpartum'; index: number | null };
 type Save = (schedule: AntenatalSchedule) => Promise<void>;
 
 /** Danh mục "Mốc khám thai" (Danh mục Chuyên môn, gói Sản phụ khoa S3, docs/DECISIONS.md #362): mốc và dịch vụ gắn với mốc, lịch khám, dấu hiệu nguy hiểm. Chung cả công ty. */
@@ -54,9 +57,9 @@ export function AntenatalSchedulePane() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SegmentedToggle items={TABS} value={tab} onChange={setTab} ariaLabel="Nhóm danh mục khám thai" />
         {canManage && tab !== 'danger' && (
-          <Button type="button" onClick={() => edit(tab === 'milestones' ? 'milestone' : 'visit', null)}>
+          <Button type="button" onClick={() => edit(tab === 'milestones' ? 'milestone' : tab === 'postpartum' ? 'postpartum' : 'visit', null)}>
             <Plus size={16} weight="bold" aria-hidden="true" />
-            {tab === 'milestones' ? 'Thêm mốc' : 'Thêm lần khám'}
+            {tab === 'visits' ? 'Thêm lần khám' : 'Thêm mốc'}
           </Button>
         )}
       </div>
@@ -69,6 +72,13 @@ export function AntenatalSchedulePane() {
       )}
       {tab === 'visits' && <VisitTable visits={schedule.visits} canManage={canManage} onEdit={(i) => edit('visit', i)} />}
       {tab === 'danger' && <DangerSignsForm key={version} schedule={schedule} canManage={canManage} saving={mutation.isPending} onSave={save} />}
+      {tab === 'postpartum' && (
+        <>
+          <PostpartumTable milestones={schedule.postpartum} canManage={canManage} onEdit={(i) => edit('postpartum', i)} />
+          <p className="text-[13px] text-slate-600">Số ngày tính từ ngày sinh.</p>
+        </>
+      )}
+      {editing?.type === 'postpartum' && <PostpartumMilestoneDialog schedule={schedule} index={editing.index} onSave={save} onReload={() => query.refetch()} onClose={() => setEditing(null)} />}
       {editing?.type === 'milestone' && <MilestoneDialog data={query.data} index={editing.index} onSave={save} onReload={() => query.refetch()} onClose={() => setEditing(null)} />}
       {editing?.type === 'visit' && <VisitDialog schedule={schedule} index={editing.index} onSave={save} onReload={() => query.refetch()} onClose={() => setEditing(null)} />}
     </div>
@@ -113,6 +123,20 @@ function VisitTable({ visits, canManage, onEdit }: { visits: AntenatalVisitDef[]
     ...(canManage ? [editColumn<Row>((v) => `Sửa lần ${v.index + 1}`, onEdit)] : []),
   ];
   return <DataTable columns={columns} rows={rows} getRowKey={(v) => String(v.index)} ariaLabel="Lịch khám" />;
+}
+
+function PostpartumTable({ milestones, canManage, onEdit }: { milestones: PostpartumMilestoneDef[]; canManage: boolean; onEdit: (index: number) => void }) {
+  const rows = milestones.map((m, index) => ({ ...m, index }));
+  type Row = (typeof rows)[number];
+  const columns: DataTableColumn<Row>[] = [
+    { key: 'name', header: 'Mốc', cell: (m) => <TwoLineCell main={m.name} sub={POSTPARTUM_BUILTIN_KEYS.includes(m.key) ? 'Kèm phần mềm' : ''} /> },
+    { key: 'from', header: 'Từ ngày', align: 'center', nowrap: true, cell: (m) => m.fromDay },
+    { key: 'to', header: 'Đến ngày', align: 'center', nowrap: true, cell: (m) => m.toDay },
+    { key: 'remind', header: 'Nhắc trước', align: 'center', nowrap: true, cell: (m) => `${m.remindDays} ngày` },
+    { key: 'status', header: 'Trạng thái', nowrap: true, align: 'center', widthClassName: 'w-36', cell: (m) => <StatusBadge tone={m.isActive ? 'success' : 'neutral'}>{m.isActive ? 'Đang dùng' : 'Đã ẩn'}</StatusBadge> },
+    ...(canManage ? [editColumn<Row>((m) => `Sửa ${m.name}`, onEdit)] : []),
+  ];
+  return <DataTable columns={columns} rows={rows} getRowKey={(m) => m.key} ariaLabel="Mốc sau sinh" />;
 }
 
 /** Khung hộp sửa: Enter để lưu, lỗi giữ nguyên dữ liệu, người khác vừa sửa thì tải lại. */
@@ -302,6 +326,42 @@ function VisitDialog({ schedule, index, onSave, onReload, onClose }: { schedule:
     >
       <WindowFields id="visit" value={range} onChange={setRange} error={showErrors || range.to !== '' ? rangeError : undefined} />
       <InputField id="visit-content" label="Nội dung hẹn" required maxLength={200} value={content} onChange={setContent} error={showErrors && content.trim() === '' ? 'Nhập nội dung hẹn.' : undefined} />
+    </ScheduleDialog>
+  );
+}
+
+function PostpartumMilestoneDialog({ schedule, index, onSave, onReload, onClose }: { schedule: AntenatalSchedule; index: number | null; onSave: Save; onReload: () => Promise<unknown>; onClose: () => void }) {
+  const current = index === null ? undefined : schedule.postpartum[index];
+  const [draft, setDraft] = useState({ name: current?.name ?? '', from: current ? String(current.fromDay) : '', to: current ? String(current.toDay) : '', remind: current ? String(current.remindDays) : '' });
+  const [isActive, setIsActive] = useState(current?.isActive ?? true);
+  const [showErrors, setShowErrors] = useState(false);
+  const found = postpartumMilestoneErrors(draft);
+  const invalid = Object.values(found).some(Boolean);
+  const errors: typeof found = showErrors ? found : {};
+  const set = (key: keyof typeof draft) => (value: string) => setDraft((d) => ({ ...d, [key]: value }));
+  function build(): AntenatalSchedule | null {
+    setShowErrors(true);
+    if (invalid) return null;
+    const milestone: PostpartumMilestoneDef = {
+      key: current?.key ?? makeDraftId().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40),
+      name: draft.name.trim(),
+      fromDay: parseWhole(draft.from)!,
+      toDay: parseWhole(draft.to)!,
+      remindDays: parseWhole(draft.remind)!,
+      isActive,
+    };
+    return { ...schedule, postpartum: replaceAt(schedule.postpartum, index, milestone).sort((a, b) => a.fromDay - b.fromDay) };
+  }
+  return (
+    <ScheduleDialog icon={ListChecks} title={current ? 'Sửa mốc sau sinh' : 'Thêm mốc sau sinh'} error={showErrors && invalid ? FIX_FIELDS : null} build={build} onSave={onSave} onReload={onReload} onClose={onClose}>
+      <InputField id="pp-name" label="Tên mốc" required maxLength={150} autoFocus={!current} value={draft.name} onChange={set('name')} error={errors.name} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <InputField id="pp-from" label="Từ ngày" required numeric maxLength={2} value={draft.from} onChange={set('from')} error={errors.from} />
+        <InputField id="pp-to" label="Đến ngày" required numeric maxLength={2} value={draft.to} onChange={set('to')} error={errors.to} />
+        <InputField id="pp-remind" label="Nhắc trước" required numeric suffix="ngày" maxLength={2} value={draft.remind} onChange={set('remind')} error={errors.remind} />
+      </div>
+      <p className="text-[13px] text-slate-600">Số ngày tính từ ngày sinh.</p>
+      <CheckField id="pp-active" label="Đang dùng" checked={isActive} onChange={setIsActive} />
     </ScheduleDialog>
   );
 }

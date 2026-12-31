@@ -14,6 +14,7 @@ import { StepSection } from '../abortion-record/step-parts';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { formatDay } from '../care-episode/pregnancy-view';
 import { Field, InputField } from '../obgyn-history/fields';
+import { usePostpartumReason } from '../postpartum/PostpartumReason';
 import { GynDialog, patientLine, type GynPatient } from './GynDialog';
 import { InjectionDialog } from './InjectionDialog';
 import { CONTRACEPTION_LIMITS, contraceptiveDurationText, contraceptiveExpiresOn } from './contraception-model';
@@ -22,7 +23,7 @@ import { useGynCareMutation } from './gyn-care.queries';
 
 type Open = { type: 'external' } | { type: 'injection' } | { type: 'stop'; use: ContraceptiveUse } | { type: 'void'; use: ContraceptiveUse };
 
-/** Hộp "Tránh thai": biện pháp đang dùng, các biện pháp đã dùng, ghi mũi tiêm hoặc biện pháp đặt nơi khác. */
+/** Hộp "Tránh thai": biện pháp đang dùng, các biện pháp đã dùng, ghi mũi tiêm hoặc biện pháp khác. */
 export function ContraceptionDialog({ patient, care, encounterId, onReload, onClose }: { patient: GynPatient; care: GynCareResponse; encounterId: string | null; onReload: () => Promise<unknown>; onClose: () => void }) {
   const mutation = useGynCareMutation(patient.id);
   const [open, setOpen] = useState<Open | null>(null);
@@ -82,7 +83,7 @@ export function ContraceptionDialog({ patient, care, encounterId, onReload, onCl
             </Button>
             {care.canUpdate && (
               <Button type="button" variant="secondary" onClick={() => setOpen({ type: 'external' })}>
-                Ghi biện pháp đặt nơi khác
+                Ghi biện pháp
               </Button>
             )}
             {care.canSupport && (
@@ -188,7 +189,7 @@ function StopUseDialog({ patient, use, onReload, onClose }: { patient: GynPatien
   );
 }
 
-/** Biện pháp đặt nơi khác hoặc đã dùng trước đây; có ngày ngừng thì vào phần Đã dùng. */
+/** Biện pháp không làm thủ thuật tại đây: thuốc uống, đặt nơi khác, đã dùng trước đây; có ngày ngừng thì vào phần Đã dùng. */
 function ExternalUseDialog({ patient, care, onClose }: { patient: GynPatient; care: GynCareResponse; onClose: () => void }) {
   const mutation = useGynCareMutation(patient.id);
   const { saveError, run } = useSaveAttempt();
@@ -203,28 +204,33 @@ function ExternalUseDialog({ patient, care, onClose }: { patient: GynPatient; ca
   const [note, setNote] = useState('');
   const [checked, setChecked] = useState(false);
   const type = care.types.find((t) => t.code === typeCode);
+  // Thuốc uống, bao cao su... không có ngày đặt, nơi đặt, số lô.
+  const placed = typeCode === '' || type !== undefined;
+  const startName = placed ? 'Ngày đặt' : 'Ngày bắt đầu';
   const expiresOn = type ? (expiresEdit ?? (startedOn ? contraceptiveExpiresOn(type, startedOn) : '')) : '';
   // Đang có biện pháp thì dòng thêm vào phải là biện pháp cũ đã ngừng.
   const mustEnd = care.contraception.current !== null;
   const found = {
     type: typeCode === '' ? 'Chọn loại.' : undefined,
-    startedOn: startedOn === '' ? 'Nhập ngày đặt.' : startedOn > today ? 'Không được sau hôm nay.' : undefined,
+    startedOn: startedOn === '' ? `Nhập ${startName.toLowerCase()}.` : startedOn > today ? 'Không được sau hôm nay.' : undefined,
     expiresOn: type && expiresOn === '' ? 'Nhập hạn thay.' : type && expiresOn <= startedOn ? 'Phải sau ngày đặt.' : undefined,
-    endedOn: endedOn === '' ? (mustEnd ? 'Đang ghi một biện pháp khác, nhập ngày ngừng.' : undefined) : endedOn > today ? 'Không được sau hôm nay.' : endedOn < startedOn ? 'Không được trước ngày đặt.' : undefined,
+    endedOn: endedOn === '' ? (mustEnd ? 'Đang ghi một biện pháp khác, nhập ngày ngừng.' : undefined) : endedOn > today ? 'Không được sau hôm nay.' : endedOn < startedOn ? `Không được trước ${startName.toLowerCase()}.` : undefined,
   };
   const errors: Partial<typeof found> = checked ? found : {};
+  // Biện pháp cũ đã ngừng thì chỉ ghi lại, không cảnh báo.
+  const postpartum = usePostpartumReason({ id: 'ext-postpartum', birth: endedOn === '' ? care.postpartum : null, typeCode, group: type?.group ?? null, on: startedOn, showError: checked });
 
   async function handleSubmit() {
     setChecked(true);
-    if (Object.values(found).some(Boolean)) return;
-    const body = { typeCode, startedOn, place: place.trim(), lotNumber: lotNumber.trim(), expiresOn: expiresOn || null, endedOn: endedOn || null, endReason: endedOn ? endReason.trim() : '', note: note.trim() };
+    if (Object.values(found).some(Boolean) || postpartum.missing) return;
+    const body = { typeCode, startedOn, place: placed ? place.trim() : '', lotNumber: placed ? lotNumber.trim() : '', expiresOn: expiresOn || null, endedOn: endedOn || null, endReason: endedOn ? endReason.trim() : '', note: note.trim(), postpartumReason: postpartum.reason };
     if (await run(() => mutation.mutateAsync({ type: 'external-use', body }))) onClose();
   }
   return (
     <GynDialog
       nested
       icon={ShieldCheck}
-      title="Biện pháp đặt nơi khác"
+      title="Ghi biện pháp tránh thai"
       subtitle={patientLine(patient)}
       pending={mutation.isPending}
       onSubmit={() => void handleSubmit()}
@@ -254,11 +260,11 @@ function ExternalUseDialog({ patient, care, onClose }: { patient: GynPatient; ca
             placeholder="Chọn loại"
           />
         </Field>
-        <Field id="ext-start" label="Ngày đặt" required error={errors.startedOn}>
+        <Field id="ext-start" label={startName} required error={errors.startedOn}>
           <DateInput id="ext-start" value={startedOn} onChange={setStartedOn} />
         </Field>
-        <InputField id="ext-place" label="Nơi đặt" value={place} onChange={setPlace} maxLength={CONTRACEPTION_LIMITS.place} />
-        <InputField id="ext-lot" label="Số lô" value={lotNumber} onChange={setLotNumber} maxLength={CONTRACEPTION_LIMITS.lot} />
+        {placed && <InputField id="ext-place" label="Nơi đặt" value={place} onChange={setPlace} maxLength={CONTRACEPTION_LIMITS.place} />}
+        {placed && <InputField id="ext-lot" label="Số lô" value={lotNumber} onChange={setLotNumber} maxLength={CONTRACEPTION_LIMITS.lot} />}
         {type && (
           <Field id="ext-expires" label="Hạn thay" required error={errors.expiresOn}>
             <DateInput id="ext-expires" value={expiresOn} onChange={setExpiresEdit} />
@@ -270,6 +276,7 @@ function ExternalUseDialog({ patient, care, onClose }: { patient: GynPatient; ca
         </Field>
         {endedOn !== '' && <InputField id="ext-end-reason" label="Lý do ngừng" value={endReason} onChange={setEndReason} maxLength={CONTRACEPTION_LIMITS.text} />}
       </div>
+      {postpartum.field}
       <Textarea id="ext-note" label="Ghi chú" rows={2} maxLength={CONTRACEPTION_LIMITS.text} value={note} onChange={(e) => setNote(e.target.value)} />
     </GynDialog>
   );

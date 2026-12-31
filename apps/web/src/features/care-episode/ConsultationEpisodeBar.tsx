@@ -10,13 +10,16 @@ import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { useHasPermission } from '../auth/usePermission';
 import { capabilitiesOf } from '../branch/specialty-capabilities';
 import { formatDateStringVi } from '../encounter/follow-up-date';
+import { BirthElsewhereDialog, PostpartumExpiredDialog } from '../postpartum/BirthDialogs';
+import { POSTPARTUM_MAX_DAYS, formatPostpartumAge } from '../postpartum/postpartum-model';
+import { postpartumDays } from '../postpartum/postpartum-draft';
 import { OpenEpisodeDialog } from './CareEpisodeDialogs';
 import { EndPregnancyDialog } from './EndPregnancyDialog';
 import { AmberNote, type EpisodePatient } from './EpisodeDialog';
 import { PregnancyRiskDialog } from './PregnancyRiskDialog';
 import { HighRiskBadge } from './PregnancyTagLine';
 import { PregnancyUpdateDialog } from './PregnancyUpdateDialog';
-import { consultationEpisodeState } from './care-episode-model';
+import { consultationEpisodeState, isDelivered, postpartumEntry } from './care-episode-model';
 import { useCareEpisodeMutation, useCareEpisodesQuery, usePregnancyTag } from './care-episode.queries';
 import { OVERDUE_NOTICE, PREGNANCY_RISK_LEVEL_LABELS, datingSourceText, episodeGestation, formatDay, formatGestationalAge, pregnancyTagText, riskReasonText } from './pregnancy-view';
 
@@ -32,18 +35,24 @@ export function OpenPregnancyBadge({ patient }: { patient: { id: string; gender:
   );
 }
 
-type DialogKind = 'open' | 'update' | 'risk' | 'end';
+type DialogKind = 'open' | 'update' | 'risk' | 'end' | 'elsewhere' | 'expired';
 
 /** Thai kỳ ở đầu màn khám (docs/DECISIONS.md #359, #361): tuổi thai, ngày dự sinh, số thai, nguy cơ và các thao tác. Không có gì để hiện thì không chiếm chỗ. */
 export function ConsultationEpisodeBar({
   patient,
   encounter,
   readOnly,
+  onPostpartumExam,
+  onGynExam,
 }: {
   patient: EpisodePatient & { gender: string };
-  encounter: { id: string; specialty: string; careEpisodeId: string | null };
+  /** `visitOn`: ngày khám giờ Việt Nam. */
+  encounter: { id: string; specialty: string; careEpisodeId: string | null; visitOn: string };
   /** Lượt đã huỷ: chỉ xem. */
   readOnly: boolean;
+  /** Mở phiếu khám sau sinh sau khi đã gắn hồ sơ. */
+  onPostpartumExam: () => void;
+  onGynExam: () => void;
 }) {
   const query = useCareEpisodesQuery(patient);
   const canManage = useHasPermission('care_episode', 'manage') && !readOnly;
@@ -65,6 +74,12 @@ export function ConsultationEpisodeBar({
 
   const close = () => setDialog(null);
   const episode = state.kind === 'none' ? null : state.episode;
+  const delivered = state.kind === 'attached' && isDelivered(state.episode) && state.episode.closedOn! < encounter.visitOn;
+  const entry = state.kind === 'none' ? postpartumEntry(query.data.items, encounter.visitOn, POSTPARTUM_MAX_DAYS) : null;
+  async function startPostpartum() {
+    if (entry?.kind !== 'attach') return setDialog(entry?.kind ?? null);
+    if (await run(() => mutation.mutateAsync({ type: 'attach', id: entry.episode.id, encounterIds: [encounter.id] }))) onPostpartumExam();
+  }
   const active = state.kind === 'attached' && state.episode.closedOn === null;
   const overdue = active && episodeGestation(state.episode.dueDate, getVietnamTodayDateString())?.overdue === true;
   // Thẻ mới: không mất phiếu khám đang nhập dở.
@@ -78,7 +93,8 @@ export function ConsultationEpisodeBar({
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2.5">
         {state.kind === 'none' && <p className="self-center text-sm font-semibold text-slate-900">Chưa có hồ sơ thai kỳ</p>}
         {active && <PregnancyFacts episode={state.episode} overdue={overdue} />}
-        {episode && !active && (
+        {delivered && <BirthFacts episode={episode!} visitOn={encounter.visitOn} />}
+        {episode && !active && !delivered && (
           <div className="min-w-0">
             <p className="text-sm font-semibold text-slate-900">
               {state.kind === 'attached' ? 'Hồ sơ thai kỳ' : 'Đang có hồ sơ thai kỳ'}: {episode.title}
@@ -88,9 +104,14 @@ export function ConsultationEpisodeBar({
         )}
         <div className="ml-auto flex flex-none flex-wrap gap-2">
           {state.kind === 'none' && (
-            <Button type="button" variant="info" onClick={() => setDialog('open')}>
-              Mở hồ sơ thai kỳ
-            </Button>
+            <>
+              <Button type="button" variant="secondary" loading={mutation.isPending} onClick={() => void startPostpartum()}>
+                Khám sau sinh
+              </Button>
+              <Button type="button" variant="info" onClick={() => setDialog('open')}>
+                Mở hồ sơ thai kỳ
+              </Button>
+            </>
           )}
           {active && canManage && (
             <>
@@ -125,6 +146,30 @@ export function ConsultationEpisodeBar({
           <AmberNote>{OVERDUE_NOTICE}.</AmberNote>
         </div>
       )}
+      {dialog === 'elsewhere' && (
+        <BirthElsewhereDialog
+          patient={patient}
+          encounterId={encounter.id}
+          visitOn={encounter.visitOn}
+          onSaved={() => {
+            close();
+            onPostpartumExam();
+          }}
+          onClose={close}
+        />
+      )}
+      {dialog === 'expired' && entry?.kind === 'expired' && (
+        <PostpartumExpiredDialog
+          patient={patient}
+          episode={entry.episode}
+          visitOn={encounter.visitOn}
+          onGynExam={() => {
+            close();
+            onGynExam();
+          }}
+          onClose={close}
+        />
+      )}
       {dialog === 'open' && <OpenEpisodeDialog patient={patient} kind="PREGNANCY" encounterId={encounter.id} onClose={close} />}
       {dialog === 'update' && active && <PregnancyUpdateDialog patient={patient} episode={state.episode} onClose={close} />}
       {dialog === 'risk' && active && <PregnancyRiskDialog patient={patient} episode={state.episode} onClose={close} />}
@@ -139,6 +184,25 @@ function Strip({ children }: { children: ReactNode }) {
     <section aria-label="Hồ sơ thai kỳ" className="flex-shrink-0 border-b border-slate-200 bg-white px-5 py-2.5">
       {children}
     </section>
+  );
+}
+
+/** Hồ sơ đã sinh: lần sinh, cách sinh và các bé. */
+function BirthFacts({ episode, visitOn }: { episode: CareEpisode; visitOn: string }) {
+  const at = episodeGestation(episode.dueDate, episode.closedOn!);
+  const weeks = at ? `Thai ${formatGestationalAge(at.days)}` : episode.birthWeeks !== null ? `Thai ${episode.birthWeeks} tuần` : undefined;
+  return (
+    <dl className="flex min-w-0 flex-1 flex-wrap gap-x-7 gap-y-2">
+      <Fact label="Đã sinh" note={`Sau sinh ${formatPostpartumAge(postpartumDays(episode.closedOn!, visitOn))}`}>
+        {formatDay(episode.closedOn!)}
+      </Fact>
+      <Fact label="Cách sinh" note={weeks}>
+        {episode.deliveryMethodName ?? 'Chưa rõ'}
+      </Fact>
+      <Fact label="Bé" note={episode.infants.map((b) => (b.weightGram === null ? '' : `${b.weightGram.toLocaleString('vi-VN')} g`)).filter(Boolean).join(', ')}>
+        {episode.infants.some((b) => !b.living) ? `${episode.infants.length} bé, ${episode.infants.filter((b) => b.living).length} còn sống` : `${episode.infants.length} bé`}
+      </Fact>
+    </dl>
   );
 }
 

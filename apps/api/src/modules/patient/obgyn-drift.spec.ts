@@ -154,6 +154,43 @@ describe('gói Sản phụ khoa: web khớp shared', () => {
     expect(web.fetusSummary(fetus)).toBe(shared.fetusSummary(fetus));
   });
 
+  it('khám sau sinh: mọi nhãn, hằng trùng tên, thang EPDS và kết quả hàm', async () => {
+    const all = shared as unknown as Record<string, unknown>;
+    const model = await webFeature('postpartum/postpartum-model.ts');
+    const names = Object.keys(model);
+    // Câu chữ của thang EPDS và lời dặn chỉ có ở giao diện; máy chủ chỉ giữ điểm.
+    const webOnly = ['EPDS_CITATION', 'EPDS_PROMPT', 'EPDS_QUESTIONS', 'POSTPARTUM_DANGER_SIGNS', 'epdsScore'];
+    expect(names.filter((key) => !(key in shared)).sort()).toEqual(webOnly);
+    expect(names.length).toBeGreaterThan(20);
+    for (const key of names.filter((k) => !webOnly.includes(k) && typeof model[k] !== 'function')) expect(model[key], key).toEqual(all[key]);
+    const web = model as unknown as typeof shared;
+    for (let days = 0; days <= 190; days++) {
+      expect(web.formatPostpartumAge(days)).toBe(shared.formatPostpartumAge(days));
+      for (const [typeCode, group] of [['COMBINED_PILL', 'OTHER'], ['INJECTION', 'INJECTION'], ['IUD', 'IUD']] as const)
+        for (const breastfeeding of [null, true, false]) {
+          const p = { typeCode, group: group as never, days, breastfeeding };
+          expect(web.postpartumContraceptionWarning(p)).toBe(shared.postpartumContraceptionWarning(p));
+        }
+    }
+    for (let total = 0; total <= 30; total++) expect(web.epdsLevel(total, { watchFrom: 9, highFrom: 13 })).toBe(shared.epdsLevel(total, { watchFrom: 9, highFrom: 13 }));
+    for (const temperatureC of [null, 37.9, 38])
+      for (const lochia of [null, 'HEAVY', 'FOUL'] as const)
+        for (const wound of [null, 'RED', 'DISCHARGE'] as const)
+          for (const epdsItem10 of [null, 0, 1]) {
+            const infants = [{ infantId: 'x', weightGram: 4900, suckling: 'POOR', cord: 'INFECTED', jaundice: 'LIMBS' }] as const;
+            const m = { temperatureC, bpSystolic: 140, bpDiastolic: 80, exam: { lochia, wound, breast: 'MASTITIS' as const, infants: [...infants] }, infantNames: ['bé'], cesarean: true, epdsItem10 };
+            expect(web.postpartumAlerts(m)).toEqual(shared.postpartumAlerts(m));
+            expect(web.postpartumInfantText(infants[0])).toBe(shared.postpartumInfantText(infants[0]));
+          }
+  });
+
+  it('báo cáo và mốc sau sinh: nhãn, khoảng ngày', async () => {
+    expect((await webFeature('report/obgyn/obgyn-report-model.ts')).OBGYN_PROCEDURE_LABELS).toEqual(shared.OBGYN_PROCEDURE_LABELS);
+    const milestones = await webFeature('antenatal/milestone-view.ts');
+    expect(milestones.POSTPARTUM_BUILTIN_KEYS).toEqual(shared.DEFAULT_POSTPARTUM_MILESTONES.map((m) => m.key));
+    expect(milestones.POSTPARTUM_MILESTONE_MAX_DAY).toBe(shared.POSTPARTUM_MILESTONE_MAX_DAY);
+  });
+
   it('siêu âm: web và shared dùng cùng một tệp số đo, đường chuẩn và chữ chỉ giới tính', () => {
     const read = (path: string) => readFileSync(resolve(__dirname, '../../../../..', path), 'utf8').replace(/\r\n/g, '\n');
     expect(read('apps/web/src/features/ultrasound/ultrasound-model.ts') === read('packages/shared/src/ultrasound-model.ts')).toBe(true);

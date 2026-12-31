@@ -400,3 +400,13 @@ Migration `20270112100000_invoice_type_maternity_pack` (giá trị enum) và `20
 - **`maternity_pack_usage`**: một lượt đã trừ, trỏ đúng một nguồn (`source_service_item_id` hoặc `source_order_item_id`); trả lượt thì đóng dòng, không xoá.
 - **`maternity_pack_change`**: lần đổi gói hoặc đổi lượt, có lý do; mỗi gói tối đa một lần đổi chờ thu.
 - `invoice`: loại `MATERNITY_PACK` không gắn lượt khám. `invoice_line` thêm `source_maternity_pack_id`, `source_maternity_pack_change_id`.
+
+## Khám sau sinh — `encounter_postpartum_exam`, `encounter_postpartum_screening` (v2.41, #370)
+
+Migration `20270113100000_postpartum`. Hai bảng có RLS, chi nhánh kế thừa qua lượt khám, mỗi lượt tối đa một dòng còn hiệu lực. Trigger chặn sửa nội dung đã ký.
+
+- **`encounter_postpartum_exam`**: `content` JSONB (tử cung, sản dịch, vết mổ hoặc vết khâu, vú, nuôi con, từng bé, kết luận, hướng xử trí); đính chính qua `supersedes_id`, `amendment_reason`.
+- **`encounter_postpartum_screening`**: thông tin hạn chế nên tách riêng. `low_mood`, `low_interest`; `epds_answers` (rỗng khi nhập tổng điểm từ giấy), `epds_total`, `epds_item10`, `epds_document_id`; `epds_watch_from`, `epds_high_from` là mốc lúc ghi; `notified_doctor_id` bắt buộc khi câu 10 có điểm.
+- `care_episode.birth_weeks`: hồ sơ sinh nơi khác, chỉ có số tuần thì `due_date` phải trống.
+- `care_episode_contact.result` thêm `BOOKED`, `SEEN_ELSEWHERE`, `STOPPED`.
+- Mốc sau sinh nằm cùng `antenatal_schedule`; hai mốc điểm EPDS nằm trong cấu hình phòng khám, không có cột mới.

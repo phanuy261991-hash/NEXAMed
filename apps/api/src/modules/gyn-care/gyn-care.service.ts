@@ -1,10 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type CervicalScreening, type ContraceptiveUse } from '@prisma/client';
-import { ConcurrentModificationError, GynCareConflictError, ObgynInvalidError, PatientAlreadyMergedError, getVietnamDateString } from '@nexamed/core';
+import { ConcurrentModificationError, GynCareConflictError, ObgynInvalidError, PatientAlreadyMergedError, addDaysToDateString, diffDateStrings, getVietnamDateString } from '@nexamed/core';
 import {
   OTHER_CONTRACEPTIVE_LABELS,
+  POSTPARTUM_CONTRACEPTION_DAYS,
   calculateAgeYears,
   injectionTiming,
+  postpartumContraceptionWarning,
   screeningNeedsReason,
   suggestScreeningStep,
   type ConfirmScreeningStepRequest,
@@ -29,6 +31,7 @@ import { findAllPermissionsForUser } from '../../infrastructure/persistence/perm
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { CareEpisodeRepository } from '../care-episode/care-episode.repository';
 import { EncounterRepository } from '../encounter/encounter.repository';
+import { PostpartumExamService } from '../encounter/postpartum-exam.service';
 import { PatientRepository } from '../patient/patient.repository';
 import { CervicalScreeningRepository, type ScreeningRow } from './cervical-screening.repository';
 import { ContraceptiveRepository } from './contraceptive.repository';
@@ -48,6 +51,8 @@ const toPoint = (r: ScreeningRow): ScreeningPoint => ({
   performedOn: toDay(r.performedOn),
   awaitingHistology: r.awaitingHistology,
 });
+
+const joinNote = (note: string, reason: string): string | null => [note, reason && `Lý do vẫn dùng: ${reason}`].filter(Boolean).join('. ') || null;
 
 /** Đã có giải phẫu bệnh từ ngày soi trở đi thì lần soi đó không còn chờ. */
 function toPoints(rows: ScreeningRow[]): ScreeningPoint[] {
@@ -72,6 +77,7 @@ export class GynCareService {
     private readonly patientRepository: PatientRepository,
     private readonly encounterRepository: EncounterRepository,
     private readonly careEpisodeRepository: CareEpisodeRepository,
+    private readonly postpartum: PostpartumExamService,
   ) {}
 
   // ---------------------------------------------------------------- đọc
@@ -154,6 +160,7 @@ export class GynCareService {
       if (dto.endedOn === null && (await this.support.currentUse(tx, actor.tenantId, patient.id))) throw new GynCareConflictError('Đang có biện pháp khác. Ngừng biện pháp đó hoặc nhập ngày ngừng của biện pháp này.');
       const other = OTHER_CONTRACEPTIVE_LABELS[dto.typeCode as keyof typeof OTHER_CONTRACEPTIVE_LABELS] as string | undefined;
       const type = other ? null : await this.requireType(tx, actor.tenantId, dto.typeCode);
+      if (dto.endedOn === null) await this.assertPostpartumReason(tx, actor.tenantId, patient.id, { typeCode: dto.typeCode, group: type?.group ?? null, on: dto.startedOn, reason: dto.postpartumReason });
       const id = await this.contraceptiveRepository.createUse(tx, actor.tenantId, actor.userId, {
         branchId: actor.branchId,
         patientId: patient.id,
@@ -168,7 +175,7 @@ export class GynCareService {
         lotNumber: dto.lotNumber || null,
         external: true,
         externalPlace: dto.place || null,
-        note: dto.note || null,
+        note: joinNote(dto.note, dto.postpartumReason),
       });
       return { action: 'contraceptive_use.recorded', id };
     });
@@ -195,6 +202,7 @@ export class GynCareService {
       const timing = injectionTiming(dayOrNull(previous?.expiresOn ?? null), previous?.lateDays ?? null, on);
       if (timing.status === 'TOO_LATE' && dto.exclusion === null) throw new ObgynInvalidError('Tiêm trễ quá mức cho phép: chọn cách đã loại trừ có thai.');
       if (dto.pregnancyReason === '' && (await this.isPregnant(tx, tenantId, patient.id))) throw new ObgynInvalidError('Đang có hồ sơ thai kỳ: ghi lý do vẫn tiêm.');
+      await this.assertPostpartumReason(tx, tenantId, patient.id, { typeCode: type.code, group: type.group, on, reason: dto.postpartumReason });
       const injector = await this.support.requireStaff(tx, actor, dto.injectorId, 'ANY');
       const late = timing.status === 'LATE' || timing.status === 'TOO_LATE';
       const id = await this.contraceptiveRepository.createUse(tx, tenantId, actor.userId, {
@@ -211,7 +219,7 @@ export class GynCareService {
         site: dto.site || null,
         performerId: injector.id,
         injection: { injectedAt: dto.injectedAt, observed: dto.observed, lateBy: late ? timing.days : 0, exclusion: timing.status === 'TOO_LATE' ? dto.exclusion : null, counseled: dto.counseled },
-        note: dto.pregnancyReason || null,
+        note: joinNote(dto.pregnancyReason, dto.postpartumReason),
       });
       await this.contraceptiveRepository.closeOpen(tx, tenantId, patient.id, actor.userId, { on, reason: previous ? 'Đã tiêm mũi sau' : 'Chuyển sang thuốc tiêm', endedById: id });
       return { action: 'contraceptive_use.injected', id };
@@ -234,6 +242,15 @@ export class GynCareService {
       await this.contraceptiveRepository.relinkClosed(tx, actor.tenantId, id, actor.userId, { endedOn: row.endedOn, endReason: row.endReason, endedById: row.endedById });
       return this.contraceptiveRepository.updateUse(tx, actor.tenantId, id, dto.version, actor.userId, { deletedAt: new Date(), deletedReason: dto.reason });
     });
+  }
+
+  /** Mới sinh hoặc đang cho con bú mà chọn biện pháp có cảnh báo thì phải ghi lý do vẫn dùng (#370); bác sĩ quyết. */
+  private async assertPostpartumReason(tx: Tx, tenantId: string, patientId: string, p: { typeCode: string; group: ContraceptiveTypeView['group'] | null; on: string; reason: string }): Promise<void> {
+    if (p.reason !== '') return;
+    const context = await this.postpartum.findContext(tx, tenantId, patientId, addDaysToDateString(p.on, -POSTPARTUM_CONTRACEPTION_DAYS)!);
+    if (!context || p.on < context.deliveredOn) return;
+    const warning = postpartumContraceptionWarning({ typeCode: p.typeCode, group: p.group, days: diffDateStrings(context.deliveredOn, p.on) ?? 0, breastfeeding: context.breastfeeding });
+    if (warning) throw new ObgynInvalidError(`${warning} Ghi lý do vẫn dùng.`);
   }
 
   private async requireType(tx: Tx, tenantId: string, code: string): Promise<ContraceptiveTypeView> {
@@ -347,6 +364,7 @@ export class GynCareService {
       contraception: { current: current ? this.support.toUse(current, names) : null, past: uses.filter((u) => u !== current).map((u) => this.support.toUse(u, names)) },
       procedures,
       pregnant: await this.isPregnant(tx, tenantId, patient.id),
+      postpartum: await this.postpartum.findContext(tx, tenantId, patient.id, addDaysToDateString(getVietnamDateString(), -POSTPARTUM_CONTRACEPTION_DAYS)!),
       canUpdate: writable && 'gyn_care.update' in permissions,
       canSupport,
       types: await this.support.listTypes(tx, tenantId),

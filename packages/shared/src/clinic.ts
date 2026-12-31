@@ -143,6 +143,8 @@ export const vaccineStockHoldDaysSchema = z.number().int().min(1).max(180);
 export const DEFAULT_VACCINATION_SETTINGS = { vaccinePackHoldDays: 7, vaccineDoseSoonDays: 7, vaccineAutoAppointment: false, vaccineObservationMinutes: 30, vaccinePostAdvice: '', vaccineStockHoldDays: 60 } as const;
 
 /** Gói thai sản (#369): số ngày giữ gói chờ thanh toán và số ngày nhắc trước việc trong gói (1–30). */
+/** Mốc điểm EPDS (#370). */
+const epdsScoreSettingSchema = z.number().int().min(1, 'Từ 1 đến 30 điểm.').max(30, 'Từ 1 đến 30 điểm.');
 export const DEFAULT_MATERNITY_PACK_SETTINGS = { maternityPackHoldDays: 7, maternityPackRemindDays: 14 } as const;
 
 /**
@@ -464,6 +466,9 @@ export const clinicSettingsSchema = z.object({
   /** Gói thai sản (#369), chung cả công ty: tự huỷ gói chờ thanh toán sau số ngày này; việc trong gói còn trong số ngày này thì hiện "Sắp tới". */
   maternityPackHoldDays: vaccineSettingDaysSchema,
   maternityPackRemindDays: vaccineSettingDaysSchema,
+  /** Khám sau sinh (#370), chung cả công ty: hai mốc điểm thang EPDS. */
+  epdsWatchFrom: epdsScoreSettingSchema,
+  epdsHighFrom: epdsScoreSettingSchema,
 });
 export type ClinicSettings = z.infer<typeof clinicSettingsSchema>;
 
@@ -537,6 +542,8 @@ export const updateClinicSettingsRequestSchema = z.object({
   vaccineStockHoldDays: vaccineStockHoldDaysSchema.optional(),
   maternityPackHoldDays: vaccineSettingDaysSchema.optional(),
   maternityPackRemindDays: vaccineSettingDaysSchema.optional(),
+  epdsWatchFrom: epdsScoreSettingSchema.optional(),
+  epdsHighFrom: epdsScoreSettingSchema.optional(),
 });
 export type UpdateClinicSettingsRequest = z.infer<typeof updateClinicSettingsRequestSchema>;
 

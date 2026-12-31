@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Buildings, CalendarBlank, CalendarCheck, Clock, CreditCard, Database as DatabaseIcon, MapPinLine, Package, ShieldCheck, SlidersHorizontal, Syringe, TreeStructure, Vault } from '@phosphor-icons/react';
+import { Baby, Buildings, CalendarBlank, CalendarCheck, Clock, CreditCard, Database as DatabaseIcon, MapPinLine, Package, ShieldCheck, SlidersHorizontal, Syringe, TreeStructure, Vault } from '@phosphor-icons/react';
 import { useLocation } from 'react-router-dom';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { EmptyState } from '../../shared/ui/EmptyState';
@@ -25,6 +25,7 @@ import { PaymentConfigPane } from './PaymentConfigPane';
 import { RoomPane } from './RoomPane';
 import { branchesHaveSpecialty } from '../branch/specialty-capabilities';
 import { MaternityPackConfigPane } from '../maternity-pack/MaternityPackConfigPane';
+import { PostpartumConfigPane } from '../postpartum/PostpartumConfigPane';
 import { VaccinationConfigPane } from './VaccinationConfigPane';
 import { WorkShiftPane } from './WorkShiftPane';
 
@@ -94,6 +95,7 @@ const VACCINATION_ITEM = { key: 'vaccination', label: 'Tiêm chủng', icon: Syr
 
 /** Mục "Gói thai sản" (docs/DECISIONS.md #369): khi có chi nhánh bật loại Sản phụ khoa. */
 const MATERNITY_PACK_ITEM = { key: 'maternity-pack', label: 'Gói thai sản', icon: Package };
+const POSTPARTUM_ITEM = { key: 'postpartum', label: 'Khám sau sinh', icon: Baby };
 
 /** Pill "Liên thông tiêm chủng" (docs/DECISIONS.md #353): ngay sau "Liên thông đơn thuốc", chỉ có khi công ty bật gói Tiêm chủng. */
 const VACCINATION_INTEROP_PILL: ConfigScreenPill = { key: 'vaccination-interop', label: 'Liên thông tiêm chủng' };
@@ -138,7 +140,7 @@ export function ClinicConfigPage() {
   const PILLS = useMemo(() => {
     const basePills = BASE_PILLS.map((pill) =>
       pill.key === 'clinic' && pill.items
-        ? { ...pill, items: [pill.items[0]!, ...(canReadBranch ? [BRANCH_ITEM] : []), ...pill.items.slice(1), ...(vaccinationEnabled ? [VACCINATION_ITEM] : []), ...(hasObstetric ? [MATERNITY_PACK_ITEM] : [])] }
+        ? { ...pill, items: [pill.items[0]!, ...(canReadBranch ? [BRANCH_ITEM] : []), ...pill.items.slice(1), ...(vaccinationEnabled ? [VACCINATION_ITEM] : []), ...(hasObstetric ? [MATERNITY_PACK_ITEM, POSTPARTUM_ITEM] : [])] }
         : pill,
     );
     return [...(canConfigureClinic ? [...basePills, ...(vaccinationEnabled ? [VACCINATION_INTEROP_PILL] : [])] : []), ...(showBackupPill ? [BACKUP_PILL] : []), ...(showSoftwareUpdatePill ? [SOFTWARE_UPDATE_PILL] : [])];
@@ -204,6 +206,7 @@ export function ClinicConfigPage() {
       {activePillKey === 'clinic' && activeItemKey === 'insurance' && <InsuranceConfigPane />}
       {activePillKey === 'clinic' && activeItemKey === 'vaccination' && vaccinationEnabled && <VaccinationConfigPane />}
       {activePillKey === 'clinic' && activeItemKey === 'maternity-pack' && hasObstetric && <MaternityPackConfigPane />}
+      {activePillKey === 'clinic' && activeItemKey === 'postpartum' && hasObstetric && <PostpartumConfigPane />}
       {activePillKey === 'payment' && activeItemKey === 'config' && <PaymentConfigPane />}
       {activePillKey === 'payment' && activeItemKey === 'cash-accounts' && <CashAccountPane />}
       {activePillKey === 'exam' && <ExamConfigPane />}

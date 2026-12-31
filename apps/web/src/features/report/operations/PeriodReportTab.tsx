@@ -51,6 +51,8 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
   useReport,
   buildPrint,
   errorMessage,
+  snapshot = false,
+  printSuspended = false,
   children,
 }: {
   period: ReportPeriodState;
@@ -75,6 +77,10 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
   useReport: (params: P, enabled: boolean) => UseQueryResult<T>;
   buildPrint: (report: T, ctx: PrintContext) => ReportPrintSpec;
   errorMessage: string;
+  /** Số liệu tính đến hôm nay: không có bộ chọn Kỳ. */
+  snapshot?: boolean;
+  /** Đang mở hộp có bản in riêng: bỏ bản in của trang để hai bản không in chồng. */
+  printSuspended?: boolean;
   children: (report: T) => ReactNode;
 }) {
   const extraKey = JSON.stringify(extraParams ?? {});
@@ -84,13 +90,13 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
   const exportMutation = useMutation({ mutationFn: (p: P) => (exportFile ? exportFile(p) : exportOperationsExcel(exportKind!, p)) });
   const report = query.data;
   const printSpec = useMemo(
-    () => (report ? buildPrint(report, { from: params.from, to: params.to, scopeLabel: scopeText(scope.selection, report.branchCount) }) : null),
-    [report, buildPrint, params.from, params.to, scope.selection],
+    () => (report && !printSuspended ? buildPrint(report, { from: params.from, to: params.to, scopeLabel: scopeText(scope.selection, report.branchCount) }) : null),
+    [report, printSuspended, buildPrint, params.from, params.to, scope.selection],
   );
 
   // Chip tóm tắt: "Kỳ" luôn hiện (báo cáo phải nói rõ thuộc kỳ nào, không có dấu ×); "Phạm vi" chỉ khi gộp nhiều chi nhánh.
   const filterChips: FilterChip[] = [
-    { key: 'period', label: 'Kỳ', value: period.error === null ? `${formatDateStringVi(period.range.from)} – ${formatDateStringVi(period.range.to)}` : 'chưa hợp lệ' },
+    snapshot ? { key: 'period', label: 'Tính đến', value: formatDateStringVi(period.range.to) } : { key: 'period', label: 'Kỳ', value: period.error === null ? `${formatDateStringVi(period.range.from)} – ${formatDateStringVi(period.range.to)}` : 'chưa hợp lệ' },
     ...(scope.canChoose && scope.selection.scope !== 'current'
       ? [{ key: 'scope', label: 'Phạm vi', value: scope.selection.scope === 'all' ? 'Tất cả chi nhánh' : `${scope.selection.branchIds.length} chi nhánh`, onRemove: () => scope.setScope('current') }]
       : []),
@@ -102,11 +108,11 @@ export function PeriodReportTab<T extends { generatedAt: string; branchCount: nu
       <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Bộ lọc ẩn vào nút (docs/DECISIONS.md #314): Phạm vi, Kỳ và bộ lọc riêng của báo cáo nằm trong hộp xổ; chip bên dưới luôn cho biết số liệu thuộc kỳ nào. */}
-        <FilterPopover activeCount={(scope.canChoose && scope.selection.scope !== 'current' ? 1 : 0) + extraChips.filter((c) => c.onRemove).length} onReset={onResetFilters} width={filterWidth}>
+        {snapshot && !scope.canChoose ? <span /> : <FilterPopover activeCount={(scope.canChoose && scope.selection.scope !== 'current' ? 1 : 0) + extraChips.filter((c) => c.onRemove).length} onReset={onResetFilters} width={filterWidth}>
           <ReportScopeControl scope={scope} />
-          {periodControl ?? <ReportPeriodControl period={period} kinds={kinds} />}
+          {!snapshot && (periodControl ?? <ReportPeriodControl period={period} kinds={kinds} />)}
           {controls}
-        </FilterPopover>
+        </FilterPopover>}
         <ReportActionBar
           generatedAt={report?.generatedAt}
           onRefresh={() => void query.refetch()}

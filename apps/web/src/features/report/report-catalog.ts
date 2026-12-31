@@ -1,4 +1,4 @@
-import type { ModulePackId } from '@nexamed/shared';
+import type { ModulePackId, SpecialtyId } from '@nexamed/shared';
 import { stripDiacritics } from '../../shared/format/strip-diacritics';
 
 /**
@@ -20,6 +20,10 @@ export interface ReportCatalogItem {
   permission: readonly [string, string];
   /** Báo cáo của gói chức năng bổ sung: gói tắt thì không hiện (docs/DECISIONS.md #341). */
   modulePack?: ModulePackId;
+  /** Báo cáo của một loại phòng khám: chi nhánh không bật loại đó thì không hiện. */
+  specialty?: SpecialtyId;
+  /** Có số tiền: cần thêm quyền xem doanh thu. */
+  needsRevenue?: boolean;
 }
 
 export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
@@ -400,6 +404,55 @@ export const REPORT_CATALOG: readonly ReportCatalogItem[] = [
     to: '/reports/vaccination?tab=packs',
     permission: ['vaccination_report', 'read'],
     modulePack: 'vaccination',
+  },
+  {
+    id: 'obgyn-pregnancies',
+    group: 'Sản phụ khoa',
+    name: 'Thai phụ',
+    description: 'Theo tháng dự sinh, nguy cơ cao, quá hẹn khám',
+    scope: 'Chi nhánh · Toàn công ty',
+    excel: true,
+    print: true,
+    to: '/reports/obgyn',
+    permission: ['obgyn_report', 'read'],
+    specialty: 'obstetric',
+  },
+  {
+    id: 'obgyn-quality',
+    group: 'Sản phụ khoa',
+    name: 'Chất lượng theo dõi',
+    description: 'Khám đủ mốc, kết quả sinh, khám lại sau sinh',
+    scope: 'Chi nhánh · Toàn công ty',
+    excel: true,
+    print: true,
+    to: '/reports/obgyn?tab=quality',
+    permission: ['obgyn_report', 'read'],
+    specialty: 'obstetric',
+  },
+  {
+    id: 'obgyn-gynecology',
+    group: 'Sản phụ khoa',
+    name: 'Phụ khoa',
+    description: 'Tầm soát cổ tử cung, thủ thuật, tránh thai',
+    scope: 'Chi nhánh · Toàn công ty',
+    excel: true,
+    print: true,
+    to: '/reports/obgyn?tab=gynecology',
+    permission: ['obgyn_report', 'read'],
+    specialty: 'obstetric',
+  },
+  {
+    id: 'obgyn-packs',
+    group: 'Sản phụ khoa',
+    name: 'Gói thai sản',
+    description: 'Gói đã bán, lượt đã dùng, tiền còn phải phục vụ',
+    scope: 'Chi nhánh · Toàn công ty',
+    excel: true,
+    print: true,
+    to: '/reports/obgyn?tab=packs',
+    permission: ['obgyn_report', 'read'],
+    specialty: 'obstetric',
+    needsRevenue: true,
   },
   {
     id: 'pharmacy-dispensed',

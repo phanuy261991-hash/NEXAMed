@@ -80,3 +80,19 @@ export function currentMilestones(items: readonly AntenatalMilestone[]): Antenat
   const of = (status: MilestoneStatus) => items.filter((m) => m.status === status);
   return [...of('DUE'), ...of('UPCOMING').sort((a, b) => a.fromDay - b.fromDay).slice(0, 1)];
 }
+
+/** Hai mốc sau sinh kèm phần mềm và khoảng ngày cho phép; `obgyn-drift.spec.ts` giữ khớp với `packages/shared`. */
+export const POSTPARTUM_BUILTIN_KEYS: readonly string[] = ['FIRST_WEEK', 'SIX_WEEKS'];
+export const POSTPARTUM_MILESTONE_MAX_DAY = 84;
+const POSTPARTUM_REMIND_MAX = 30;
+export function postpartumMilestoneErrors(d: { name: string; from: string; to: string; remind: string }): { name?: string; from?: string; to?: string; remind?: string } {
+  const whole = (text: string, min: number, max: number) => (/^\d{1,3}$/.test(text.trim()) && Number(text) >= min && Number(text) <= max ? Number(text) : null);
+  const [from, to] = [whole(d.from, 1, POSTPARTUM_MILESTONE_MAX_DAY), whole(d.to, 1, POSTPARTUM_MILESTONE_MAX_DAY)];
+  const range = `Từ 1 đến ${POSTPARTUM_MILESTONE_MAX_DAY}.`;
+  return {
+    name: d.name.trim() === '' ? 'Nhập tên mốc.' : undefined,
+    from: from === null ? range : undefined,
+    to: to === null ? range : from !== null && to <= from ? 'Phải sau ngày bắt đầu.' : undefined,
+    remind: whole(d.remind, 0, POSTPARTUM_REMIND_MAX) === null ? `Từ 0 đến ${POSTPARTUM_REMIND_MAX} ngày.` : undefined,
+  };
+}

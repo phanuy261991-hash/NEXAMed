@@ -11,6 +11,7 @@ const episode = (patch: Partial<CareEpisode>): CareEpisode => ({
   closedOn: null,
   closedByName: null,
   closeNote: null,
+  birthWeeks: null,
   reopenReason: null,
   encounterCount: 4,
   dueDate: '2027-06-09',

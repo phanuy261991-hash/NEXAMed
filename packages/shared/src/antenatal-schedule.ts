@@ -28,6 +28,26 @@ export type AntenatalMilestoneDef = z.infer<typeof antenatalMilestoneDefSchema>;
 export const antenatalVisitDefSchema = z.object({ ...window, content: z.string().trim().min(1, 'Nhập nội dung hẹn.').max(S.content) }).refine(ordered, ORDER);
 export type AntenatalVisitDef = z.infer<typeof antenatalVisitDefSchema>;
 
+/** Mốc khám lại sau sinh (#370): số ngày tính từ ngày sinh. */
+export const POSTPARTUM_MILESTONE_MAX_DAY = 84;
+const postpartumDay = z.number().int().min(1).max(POSTPARTUM_MILESTONE_MAX_DAY);
+export const postpartumMilestoneDefSchema = z
+  .object({
+    key: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/),
+    name: z.string().trim().min(1, 'Nhập tên mốc.').max(S.name),
+    fromDay: postpartumDay,
+    toDay: postpartumDay,
+    /** Bắt đầu nhắc trước ngày đầu của mốc. */
+    remindDays: z.number().int().min(0).max(30),
+    isActive: z.boolean(),
+  })
+  .refine(ordered, { message: 'Ngày kết thúc phải sau ngày bắt đầu.', path: ['toDay'] });
+export type PostpartumMilestoneDef = z.infer<typeof postpartumMilestoneDefSchema>;
+export const DEFAULT_POSTPARTUM_MILESTONES: PostpartumMilestoneDef[] = [
+  { key: 'FIRST_WEEK', name: 'Khám tuần đầu', fromDay: 3, toDay: 7, remindDays: 1, isActive: true },
+  { key: 'SIX_WEEKS', name: 'Khám 6 tuần', fromDay: 35, toDay: 42, remindDays: 7, isActive: true },
+];
+
 const dangerText = z.string().trim().max(S.danger);
 const unique = <T>(items: T[]) => new Set(items).size === items.length;
 export const antenatalScheduleSchema = z.object({
@@ -39,6 +59,12 @@ export const antenatalScheduleSchema = z.object({
   visits: z.array(antenatalVisitDefSchema).max(S.visits),
   /** 3 tháng đầu, 3 tháng giữa, 3 tháng cuối; mỗi dấu hiệu một dòng. */
   dangerSigns: z.tuple([dangerText, dangerText, dangerText]),
+  /** Danh mục lưu trước #370 chưa có phần này thì dùng hai mốc kèm phần mềm. */
+  postpartum: z
+    .array(postpartumMilestoneDefSchema)
+    .max(10)
+    .refine((m) => unique(m.map((x) => x.key)), 'Trùng mốc.')
+    .default(DEFAULT_POSTPARTUM_MILESTONES),
 });
 export type AntenatalSchedule = z.infer<typeof antenatalScheduleSchema>;
 
@@ -65,6 +91,7 @@ export const DEFAULT_ANTENATAL_SCHEDULE: AntenatalSchedule = {
     { fromDay: w(36), toDay: w(40), content: 'Khám thai, chọn nơi sinh' },
   ],
   dangerSigns: ['Đau bụng\nRa máu âm đạo', 'Đau bụng\nRa máu, ra nước âm đạo', 'Đau bụng, ra máu, ra nước âm đạo\nCử động thai bất thường\nPhù'],
+  postpartum: DEFAULT_POSTPARTUM_MILESTONES,
 };
 
 export const antenatalScheduleResponseSchema = z.object({

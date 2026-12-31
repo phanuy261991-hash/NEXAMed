@@ -21,6 +21,7 @@ import {
   computeReceptionTabCounts,
   decodeKeysetCursor,
   evaluateVitalSignWarnings,
+  addDaysToDateString,
   getVietnamDateString,
   matchesReceptionSearch,
   matchesReceptionTab,
@@ -53,6 +54,7 @@ import {
   type VitalSignResponse,
   type VitalSignWarning,
   toPregnancyTag,
+  POSTPARTUM_MAX_DAYS,
 } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
@@ -67,6 +69,7 @@ import { PatientWalletService } from '../patient-wallet/patient-wallet.service';
 import { PatientRepository } from '../patient/patient.repository';
 import { PatientBirthHistoryRepository } from '../patient/patient-birth-history.repository';
 import { CareEpisodeRepository } from '../care-episode/care-episode.repository';
+import { PostpartumExamService } from '../encounter/postpartum-exam.service';
 import { PatientInsuranceCardService } from '../patient/patient-insurance-card.service';
 import { VitalSignRepository } from './vital-sign.repository';
 import { EncounterServiceItemRepository, type CreateEncounterServiceItemData } from './encounter-service-item.repository';
@@ -158,6 +161,7 @@ export class ReceptionService {
     private readonly branchSpecialties: PatientBirthHistoryRepository,
     private readonly careEpisodeRepository: CareEpisodeRepository,
     private readonly insuranceCardService: PatientInsuranceCardService,
+    private readonly postpartumExamService: PostpartumExamService,
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfig: ClinicConfigReaderPort,
     @Inject(DOCTOR_DIRECTORY_PORT) private readonly doctorDirectory: DoctorDirectoryPort,
     @Inject(PARACLINICAL_PROGRESS_READER_PORT) private readonly paraclinicalProgress: ParaclinicalProgressReaderPort,
@@ -196,7 +200,10 @@ export class ReceptionService {
     const ageYears = ageInYears(patient.dob.toISOString().slice(0, 10), getVietnamDateString(visitAt));
     const specialty = requested ?? suggestEncounterSpecialty(enabled, { ageYears, gender: patient.gender });
     if (specialty === null) throw new EncounterSpecialtyRequiredError();
-    const episode = specialtyCapabilities([specialty]).pregnancyEpisode ? await this.careEpisodeRepository.findOpen(tx, tenantId, patientId, 'PREGNANCY') : null;
+    if (!specialtyCapabilities([specialty]).pregnancyEpisode) return { specialty, careEpisodeId: null };
+    // Không có thai kỳ đang mở mà mới sinh trong 12 tuần thì là lượt khám sau sinh (#370).
+    const visitOn = getVietnamDateString(visitAt);
+    const episode = (await this.careEpisodeRepository.findOpen(tx, tenantId, patientId, 'PREGNANCY')) ?? (await this.careEpisodeRepository.findBirthSince(tx, tenantId, patientId, addDaysToDateString(visitOn, -POSTPARTUM_MAX_DAYS)!, visitOn));
     return { specialty, careEpisodeId: episode?.id ?? null };
   }
 
@@ -591,7 +598,7 @@ export class ReceptionService {
     // "Áp dụng BHYT" (#243) — tắt thì danh sách không mang nhãn BHYT nào; đọc ngoài transaction (port tự mở transaction riêng).
     const insuranceEnabled = await this.clinicConfig.getInsuranceEnabled(tenantId);
 
-    const { encounters, pregnancies } = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
+    const { encounters, pregnancies, urgent } = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const rows = await this.encounterRepository.listForDay(tx, tenantId, branchId, {
         dayStart: dayRange.startUtc,
         dayEnd: dayRange.endUtc,
@@ -601,7 +608,8 @@ export class ReceptionService {
       });
       // Nhãn thai kỳ (#361) theo người bệnh, chung cả công ty; tuổi thai tính ở ngày đang xem.
       const open = await this.careEpisodeRepository.listOpenPregnancies(tx, tenantId, rows.map((r) => r.patientId));
-      return { encounters: rows, pregnancies: new Map(open.map((p) => [p.patientId, toPregnancyTag({ ...p, dueDate: p.dueDate?.toISOString().slice(0, 10) ?? null }, targetDate)])) };
+      const urgent = await this.postpartumExamService.findUrgentVisits(tx, tenantId, rows.map((r) => r.id), actorId);
+      return { encounters: rows, urgent, pregnancies: new Map(open.map((p) => [p.patientId, toPregnancyTag({ ...p, dueDate: p.dueDate?.toISOString().slice(0, 10) ?? null }, targetDate)])) };
     });
 
     // Resolve tên "Người tiếp nhận" SAU transaction đọc chính — `DoctorDirectoryPort` tự mở
@@ -633,6 +641,7 @@ export class ReceptionService {
       paraclinicalUnseenResultCount: progress.get(e.id)?.unseenResultCount ?? 0,
       insurance: this.insuranceCardService.toBadge(e.insuranceSnapshot, insuranceEnabled),
       pregnancy: pregnancies.get(e.patientId) ?? null,
+      needsUrgentVisit: urgent.has(e.id),
       version: e.version,
     }));
 

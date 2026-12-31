@@ -191,6 +191,7 @@ import { GynecologicalExamRepository } from './gynecological-exam.repository';
 import { readExamContent } from './gynecological-exam.service';
 import { AntenatalExamRepository } from './antenatal-exam.repository';
 import { readAntenatalContent, toAntenatalVitals } from './antenatal-exam.service';
+import { PostpartumExamService } from './postpartum-exam.service';
 import { PatientInsuranceCardService } from '../patient/patient-insurance-card.service';
 import { InvoiceRepository } from '../billing/invoice.repository';
 import { ClinicProfileService } from '../clinic/clinic-profile.service';
@@ -322,6 +323,7 @@ export class EncounterService {
     private readonly treatmentPlanRepository: TreatmentPlanRepository,
     private readonly gynecologicalExamRepository: GynecologicalExamRepository,
     private readonly antenatalExamRepository: AntenatalExamRepository,
+    private readonly postpartumExamService: PostpartumExamService,
     private readonly careEpisodeRepository: CareEpisodeRepository,
     private readonly prescriptionRepository: PrescriptionRepository,
     private readonly patientAllergenRepository: PatientAllergenRepository,
@@ -1209,7 +1211,7 @@ export class EncounterService {
     const provinceCode = patient.address?.province;
     const wardCode = patient.address?.ward;
     const data = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const [provinces, wards, diagnoses, notes, plans, prescriptions, vitals, gynecologicalExams, antenatalExams] = await Promise.all([
+      const [provinces, wards, diagnoses, notes, plans, prescriptions, vitals, gynecologicalExams, antenatalExams, postpartumTexts] = await Promise.all([
         this.geoRepository.findProvincesByCodes(tx, provinceCode ? [provinceCode] : []),
         this.geoRepository.findWardsByCodes(tx, wardCode ? [wardCode] : []),
         this.diagnosisRepository.listForEncounters(tx, tenantId, encounterIds),
@@ -1219,8 +1221,9 @@ export class EncounterService {
         this.encounterRepository.listLatestVitalSignsForEncounters(tx, tenantId, encounterIds),
         this.gynecologicalExamRepository.findActiveForEncounters(tx, tenantId, encounterIds),
         this.antenatalExamRepository.findActiveForEncounters(tx, tenantId, encounterIds),
+        this.postpartumExamService.findRecordTexts(tx, tenantId, encounterIds),
       ]);
-      return { provinces, wards, diagnoses, notes, plans, prescriptions, vitals, gynecologicalExams, antenatalExams };
+      return { provinces, wards, diagnoses, notes, plans, prescriptions, vitals, gynecologicalExams, antenatalExams, postpartumTexts };
     });
 
     const wardName = data.wards[0]?.name ?? wardCode ?? null;
@@ -1269,6 +1272,7 @@ export class EncounterService {
       const antenatalRow = data.antenatalExams.get(head.id);
       const vitalRow = data.vitals.get(head.id);
       const antenatalText = antenatalRow ? formatAntenatalExamText(readAntenatalContent(antenatalRow), vitalRow ? toAntenatalVitals(vitalRow, null) : null) : '';
+      const postpartumText = data.postpartumTexts.get(head.id) ?? '';
       return {
         clinic: { name: clinicHeader.name, address: clinicHeader.address, phone: clinicHeader.phone, taxCode: clinicHeader.taxCode, logoDataUri },
         patient: { ...patientInfo, vaccineCounts: vaccineCounts.get(head.id) ?? [], obgynHistoryText: specialtyCapabilities([head.specialty]).obgynRecords ? obgynHistoryText : '' },
@@ -1295,7 +1299,7 @@ export class EncounterService {
           prognosis: text(noteResponse.prognosis),
           advice: text(noteResponse.doctorAdvice),
         },
-        gynecologicalExam: exam || antenatalText ? { text: [exam ? formatGynecologicalExamText(exam) : '', antenatalText].filter(Boolean).join('\n'), marks: exam?.marks ?? [] } : null,
+        gynecologicalExam: exam || antenatalText || postpartumText ? { text: [exam ? formatGynecologicalExamText(exam) : '', antenatalText, postpartumText].filter(Boolean).join('\n'), marks: exam?.marks ?? [] } : null,
         treatment: this.toMedicalRecordTreatment(noteResponse),
         paraclinicalResults: (paraclinicalByEncounter[head.id] ?? []).map((r) => ({ ...r, pdfAttachedCount: r.itemId ? (attachedCountByItem.get(r.itemId) ?? 0) : 0 })),
         declinedOrderItems: declinedByEncounter[head.id] ?? [],
@@ -1686,6 +1690,8 @@ export class EncounterService {
       // #341 lát 4a — ký chỉ định tiêm là bước riêng: còn phiếu nháp có mũi thì chặn và nhắc (nháp rỗng tự bỏ).
       await this.vaccinationOrders.assertNoPendingDraft(tx, { tenantId, branchId, encounterId: id, actorId });
 
+      await this.postpartumExamService.assertActionRecorded(tx, tenantId, existing);
+
       // Chữ ký logic cấp TRƯỚC khi chuyển trạng thái để lấy `signedAt` làm mốc năm của "Số lưu trữ" (#269). Số được cấp cùng transaction: `complete()` thất bại (khoá lạc quan) thì rollback cả bộ đếm.
       const signature = await this.signaturePort.sign(tenantId, actorId, { entityType: 'clinical_record', entityId: id });
       const archiveNo = await this.businessCodeService.generate(tx, tenantId, actorId, 'ARCHIVE_NO', signature.signedAt);
@@ -1699,6 +1705,7 @@ export class EncounterService {
       await this.treatmentPlanRepository.signAllForEncounter(tx, tenantId, id, actorId, signature.signedAt, signature.signedBy);
       await this.gynecologicalExamRepository.signForEncounter(tx, tenantId, id, actorId, signature.signedAt, signature.signedBy);
       await this.antenatalExamRepository.signForEncounter(tx, tenantId, id, actorId, signature.signedAt, signature.signedBy);
+      await this.postpartumExamService.signForEncounter(tx, tenantId, id, actorId, signature.signedAt, signature.signedBy);
 
       if (learningEnabled) {
         const finalDiagnoses = await this.diagnosisRepository.listForEncounter(tx, tenantId, id);

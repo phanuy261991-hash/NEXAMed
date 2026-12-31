@@ -438,6 +438,8 @@ export const receptionListItemSchema = z.object({
   insurance: encounterInsuranceBadgeSchema.nullable(),
   /** Tuổi thai và mức nguy cơ (#361); `null` khi người bệnh không có hồ sơ thai kỳ đang mở. */
   pregnancy: pregnancyTagSchema.nullable(),
+  /** Người bệnh cần gặp ngay (#370): chỉ `true` với bác sĩ được báo hoặc bác sĩ của lượt; người khác luôn `false`. */
+  needsUrgentVisit: z.boolean(),
   version: z.number().int(),
 });
 export type ReceptionListItem = z.infer<typeof receptionListItemSchema>;

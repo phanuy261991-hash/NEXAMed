@@ -164,6 +164,8 @@ model Tenant {
   patientPregnancies          PatientPregnancy[]
   gynecologicalExams          EncounterGynecologicalExam[]
   antenatalExams          EncounterAntenatalExam[]
+  postpartumExams         EncounterPostpartumExam[]
+  postpartumScreenings    EncounterPostpartumScreening[]
   careEpisodeMilestones   CareEpisodeMilestone[]
   careEpisodeContacts     CareEpisodeContact[]
   abortionRecords         AbortionRecord[]
@@ -1777,6 +1779,8 @@ model Encounter {
   treatmentPlans          EncounterTreatmentPlan[]
   gynecologicalExams      EncounterGynecologicalExam[]
   antenatalExams      EncounterAntenatalExam[]
+  postpartumExams     EncounterPostpartumExam[]
+  postpartumScreenings EncounterPostpartumScreening[]
   abortionRecords     AbortionRecord[] @relation("AbortionRecordOpened")
   abortionReviews     AbortionRecord[] @relation("AbortionRecordLast")
   pregnancyStatuses   EncounterPregnancyStatus[]
@@ -5183,6 +5187,8 @@ model CareEpisode {
   riskOther         String?   @map("risk_other")
   // Cân nặng trước mang thai (S3, #362), để tính mức tăng cân.
   prePregnancyWeightGram Int? @map("pre_pregnancy_weight_gram")
+  /// Số tuần thai lúc sinh của hồ sơ tạo sau khi sinh ở nơi khác (#370); `null` = tính từ ngày dự sinh.
+  birthWeeks              Int?      @map("birth_weeks") @db.SmallInt
   // Kết quả lúc kết thúc; mở lại thì xoá trắng. ABORTION là thông tin hạn chế, máy chủ che.
   outcome           String?
   deliveryMethod    String?   @map("delivery_method")
@@ -5413,6 +5419,70 @@ model EncounterAntenatalExam {
 
   @@unique([tenantId, id])
   @@map("encounter_antenatal_exam")
+}
+
+/// Phiếu khám sau sinh của lượt khám (S9, docs/DECISIONS.md #370), cùng khuôn phiếu khám thai.
+model EncounterPostpartumExam {
+  id              String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId        String    @map("tenant_id") @db.Uuid
+  encounterId     String    @map("encounter_id") @db.Uuid
+  content         Json
+  signedAt        DateTime? @map("signed_at") @db.Timestamptz(6)
+  signedBy        String?   @map("signed_by") @db.Uuid
+  supersedesId    String?   @map("supersedes_id") @db.Uuid
+  amendmentReason String?   @map("amendment_reason")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant       Tenant                    @relation(fields: [tenantId], references: [id])
+  encounter    Encounter                 @relation(fields: [tenantId, encounterId], references: [tenantId, id])
+  supersedes   EncounterPostpartumExam?  @relation("PostpartumExamAmendment", fields: [tenantId, supersedesId], references: [tenantId, id])
+  supersededBy EncounterPostpartumExam[] @relation("PostpartumExamAmendment")
+
+  @@unique([tenantId, id])
+  @@map("encounter_postpartum_exam")
+}
+
+/// Sàng lọc trầm cảm sau sinh (S9, docs/DECISIONS.md #370): THÔNG TIN HẠN CHẾ. Hai câu hỏi nhanh và điểm thang EPDS.
+model EncounterPostpartumScreening {
+  id               String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId         String    @map("tenant_id") @db.Uuid
+  encounterId      String    @map("encounter_id") @db.Uuid
+  lowMood          String?   @map("low_mood")
+  lowInterest      String?   @map("low_interest")
+  epdsAnswers      Int[]     @default([]) @map("epds_answers") @db.SmallInt
+  epdsTotal        Int?      @map("epds_total") @db.SmallInt
+  epdsItem10       Int?      @map("epds_item10") @db.SmallInt
+  epdsDocumentId   String?   @map("epds_document_id") @db.Uuid
+  epdsWatchFrom    Int?      @map("epds_watch_from") @db.SmallInt
+  epdsHighFrom     Int?      @map("epds_high_from") @db.SmallInt
+  notifiedDoctorId String?   @map("notified_doctor_id") @db.Uuid
+  recordedAt       DateTime  @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  recordedBy       String    @map("recorded_by") @db.Uuid
+  signedAt         DateTime? @map("signed_at") @db.Timestamptz(6)
+  signedBy         String?   @map("signed_by") @db.Uuid
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  encounter Encounter @relation(fields: [tenantId, encounterId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("encounter_postpartum_screening")
 }
 
 /// Mốc khám thai đánh dấu tay trong một hồ sơ thai kỳ (S3, docs/DECISIONS.md #362); mốc có kết quả tại phòng khám tính lúc đọc. Đi theo hồ sơ nên chung cả công ty.

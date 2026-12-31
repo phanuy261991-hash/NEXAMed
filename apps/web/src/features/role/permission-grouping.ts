@@ -65,7 +65,8 @@ export const MODULE_LABELS: Record<string, string> = {
   maternity_pack: 'Gói thai sản',
   procedure_record: 'Phiếu thủ thuật',
   gyn_follow_up: 'Theo dõi phụ khoa',
-  antenatal_exam: 'Phiếu khám thai',
+  antenatal_exam: 'Phiếu khám thai, sau sinh',
+  postpartum_screening: 'Sàng lọc tâm lý sau sinh',
   pregnancy_follow_up: 'Theo dõi thai kỳ',
   antenatal_register: 'Sổ khám thai',
   restricted_info: 'Thông tin hạn chế',
@@ -80,6 +81,7 @@ export const MODULE_LABELS: Record<string, string> = {
   doctor_report: 'Báo cáo Bác sĩ',
   clinical_report: 'Báo cáo Chuyên môn',
   vaccination_report: 'Báo cáo Tiêm chủng',
+  obgyn_report: 'Báo cáo Sản phụ khoa',
   // Kế hoạch vắc-xin (#345) — nhãn thêm NGAY lúc tạo quyền.
   vaccine_plan: 'Kế hoạch vắc-xin',
   quality_report: 'Báo cáo Chất lượng và tuân thủ',
@@ -142,7 +144,7 @@ export function moduleLabel(module: string): string {
  * dưới, không có giá trị thông tin thêm.
  */
 const SECTIONS: { label: string; modules: string[] }[] = [
-  { label: 'Quản lý bệnh nhân', modules: ['patient', 'patient_birth_history', 'care_episode', 'patient_obgyn_history', 'gynecological_exam', 'gyn_care', 'procedure_record', 'maternity_pack', 'gyn_follow_up', 'antenatal_exam', 'pregnancy_follow_up', 'antenatal_register', 'restricted_info', 'abortion_record', 'patient_external_medication', 'patient_document', 'patient_contract'] },
+  { label: 'Quản lý bệnh nhân', modules: ['patient', 'patient_birth_history', 'care_episode', 'patient_obgyn_history', 'gynecological_exam', 'gyn_care', 'procedure_record', 'maternity_pack', 'gyn_follow_up', 'antenatal_exam', 'postpartum_screening', 'pregnancy_follow_up', 'antenatal_register', 'obgyn_report', 'restricted_info', 'abortion_record', 'patient_external_medication', 'patient_document', 'patient_contract'] },
   { label: 'Đặt lịch hẹn', modules: ['appointment', 'follow_up'] },
   { label: 'Tiếp nhận & Lượt khám', modules: ['encounter', 'vital_sign', 'diagnosis'] },
   { label: 'Khám bệnh & Kê đơn', modules: ['clinical_note', 'prescription', 'prescription_template', 'advice_template'] },

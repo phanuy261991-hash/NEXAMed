@@ -225,6 +225,8 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.encounterTreatmentPlan.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // Phiếu khám phụ khoa (#360) tham chiếu encounter (FK RESTRICT) — xoá trước.
       await prisma.encounterGynecologicalExam.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.encounterPostpartumScreening.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.encounterPostpartumExam.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.encounterAntenatalExam.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // prescription_item (Sprint 4) tham chiếu prescription + drug (FK RESTRICT) — xoá trước cả
       // hai. prescription tự tham chiếu (supersedes_id, đính chính) — KHÔNG null-hoá-rồi-xoá được

@@ -27,6 +27,24 @@ export class AntenatalExamNotApplicableError extends DomainError {
   }
 }
 
+/** Lượt khám không gắn hồ sơ đã sinh hoặc đã quá 12 tuần sau sinh nên không có phiếu khám sau sinh (S9, #370). 409. */
+export class PostpartumNotApplicableError extends DomainError {
+  readonly code = 'POSTPARTUM_NOT_APPLICABLE';
+
+  constructor(message = 'Phiếu khám sau sinh chỉ dùng cho lượt khám Sản phụ khoa đến hết 12 tuần sau sinh.') {
+    super(message);
+  }
+}
+
+/** Có dấu hiệu nguy hiểm sau sinh mà chưa ghi hướng xử trí nên chưa hoàn tất khám được (S9, #370). 409. */
+export class PostpartumActionRequiredError extends DomainError {
+  readonly code = 'POSTPARTUM_ACTION_REQUIRED';
+
+  constructor(signs: readonly string[]) {
+    super(`Ghi hướng xử trí ở phiếu khám sau sinh trước khi hoàn tất: ${signs.join('; ')}.`);
+  }
+}
+
 /** Lượt khám hoặc hồ sơ không còn ở trạng thái ghi được: chi nhánh chưa bật, đã ký, đã dừng, chưa bắt đầu khám (S6, #367). 409. */
 export class AbortionRecordConflictError extends DomainError {
   readonly code = 'ABORTION_RECORD_CONFLICT';

@@ -43,12 +43,13 @@ export function RestrictedInfoDialog({ patientId, patientName, onGranted, onClos
   const [showErrors, setShowErrors] = useState(false);
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
-  // Mở một lần là mở cả tiền sử lẫn hồ sơ phá thai của người bệnh này.
+  // Mở một lần là mở cả tiền sử, hồ sơ phá thai và sàng lọc sau sinh của người bệnh này.
   const mutation = useMutation({
     mutationFn: requestBreakGlass,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'patient', 'obgyn-history') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'abortion-record') });
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'encounter', 'postpartum-exam') });
     },
   });
   const { saveError, run } = useSaveAttempt();

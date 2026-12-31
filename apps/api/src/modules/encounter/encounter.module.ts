@@ -35,6 +35,11 @@ import { AntenatalScheduleService } from './antenatal-schedule.service';
 import { PregnancyFollowUpController } from './pregnancy-follow-up.controller';
 import { PregnancyFollowUpRepository } from './pregnancy-follow-up.repository';
 import { PregnancyFollowUpService } from './pregnancy-follow-up.service';
+import { PostpartumExamController } from './postpartum-exam.controller';
+import { PostpartumExamRepository } from './postpartum-exam.repository';
+import { PostpartumExamService } from './postpartum-exam.service';
+import { PostpartumFollowUpRepository } from './postpartum-follow-up.repository';
+import { PostpartumFollowUpService } from './postpartum-follow-up.service';
 import { AntenatalRegisterController } from './antenatal-register.controller';
 import { AntenatalRegisterRepository } from './antenatal-register.repository';
 import { AntenatalRegisterService } from './antenatal-register.service';
@@ -83,7 +88,7 @@ import { EncounterReaderAdapter } from '../../infrastructure/encounter/encounter
  */
 @Module({
   imports: [PatientModule, ClinicModule, BillingModule, GeoModule, PrintTemplateModule, WorkShiftAssignmentModule, ReferenceCatalogModule, PrescriptionInteropModule, DrugInteractionModule, PregnancyDrugModule],
-  controllers: [EncounterController, CurrentMedicationController, GynecologicalExamController, AntenatalExamController, AntenatalScheduleController, PregnancyFollowUpController, AntenatalRegisterController],
+  controllers: [EncounterController, CurrentMedicationController, GynecologicalExamController, AntenatalExamController, AntenatalScheduleController, PregnancyFollowUpController, PostpartumExamController, AntenatalRegisterController],
   providers: [
     EncounterService,
     PregnancyDrugCheckService,
@@ -100,6 +105,10 @@ import { EncounterReaderAdapter } from '../../infrastructure/encounter/encounter
     AntenatalScheduleService,
     PregnancyFollowUpRepository,
     PregnancyFollowUpService,
+    PostpartumExamRepository,
+    PostpartumExamService,
+    PostpartumFollowUpRepository,
+    PostpartumFollowUpService,
     AntenatalRegisterRepository,
     AntenatalRegisterService,
     PrescriptionRepository,
@@ -118,6 +127,6 @@ import { EncounterReaderAdapter } from '../../infrastructure/encounter/encounter
     CareEpisodeRepository,
     { provide: ENCOUNTER_READER_PORT, useClass: EncounterReaderAdapter },
   ],
-  exports: [EncounterRepository, PrescriptionRepository, PatientExternalMedicationRepository, DiagnosisRepository, GynecologicalExamRepository, ENCOUNTER_READER_PORT, PrescriptionInteropDataService],
+  exports: [EncounterRepository, PrescriptionRepository, PatientExternalMedicationRepository, DiagnosisRepository, GynecologicalExamRepository, PostpartumExamService, ENCOUNTER_READER_PORT, PrescriptionInteropDataService],
 })
 export class EncounterModule {}

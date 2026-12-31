@@ -442,7 +442,7 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
         await block('Tránh thai', np).waitFor();
         check('điều dưỡng: thấy khối, không có nút của bác sĩ', (await button('Xác nhận việc tiếp theo', np).count()) === 0 && /trễ quá mức/.test(await block('Tránh thai', np).innerText()), await block('Tránh thai', np).innerText());
         await button('Ghi biện pháp', block('Tránh thai', np)).click();
-        check('điều dưỡng: không ghi được biện pháp nơi khác', (await button('Ghi biện pháp đặt nơi khác', np).count()) === 0);
+        check('điều dưỡng: không ghi được biện pháp nơi khác', (await button('Ghi biện pháp', np.getByRole('dialog').last()).count()) === 0);
         await button('Ghi mũi tiêm', box('Tránh thai', np)).click();
         const shotBox = box('Mũi tiêm tránh thai', np);
         check('mũi trễ quá mức: cảnh báo và hỏi căn cứ', /trễ 60 ngày/.test(await shotBox.innerText()) && (await shotBox.locator('#inj-exclusion').count()) === 1, await shotBox.innerText());
@@ -468,7 +468,7 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
         await fill(box('Ngừng biện pháp'), 'stop-reason', 'Muốn có thai');
         await button('Lưu', box('Ngừng biện pháp')).click();
         await box('Ngừng biện pháp').waitFor({ state: 'detached' });
-        await button('Ghi biện pháp đặt nơi khác', birth).click();
+        await button('Ghi biện pháp', birth).click();
         const other = page.locator('#ext-type').locator('xpath=ancestor::*[@role="dialog"][1]');
         await pick(other, 'ext-type', 'Vòng TCu-380A');
         await fill(other, 'ext-start', vi(ago(0)));

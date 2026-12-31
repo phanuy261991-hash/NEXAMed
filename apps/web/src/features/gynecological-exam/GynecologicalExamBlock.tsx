@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { PencilSimple } from '@phosphor-icons/react';
 import type { GynecologicalExamContent } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
@@ -43,11 +42,10 @@ export function GynecologicalExamContentView({ content }: { content: Gynecologic
 }
 
 /** Khối "Khám phụ khoa" ở tab Khám & Chẩn đoán, chỉ dựng khi lượt khám là loại Sản phụ khoa. `mode`: đang khám thì sửa, đã hoàn tất thì xem, bật chỉnh sửa thì đính chính. */
-export function GynecologicalExamBlock({ encounterId, encounterNo, patientName, mode }: { encounterId: string; encounterNo: string; patientName: string; mode: 'edit' | 'view' | 'amend' }) {
+export function GynecologicalExamBlock({ encounterId, encounterNo, patientName, mode, open, onOpenChange }: { encounterId: string; encounterNo: string; patientName: string; mode: 'edit' | 'view' | 'amend'; open: boolean; onOpenChange: (open: boolean) => void }) {
   const canRead = useHasPermission('gynecological_exam', 'read');
   const canUpdate = useHasPermission('gynecological_exam', 'update');
   const query = useGynecologicalExamQuery(encounterId, true);
-  const [open, setOpen] = useState(false);
 
   if (!canRead) return null;
   if (query.isError) return <ErrorBanner message="Không tải được phiếu khám phụ khoa." onRetry={() => void query.refetch()} />;
@@ -63,19 +61,19 @@ export function GynecologicalExamBlock({ encounterId, encounterNo, patientName, 
           {data.item?.amendmentReason && <span className="ml-1.5 text-xs font-medium text-slate-600">(đã đính chính)</span>}
         </h3>
         {editable && mode === 'edit' && (
-          <Button type="button" variant="info" className="px-3 py-1.5 text-[13px]" onClick={() => setOpen(true)}>
+          <Button type="button" variant="info" className="px-3 py-1.5 text-[13px]" onClick={() => onOpenChange(true)}>
             {data.item ? 'Sửa phiếu khám' : 'Ghi phiếu khám'}
           </Button>
         )}
         {editable && mode === 'amend' && (
-          <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700">
+          <button type="button" onClick={() => onOpenChange(true)} className="flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700">
             <PencilSimple size={13} weight="bold" aria-hidden="true" />
             Đính chính phiếu khám
           </button>
         )}
       </div>
       <div className="rounded-lg border border-slate-200 p-3.5">{data.item ? <GynecologicalExamContentView content={data.item} /> : <p className="text-[13px] text-slate-400">Chưa ghi nhận.</p>}</div>
-      {open && <GynecologicalExamDialog encounterId={encounterId} encounterNo={encounterNo} patientName={patientName} item={data.item} amend={mode === 'amend'} onClose={() => setOpen(false)} />}
+      {open && editable && <GynecologicalExamDialog encounterId={encounterId} encounterNo={encounterNo} patientName={patientName} item={data.item} amend={mode === 'amend'} onClose={() => onOpenChange(false)} />}
     </section>
   );
 }

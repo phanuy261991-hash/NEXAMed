@@ -1,6 +1,6 @@
 # Kế hoạch gói Sản phụ khoa
 
-Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). S2 xong 28/12/2026 (#361; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8). S3 xong 29/12/2026 (#362; mockup https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs). S4 xong 29/12/2026 (#363; mockup https://claude.ai/artifact/4ABvMq8dSHMK2bTHW6xLjX). S5 xong 29/12/2026 (#364; mockup https://claude.ai/artifact/LSXYkkYLyfKqGZNbt2zaU7). S6 xong 30/12/2026 (#367; mockup https://claude.ai/artifact/74VMxNjYWZrYQgREU9CtfV). S7 xong 30/12/2026 (#368; mockup https://claude.ai/artifact/TWfMFfrYhNntKy6jJgRzNC). S8 xong 31/12/2026 (#369; mockup https://claude.ai/artifact/GPNT1zBgJvkebeeYrAWJU1).** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
+Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). S2 xong 28/12/2026 (#361; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8). S3 xong 29/12/2026 (#362; mockup https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs). S4 xong 29/12/2026 (#363; mockup https://claude.ai/artifact/4ABvMq8dSHMK2bTHW6xLjX). S5 xong 29/12/2026 (#364; mockup https://claude.ai/artifact/LSXYkkYLyfKqGZNbt2zaU7). S6 xong 30/12/2026 (#367; mockup https://claude.ai/artifact/74VMxNjYWZrYQgREU9CtfV). S7 xong 30/12/2026 (#368; mockup https://claude.ai/artifact/TWfMFfrYhNntKy6jJgRzNC). S8 xong 31/12/2026 (#369; mockup https://claude.ai/artifact/GPNT1zBgJvkebeeYrAWJU1). S9 xong 31/12/2026 (#370; mockup https://claude.ai/artifact/69HVvC1w9vRj9aRwZwKfgx).** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
 
 Căn cứ: tài liệu chức năng chủ dự án gửi (tham khảo, không bắt buộc theo hết), các văn bản ở mục 2, mã nguồn hiện có, và quyết định cũ: "Nhi trước, Sản sau" (#070), hồ sơ quản lý dài hạn làm cùng gói Sản (#349), cảnh báo thuốc thai kỳ làm riêng sau Đợt 2 kê đơn (#356).
 
@@ -268,7 +268,7 @@ Chốt cho S8 (30/12/2026; mockup https://claude.ai/artifact/GPNT1zBgJvkebeeYrAW
 87. Quyền riêng "Bán gói thai sản" cho lễ tân, bác sĩ, quản lý; trang "Gói thai sản" và lối mở nhanh từ hồ sơ thai kỳ. Tiền thu ở Thu ngân.
 88. Kèm **một gói mẫu chưa bật, chưa có giá**, dựng theo lịch khám thai của Quyết định 1139.
 
-Chốt cho S9 (31/12/2026; mockup https://claude.ai/artifact/69HVvC1w9vRj9aRwZwKfgx đã duyệt, đang viết mã):
+Chốt cho S9 (31/12/2026; mockup https://claude.ai/artifact/69HVvC1w9vRj9aRwZwKfgx đã duyệt; chỗ khác mockup xem #370):
 
 89. Lượt khám sau sinh **gắn vào hồ sơ thai kỳ đã sinh**: hồ sơ vẫn đóng, nhận thêm lượt đến hết 12 tuần sau sinh.
 90. Người sinh nơi khác: **hỏi nhanh** ngày sinh, cách sinh, tuổi thai, số bé rồi tự tạo hồ sơ đã kết thúc và ghi vào tiền sử.

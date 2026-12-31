@@ -3,6 +3,7 @@ import type { Request } from 'express';
 import {
   attachCareEpisodeEncountersRequestSchema,
   closeCareEpisodeRequestSchema,
+  createBirthEpisodeRequestSchema,
   detachCareEpisodeEncounterRequestSchema,
   openCareEpisodeRequestSchema,
   registerInfantRequestSchema,
@@ -46,6 +47,13 @@ export class CareEpisodeController {
   @RequirePermission('care_episode', 'manage', { entityIdParam: 'patientId' })
   open(@Param('patientId', new ParseUUIDPipe()) patientId: string, @Body() body: unknown, @Req() req: Request) {
     return this.service.open(actorOf(req), patientId, openCareEpisodeRequestSchema.parse(body));
+  }
+
+  /** Người sinh nơi khác (#370): tạo hồ sơ đã sinh và gắn lượt khám sau sinh. */
+  @Post('care-episodes/birth')
+  @RequirePermission('care_episode', 'manage', { entityIdParam: 'patientId' })
+  recordBirth(@Param('patientId', new ParseUUIDPipe()) patientId: string, @Body() body: unknown, @Req() req: Request) {
+    return this.service.recordBirth(actorOf(req), patientId, createBirthEpisodeRequestSchema.parse(body));
   }
 
   @Post('care-episodes/:id/pregnancy')

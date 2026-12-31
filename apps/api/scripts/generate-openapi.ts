@@ -387,6 +387,25 @@ import {
   signAbortionRecordRequestSchema,
   gynecologicalExamResponseSchema,
   antenatalExamResponseSchema,
+  amendPostpartumExamRequestSchema,
+  createBirthEpisodeRequestSchema,
+  createPostpartumContactRequestSchema,
+  listPostpartumContactsResponseSchema,
+  listPostpartumFollowUpsQuerySchema,
+  listPostpartumFollowUpsResponseSchema,
+  listPostpartumVisitsResponseSchema,
+  obgynGynecologyReportSchema,
+  obgynPackReportSchema,
+  obgynPeriodQuerySchema,
+  obgynPregnancyListQuerySchema,
+  obgynPregnancyListSchema,
+  obgynPregnancyReportSchema,
+  obgynQualityReportSchema,
+  obgynScreeningOverdueListSchema,
+  obgynSnapshotQuerySchema,
+  postpartumExamResponseSchema,
+  savePostpartumExamRequestSchema,
+  savePostpartumScreeningRequestSchema,
   antenatalVisitListResponseSchema,
   antenatalScheduleResponseSchema,
   saveAntenatalScheduleRequestSchema,
@@ -3370,10 +3389,10 @@ registry.registerPath({
 });
 
 // Gói thai sản (docs/DECISIONS.md #369): gói mẫu chung công ty; gói đã bán và tiền theo chi nhánh bán, lượt dùng ở mọi chi nhánh.
-type MaternityRoute = { method: 'get' | 'post' | 'put' | 'delete'; path: string; summary: string; permission: string; query?: z.ZodObject; body?: z.ZodTypeAny; response?: z.ZodTypeAny; conflict?: string };
+type RouteRow = { method: 'get' | 'post' | 'put' | 'delete'; path: string; summary: string; permission: string; query?: z.ZodObject; body?: z.ZodTypeAny; response?: z.ZodTypeAny; conflict?: string };
 const MATERNITY_SELL = 'maternity_pack.sell';
 const MATERNITY_READ = 'maternity_pack.read';
-const maternityRoutes: MaternityRoute[] = [
+const maternityRoutes: RouteRow[] = [
   { method: 'get', path: 'maternity-pack-templates', summary: 'Gói mẫu kèm giá hôm nay, và dịch vụ chọn được', permission: MATERNITY_READ, response: listMaternityPackTemplatesResponseSchema },
   { method: 'post', path: 'maternity-pack-templates', summary: 'Thêm gói mẫu', permission: 'reference_catalog.manage', body: createMaternityPackTemplateRequestSchema, response: maternityPackTemplateSchema, conflict: 'Tên trùng' },
   { method: 'put', path: 'maternity-pack-templates/{id}', summary: 'Sửa gói mẫu, thay cả danh sách dịch vụ', permission: 'reference_catalog.manage', body: updateMaternityPackTemplateRequestSchema, response: maternityPackTemplateSchema, conflict: 'Version không khớp hoặc tên trùng' },
@@ -3395,29 +3414,69 @@ const maternityRoutes: MaternityRoute[] = [
   { method: 'get', path: 'maternity-packs/{id}/refund-preview', summary: 'Số tiền hoàn: đã trả trừ phần đã dùng theo giá trong gói', permission: 'invoice.refund', response: maternityPackRefundPreviewSchema },
   { method: 'post', path: 'maternity-packs/{id}/refund', summary: 'Huỷ gói và hoàn tiền', permission: 'invoice.refund', body: refundMaternityPackRequestSchema, response: maternityPackDetailSchema, conflict: 'Version không khớp hoặc gói đã đổi trạng thái' },
 ];
-for (const r of maternityRoutes) {
-  const params = [...r.path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);
-  registry.registerPath({
-    method: r.method,
-    path: `/api/v1/${r.path}`,
-    tags: ['maternity-pack'],
-    summary: `"Gói thai sản": ${r.summary}`,
-    security: [{ bearerAuth: [] }],
-    request: {
-      ...(params.length > 0 ? { params: z.object(Object.fromEntries(params.map((p) => [p, z.string().uuid()]))) } : {}),
-      ...(r.query ? { query: r.query } : {}),
-      ...(r.body ? { body: { content: { 'application/json': { schema: r.body } } } } : {}),
-    },
-    responses: {
-      200: r.response ? jsonResponse('Thành công', envelope(r.response)) : { description: 'Tệp Excel', content: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: z.string() } } },
-      ...(r.body || r.query ? { 400: errorResponse('Dữ liệu không hợp lệ') } : {}),
-      401: errorResponse('Thiếu hoặc sai access token'),
-      403: errorResponse(`Không có quyền ${r.permission}`),
-      ...(params.length > 0 ? { 404: errorResponse('Không tìm thấy, hoặc thuộc công ty khác') } : {}),
-      ...(r.conflict ? { 409: errorResponse(r.conflict) } : {}),
-    },
-  });
+/** Khai một bảng route cùng khuôn; mỗi dòng một đường dẫn. */
+function registerRoutes(tag: string, label: string, routes: readonly RouteRow[]): void {
+  for (const r of routes) {
+    const params = [...r.path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);
+    registry.registerPath({
+      method: r.method,
+      path: `/api/v1/${r.path}`,
+      tags: [tag],
+      summary: `${label}: ${r.summary}`,
+      security: [{ bearerAuth: [] }],
+      request: {
+        ...(params.length > 0 ? { params: z.object(Object.fromEntries(params.map((p) => [p, z.string().uuid()]))) } : {}),
+        ...(r.query ? { query: r.query } : {}),
+        ...(r.body ? { body: { content: { 'application/json': { schema: r.body } } } } : {}),
+      },
+      responses: {
+        200: r.response ? jsonResponse('Thành công', envelope(r.response)) : { description: 'Tệp Excel', content: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: z.string() } } },
+        ...(r.body || r.query ? { 400: errorResponse('Dữ liệu không hợp lệ') } : {}),
+        401: errorResponse('Thiếu hoặc sai access token'),
+        403: errorResponse(`Không có quyền ${r.permission}`),
+        ...(params.length > 0 ? { 404: errorResponse('Không tìm thấy, hoặc thuộc công ty khác') } : {}),
+        ...(r.conflict ? { 409: errorResponse(r.conflict) } : {}),
+      },
+    });
+  }
 }
+registerRoutes('maternity-pack', '"Gói thai sản"', maternityRoutes);
+
+// Khám sau sinh (#370).
+const POSTPARTUM_CONFLICT = 'Lượt khám không thuộc khám sau sinh (POSTPARTUM_NOT_APPLICABLE), chưa bắt đầu khám, đã ký, hoặc đã được người khác cập nhật';
+registerRoutes('encounter', 'Khám sau sinh', [
+  { method: 'get', path: 'encounters/{id}/postpartum-exam', summary: 'phiếu của lượt khám; phần sàng lọc trầm cảm chỉ trả cho người được xem thông tin hạn chế', permission: 'antenatal_exam.read', response: postpartumExamResponseSchema },
+  { method: 'put', path: 'encounters/{id}/postpartum-exam', summary: 'ghi phiếu lúc đang khám', permission: 'antenatal_exam.update', body: savePostpartumExamRequestSchema, response: postpartumExamResponseSchema, conflict: POSTPARTUM_CONFLICT },
+  { method: 'post', path: 'encounters/{id}/postpartum-exam/amend', summary: 'đính chính sau khi hoàn tất khám', permission: 'antenatal_exam.update', body: amendPostpartumExamRequestSchema, response: postpartumExamResponseSchema, conflict: `${POSTPARTUM_CONFLICT}; còn dấu hiệu nguy hiểm chưa ghi hướng xử trí (POSTPARTUM_ACTION_REQUIRED)` },
+  { method: 'put', path: 'encounters/{id}/postpartum-screening', summary: 'ghi hai câu sàng lọc trầm cảm và thang EPDS', permission: 'postpartum_screening.record', body: savePostpartumScreeningRequestSchema, response: postpartumExamResponseSchema, conflict: POSTPARTUM_CONFLICT },
+  { method: 'get', path: 'patients/{patientId}/care-episodes/{id}/postpartum-visits', summary: 'các lần khám của một lần sinh', permission: 'antenatal_exam.read', response: listPostpartumVisitsResponseSchema },
+  { method: 'post', path: 'patients/{patientId}/care-episodes/birth', summary: 'tạo hồ sơ đã sinh cho người sinh nơi khác rồi gắn lượt đang khám', permission: 'care_episode.manage', body: createBirthEpisodeRequestSchema, response: careEpisodeListResponseSchema, conflict: 'Đang có thai kỳ mở, đã có hồ sơ của lần sinh này, hoặc đã sinh quá 12 tuần' },
+  { method: 'get', path: 'postpartum-follow-ups', summary: 'danh sách cần khám lại; người không xem được phiếu chỉ thấy ngày cần hẹn', permission: 'pregnancy_follow_up.read', query: listPostpartumFollowUpsQuerySchema, response: listPostpartumFollowUpsResponseSchema },
+  { method: 'get', path: 'postpartum-follow-ups/{id}/contacts', summary: 'nhật ký cuộc gọi', permission: 'pregnancy_follow_up.read', response: listPostpartumContactsResponseSchema },
+  { method: 'post', path: 'postpartum-follow-ups/{id}/contacts', summary: 'ghi cuộc gọi', permission: 'pregnancy_follow_up.contact', body: createPostpartumContactRequestSchema, response: listPostpartumContactsResponseSchema },
+]);
+
+// Báo cáo Sản phụ khoa (#370): mỗi báo cáo một đường xem và một đường xuất Excel.
+registerRoutes(
+  'report',
+  'Báo cáo Sản phụ khoa (scope=all|pick cần thêm company_report.read)',
+  (
+    [
+      ['pregnancies', 'thai phụ theo tháng dự sinh', obgynSnapshotQuerySchema, obgynPregnancyReportSchema],
+      ['pregnancies/list', 'danh sách thai phụ của một con số', obgynPregnancyListQuerySchema, obgynPregnancyListSchema],
+      ['quality', 'chất lượng theo dõi thai', obgynPeriodQuerySchema, obgynQualityReportSchema],
+      ['gynecology', 'tầm soát, thủ thuật, tránh thai', obgynPeriodQuerySchema, obgynGynecologyReportSchema],
+      ['gynecology/overdue', 'danh sách quá hạn tầm soát lại', obgynSnapshotQuerySchema, obgynScreeningOverdueListSchema],
+      ['packs', 'gói thai sản', obgynPeriodQuerySchema, obgynPackReportSchema],
+    ] as const
+  ).flatMap(([path, summary, query, response]): RouteRow[] => {
+    const permission = path === 'packs' ? 'obgyn_report.read và revenue_report.read' : 'obgyn_report.read';
+    return [
+      { method: 'get', path: `reports/obgyn/${path}`, summary, permission, query, response },
+      { method: 'get', path: `reports/obgyn/${path}/export`, summary: `xuất Excel ${summary}`, permission, query },
+    ];
+  }),
+);
 
 // Gói tiêm MẪU (docs/DECISIONS.md #341 lát 3a) — dữ liệu chung cả công ty, quyền dùng lại vaccine_catalog.*
 registry.registerPath({

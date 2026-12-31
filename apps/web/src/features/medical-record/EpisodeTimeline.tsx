@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { CaretDown, CaretRight, Folder } from '@phosphor-icons/react';
 import { useNavigate } from 'react-router-dom';
 import type { CareEpisode, CareEpisodeInfant, PatientEncounterHistoryItem } from '@nexamed/shared';
@@ -16,12 +16,15 @@ import { PregnancyRiskDialog } from '../care-episode/PregnancyRiskDialog';
 import { HighRiskBadge } from '../care-episode/PregnancyTagLine';
 import { PregnancyUpdateDialog } from '../care-episode/PregnancyUpdateDialog';
 import { RegisterInfantDialog } from '../care-episode/RegisterInfantDialog';
-import { episodePeriodText, unassignedVisitCount } from '../care-episode/care-episode-model';
+import { episodePeriodText, isDelivered, unassignedVisitCount } from '../care-episode/care-episode-model';
 import { useReloadCareEpisodes } from '../care-episode/care-episode.queries';
 import { PREGNANCY_RISK_LEVEL_LABELS, datingSourceText, episodeGestation, episodeOutcomeText, formatDay, formatGestationalAge } from '../care-episode/pregnancy-view';
 import { ABORTION_METHOD_LABELS } from '../obgyn-history/obgyn-history-view';
 import { RestrictedInfoDialog, RestrictedNotice } from '../obgyn-history/RestrictedInfo';
 import { usePatientEncounterHistoryQuery } from '../encounter/encounter.queries';
+import { postpartumVisitTitle } from '../postpartum/postpartum-draft';
+import { usePostpartumVisitsQuery } from '../postpartum/postpartum.queries';
+import { isoToVietnamDateString } from '../appointment/schedule-grid.utils';
 
 /** Người bệnh nhiều lượt hơn số này thì nhóm "Không thuộc hồ sơ nào" thu gọn sẵn. */
 const COLLAPSE_UNASSIGNED_ABOVE = 10;
@@ -97,6 +100,7 @@ export function EpisodeTimeline({
             key={episode.id}
             {...shared}
             filter={episode.id}
+            birth={!episode.outcomeHidden && isDelivered(episode) ? episode : undefined}
             title={episode.title}
             period={episodePeriodText(episode)}
             note={[episode.note, episode.closeNote].filter(Boolean).join(' · ') || null}
@@ -178,6 +182,20 @@ function EpisodeFacts({ episode, onViewRestricted }: { episode: CareEpisode; onV
   );
 }
 
+/** "Sinh 18/11/2026", cách sinh, tuổi thai và các bé. */
+function BirthRow({ episode }: { episode: CareEpisode }) {
+  const at = episodeGestation(episode.dueDate, episode.closedOn!);
+  const weight = episode.infants.map((b) => (b.weightGram === null ? '' : `${b.weightGram.toLocaleString('vi-VN')} g`)).filter(Boolean).join(', ');
+  const text = [episode.deliveryMethodName, at ? formatGestationalAge(at.days) : episode.birthWeeks !== null ? `${episode.birthWeeks} tuần` : '', episode.infants.length > 0 ? `${episode.infants.length} bé ${weight}`.trim() : ''].filter(Boolean).join(', ');
+  return (
+    <li className="border-b border-slate-100 bg-slate-50 px-3 py-2 last:border-b-0">
+      <p className="text-[13px] font-semibold text-slate-900">Sinh {formatDay(episode.closedOn!)}</p>
+      {text && <p className="text-[13px] text-slate-900">{text}</p>}
+      {episode.birthPlace && <p className="text-xs text-slate-600">{episode.birthPlace}</p>}
+    </li>
+  );
+}
+
 function VisitGroup({
   patientId,
   filter,
@@ -188,6 +206,7 @@ function VisitGroup({
   active,
   defaultExpanded,
   selectFirst,
+  birth,
   badge,
   facts,
   actions,
@@ -206,6 +225,8 @@ function VisitGroup({
   active: boolean;
   defaultExpanded: boolean;
   selectFirst: boolean;
+  /** Hồ sơ đã sinh: thêm dòng "Sinh" vào đúng ngày và ghi tên các lần khám sau sinh. */
+  birth?: CareEpisode;
   badge?: ReactNode;
   facts?: ReactNode;
   actions?: ReactNode;
@@ -223,6 +244,10 @@ function VisitGroup({
 
   const query = usePatientEncounterHistoryQuery(patientId, 'COMPLETED', { careEpisodeId: filter, firstPageSize: FIRST_VISITS, enabled: expanded && count > 0 });
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
+  const postpartum = usePostpartumVisitsQuery(patientId, filter, expanded && birth !== undefined);
+  const visits = new Map(postpartum.data?.items.map((v) => [v.encounterId, v]));
+  // Danh sách mới nhất ở trên: dòng "Sinh" đứng ngay trước lượt cuối cùng còn mang thai.
+  const beforeBirth = birth ? items.findIndex((i) => isoToVietnamDateString(i.checkedInAt) <= birth.closedOn!) : -1;
   const first = items[0];
   const [focused, setFocused] = useState(false);
   useEffect(() => {
@@ -268,27 +293,32 @@ function VisitGroup({
             </div>
           )}
           <ul>
-            {items.map((it) => {
+            {items.map((it, index) => {
+              const visit = visits.get(it.encounterId);
               const current = it.encounterId === selected?.encounterId;
               const diagnosis = [it.clinical?.primaryDiagnosisCode, it.clinical?.primaryDiagnosisName ?? 'Chưa có chẩn đoán'].filter(Boolean).join(' ');
               const by = [it.encounterNo, it.doctorName, it.branchName].filter(Boolean).join(' · ');
               return (
-                <li key={it.encounterId} className="border-b border-slate-100 last:border-b-0">
+                <Fragment key={it.encounterId}>
+                {birth && index === beforeBirth && <BirthRow episode={birth} />}
+                <li className="border-b border-slate-100 last:border-b-0">
                   <button type="button" aria-current={current ? 'true' : undefined} onClick={() => onSelect(it)} className={`flex w-full flex-col px-3 py-2 text-left ${current ? 'bg-blue-50' : 'hover:bg-slate-50'}`}>
                     <span className="flex justify-between gap-1.5">
                       <span className={`text-[13px] font-semibold tabular-nums ${current ? 'text-blue-700' : 'text-slate-900'}`}>{formatDateTimeVn(it.checkedInAt).slice(0, 10)}</span>
-                      <span className="text-xs text-slate-600">{visitTypeName(it.receptionTypeCode) ?? 'Đã ký'}</span>
+                      <span className="text-xs text-slate-600">{visit ? postpartumVisitTitle(visit) : (visitTypeName(it.receptionTypeCode) ?? 'Đã ký')}</span>
                     </span>
-                    <span className="truncate text-[13px] text-slate-900" title={diagnosis}>
-                      {diagnosis}
+                    <span className="truncate text-[13px] text-slate-900" title={visit?.conclusion ?? diagnosis}>
+                      {visit?.conclusion ?? diagnosis}
                     </span>
                     <span className="truncate text-xs text-slate-600" title={by}>
                       {by}
                     </span>
                   </button>
                 </li>
+                </Fragment>
               );
             })}
+            {birth && beforeBirth === -1 && !hasNextPage && !(count > 0 && query.isPending) && <BirthRow episode={birth} />}
           </ul>
           {hasNextPage && (
             <button type="button" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()} className="w-full border-t border-slate-100 px-3 py-2 text-left text-[13px] font-semibold text-blue-700 hover:bg-slate-50 disabled:opacity-60">

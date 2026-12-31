@@ -13,6 +13,15 @@ export function PregnancyTagLine({ tag }: { tag: PregnancyTag | null }) {
   );
 }
 
+/** Bác sĩ được báo hoặc bác sĩ của lượt mới thấy (#370). Lý do nằm trong phiếu khám. */
+export function UrgentVisitLine({ item }: { item: { needsUrgentVisit: boolean } }) {
+  return item.needsUrgentVisit ? (
+    <div className="mt-1.5">
+      <StatusBadge tone="danger">Cần gặp ngay</StatusBadge>
+    </div>
+  ) : null;
+}
+
 export function HighRiskBadge() {
   return <StatusBadge tone="danger">{PREGNANCY_RISK_LEVEL_LABELS.HIGH}</StatusBadge>;
 }

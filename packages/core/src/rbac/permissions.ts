@@ -78,6 +78,7 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   { module: 'revenue_report', action: 'read', description: 'Xem và xuất báo cáo Doanh thu (theo kỳ, theo nhóm và dịch vụ, theo phương thức, phiếu chưa thu, theo thu ngân và chốt ca)' },
   // Trang báo cáo "Thuốc và vật tư" (#287): đã phát, lãi gộp (có giá vốn), kiểm soát đặc biệt. 4 tab kho còn lại giữ quyền kho cũ. Gộp nhiều chi nhánh cần THÊM company_report.read. Mặc định CHỈ clinic_admin.
   { module: 'clinical_report', action: 'read', description: 'Xem và xuất báo cáo Chuyên môn (cơ cấu chẩn đoán ICD-10, cận lâm sàng)' },
+  { module: 'obgyn_report', action: 'read', description: 'Xem và xuất báo cáo Sản phụ khoa (tab Gói thai sản cần thêm quyền báo cáo Doanh thu)' },
   { module: 'vaccination_report', action: 'read', description: 'Xem và xuất báo cáo Tiêm chủng (mũi đã tiêm, sổ tiêm, không tiêm và phản ứng, gói và mũi đến hạn)' },
   { module: 'quality_report', action: 'read', description: 'Xem và xuất báo cáo Chất lượng và tuân thủ (lượt khám chưa hoàn tất, liên thông đơn thuốc)' },
   { module: 'patient_report', action: 'read', description: 'Xem và xuất báo cáo Bệnh nhân (mới và cũ, tuổi giới địa bàn, bệnh nhân không quay lại)' },
@@ -111,9 +112,11 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   // Trang "Theo dõi phụ khoa": người không có `gyn_care.read` (lễ tân) chỉ thấy ngày cần hẹn.
   { module: 'gyn_follow_up', action: 'read', description: 'Xem danh sách theo dõi phụ khoa (người đến hạn, cuộc gọi)' },
   { module: 'gyn_follow_up', action: 'contact', description: 'Ghi cuộc gọi ở trang Theo dõi phụ khoa' },
-  { module: 'antenatal_exam', action: 'read', description: 'Xem phiếu khám thai và diễn biến thai kỳ' },
-  { module: 'antenatal_exam', action: 'update', description: 'Ghi và đính chính phiếu khám thai của lượt khám' },
+  { module: 'antenatal_exam', action: 'read', description: 'Xem phiếu khám thai, phiếu khám sau sinh và diễn biến thai kỳ' },
+  { module: 'antenatal_exam', action: 'update', description: 'Ghi và đính chính phiếu khám thai, phiếu khám sau sinh của lượt khám' },
   // Trang "Theo dõi thai kỳ" (#362): quyền riêng để lễ tân gọi hẹn mà không phải mở quyền xem hồ sơ thai kỳ.
+  // Khám sau sinh (S9, #370): phiếu dùng quyền phiếu khám thai; phần sàng lọc trầm cảm là thông tin hạn chế nên người ghi chỉ xem lại được khi lượt chưa hoàn tất.
+  { module: 'postpartum_screening', action: 'record', description: 'Ghi sàng lọc trầm cảm sau sinh (hai câu hỏi và thang EPDS)' },
   { module: 'pregnancy_follow_up', action: 'read', description: 'Xem danh sách theo dõi thai kỳ (tuổi thai, việc cần hẹn, cuộc gọi)' },
   { module: 'pregnancy_follow_up', action: 'contact', description: 'Ghi cuộc gọi cho thai phụ ở trang Theo dõi thai kỳ' },
   // Sổ khám thai (#362): xem, in và xuất Excel chung một quyền.
@@ -514,6 +517,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'result_template.read': 'global',
   },
   nurse: {
+    'postpartum_screening.record': 'global',
     'patient_obgyn_history.read': 'global',
     'patient_obgyn_history.update': 'global',
     'gynecological_exam.read': 'global',
@@ -595,6 +599,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'work_shift.read': 'global',
   },
   doctor: {
+    'postpartum_screening.record': 'global',
+    'obgyn_report.read': 'global',
     'patient_obgyn_history.read': 'global',
     'patient_obgyn_history.update': 'global',
     'gynecological_exam.read': 'global',
@@ -760,6 +766,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'doctor_report.read': 'global',
     'clinical_report.read': 'global',
     'vaccination_report.read': 'global',
+    'obgyn_report.read': 'global',
     'vaccine_plan.read': 'global',
     'vaccine_plan.estimate': 'global',
     'quality_report.read': 'global',

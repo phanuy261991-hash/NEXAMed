@@ -81,7 +81,7 @@ const PACKS = {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   await ctx.addInitScript(() => {
     window.__print = 0;
-    window.print = () => { window.__print += 1; };
+    window.print = () => { window.__print += 1; window.__paper = document.querySelector('.print-area')?.cloneNode(true); window.__page = [...document.querySelectorAll('style')].filter((s) => s.textContent.includes('@page')).map((s) => s.textContent).join('\n'); };
   });
   const page = await ctx.newPage();
   const jsErrors = [];
@@ -121,6 +121,8 @@ const PACKS = {
     await page.evaluate(() => { window.__print = 0; });
     await page.getByRole('button', { name: 'In', exact: true }).first().click();
     await page.waitForFunction(() => window.__print > 0, null, { timeout: 30000 });
+    // Bản in tải đủ trang tự gỡ ngay khi hộp in đóng (ReportPrintAction): dựng lại bản sao giữ từ lúc in để đọc.
+    await page.evaluate(() => { if (!document.querySelector('.print-area') && window.__paper) { const style = document.createElement('style'); style.textContent = window.__page; window.__paper.append(style); document.body.append(window.__paper); } });
     const pdf = await page.pdf({ path: path.join(OUT, `${name}.pdf`), preferCSSPageSize: true, printBackground: true });
     const box = /MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)/.exec(pdf.toString('latin1'));
     const size = page.viewportSize();
@@ -129,7 +131,7 @@ const PACKS = {
     await page.screenshot({ path: path.join(OUT, `${name}.png`) });
     await page.emulateMedia({ media: null });
     await page.setViewportSize(size);
-    return { landscape: box ? Number(box[1]) > Number(box[2]) : null, text: flat(await page.locator('.print-area').first().evaluate((e) => e.textContent)) };
+    return { landscape: box ? Number(box[1]) > Number(box[2]) : null, text: flat(await page.locator('.print-area').first().evaluate((e) => { const t = [...e.childNodes].filter((n) => n.nodeName !== 'STYLE').map((n) => n.textContent).join(''); if (e === window.__paper) e.remove(); return t; })) };
   };
 
   try {
@@ -145,6 +147,8 @@ const PACKS = {
     await page.getByRole('heading', { name: 'Trung tâm báo cáo' }).waitFor({ timeout: 20000 });
     await page.waitForLoadState('networkidle');
     const links = (await page.locator('aside a[href^="/reports"]').allInnerTexts()).map(flat);
+    const obgyn = links.indexOf('Sản phụ khoa'); // chỉ hiện khi chi nhánh bật Sản phụ khoa
+    if (obgyn >= 0) links.splice(obgyn, 1);
     const at = links.indexOf('Tiêm chủng');
     check('menu Báo cáo: "Tiêm chủng" ngay sau Chuyên môn, trước Thuốc và vật tư', at > 0 && links[at - 1] === 'Chuyên môn' && links[at + 1] === 'Thuốc và vật tư', links.join(' | '));
     const center = await main();

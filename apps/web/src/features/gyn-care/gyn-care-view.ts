@@ -88,7 +88,7 @@ export function injectionStrip(t: InjectionTiming, previousOn: string | null, du
 /** Loại chọn được: đang dùng, đúng nhóm; loại đã lưu mà nay ngừng vẫn giữ lại. */
 export const typeOptions = (types: readonly ContraceptiveTypeView[], groups: readonly ContraceptiveTypeView['group'][], current = '') =>
   types.filter((t) => groups.includes(t.group) && (t.isActive || t.code === current)).map((t) => ({ value: t.code, label: t.name }));
-export const externalTypeOptions = (types: readonly ContraceptiveTypeView[]) => [...typeOptions(types, ['IUD', 'IMPLANT', 'INJECTION']), ...Object.entries(OTHER_CONTRACEPTIVE_LABELS).map(([value, label]) => ({ value, label }))];
+export const externalTypeOptions = (types: readonly ContraceptiveTypeView[]) => [...typeOptions(types, ['IUD', 'IMPLANT', 'INJECTION']), ...Object.entries(OTHER_CONTRACEPTIVE_LABELS).flatMap(([value, label]) => (value === 'PILL' ? [] : [{ value, label }]))];
 
 /** 28 → "4 tuần", 10 → "10 ngày". */
 export const lateText = (days: number | null): string => (days === null ? '' : days > 0 && days % 7 === 0 ? `${days / 7} tuần` : `${days} ngày`);

@@ -67,6 +67,7 @@ import { GrowthConsultCard } from '../growth/GrowthConsultCard';
 import { GROWTH_MAX_AGE_YEARS } from '../growth/growth-model';
 import { FrameCollapseContext, useFrameCollapseStore } from '../patient/frame-collapse';
 import { SPECIALTY_CHOICES, enabledSpecialtyIds, specialtyLabel } from '../branch/branch-specialty';
+import { PostpartumExamBlock, PostpartumSwitch } from '../postpartum/PostpartumExamBlock';
 import { ConsultationEpisodeBar, OpenPregnancyBadge } from '../care-episode/ConsultationEpisodeBar';
 import { OverflowTabs } from '../../shared/ui/OverflowTabs';
 import { EncounterImagesTab } from '../patient-document/EncounterImagesTab';
@@ -310,6 +311,8 @@ export function EncounterConsultationPage() {
   const [clinicalAmendReason, setClinicalAmendReason] = useState('');
   /** "Đính chính điều trị" (#222) — hộp thoại riêng cho tab Điều trị & Hẹn tái khám. */
   const [treatmentAmendOpen, setTreatmentAmendOpen] = useState(false);
+  /** Hộp phiếu khám đang mở; thanh hồ sơ thai kỳ cũng mở được (#370). */
+  const [examDialog, setExamDialog] = useState<'postpartum' | 'gyn' | null>(null);
 
   // Cho phép bấm Enter để xác nhận popup "Hoàn tất khám thành công" (yêu cầu chủ dự án) — nghe
   // phím ở `window` thay vì chỉ `autoFocus` nút, vì Enter cần hoạt động dù focus đang ở đâu (ví dụ
@@ -959,6 +962,20 @@ export function EncounterConsultationPage() {
   const bmiClass = bmi != null ? classifyBmi(bmi) : null;
   const warningFields = new Set((vitalSigns?.warnings ?? []).map((w) => w.field));
   const encounterCaps = capabilitiesOf([encounter.specialty]);
+  const examMode = !isCompleted ? 'edit' : editingCompleted ? 'amend' : 'view';
+  const openExamDialog = (kind: 'postpartum' | 'gyn') => {
+    setActiveTabId('section-kham');
+    setExamDialog(kind);
+  };
+  const followUpBinding = {
+    date: clinical.treatmentPlan.directions.includes('FOLLOW_UP') ? clinical.treatmentPlan.followUpDate : null,
+    validate: (date: string) => treatmentPlanError({ directions: ['FOLLOW_UP'], followUpDate: date }, examDate),
+    onChange: (date: string | null) =>
+      setClinical((c) => {
+        const others = c.treatmentPlan.directions.filter((d) => d !== 'FOLLOW_UP');
+        return { ...c, treatmentPlan: { directions: date ? [...others, 'FOLLOW_UP'] : others, followUpDate: date } };
+      }),
+  };
   const receptionTypeName = encounter.receptionTypeCode
     ? (receptionTypeCatalogQuery.data?.items.find((i) => i.code === encounter.receptionTypeCode)?.name ?? null)
     : null;
@@ -1084,7 +1101,7 @@ export function EncounterConsultationPage() {
         </div>
       </div>
 
-      <ConsultationEpisodeBar patient={patient} encounter={{ id: encounterId, specialty: encounter.specialty, careEpisodeId: encounter.careEpisodeId }} readOnly={isCancelled} />
+      <ConsultationEpisodeBar patient={patient} encounter={{ id: encounterId, specialty: encounter.specialty, careEpisodeId: encounter.careEpisodeId, visitOn: examDate }} readOnly={isCancelled} onPostpartumExam={() => openExamDialog('postpartum')} onGynExam={() => openExamDialog('gyn')} />
 
       {progressTab !== null && (
         <PatientProgressDialog
@@ -1101,7 +1118,7 @@ export function EncounterConsultationPage() {
       )}
 
       {vitalsDialogOpen && (
-        <VitalSignsDialog encounterId={encounterId} patientId={patient.id} current={vitalSigns} specialty={encounter.specialty} patientDob={patient.dob} inPregnancy={encounter.careEpisodeId !== null} onClose={() => setVitalsDialogOpen(false)} />
+        <VitalSignsDialog encounterId={encounterId} patient={patient} doctorId={encounter.doctorId} current={vitalSigns} specialty={encounter.specialty} patientDob={patient.dob} inPregnancy={encounter.careEpisodeId !== null} onClose={() => setVitalsDialogOpen(false)} />
       )}
 
       {openHistoryItem && (
@@ -1148,7 +1165,7 @@ export function EncounterConsultationPage() {
             <div className="scroll-hover flex-1 overflow-y-auto p-3">
               <FrameCollapseContext.Provider value={frameCollapse}>
               <div className="flex flex-col gap-3">
-                {encounterCaps.pregnancyEpisode && encounter.careEpisodeId !== null && <PreviousAntenatalCard encounterId={encounterId} patient={patient} />}
+                {encounterCaps.pregnancyEpisode && encounter.careEpisodeId !== null && <PostpartumSwitch encounterId={encounterId} pregnancy={<PreviousAntenatalCard encounterId={encounterId} patient={patient} />} postpartum={null} />}
 
                 {patient.gender !== 'male' && <ObgynHistoryCard patient={patient} variant="consult" showEmpty={encounterCaps.obgynRecords} />}
 
@@ -1344,34 +1361,32 @@ export function EncounterConsultationPage() {
                   <MaternityPackBlock encounterId={encounter.id} patient={patient} pregnant={encounter.careEpisodeId !== null} open={!isCompleted} />
                 )}
 
-                {encounterCaps.pregnancyEpisode && encounter.careEpisodeId !== null && !isCompleted && !isCancelled && (
-                  <MilestoneBlock patient={patient} careEpisodeId={encounter.careEpisodeId} encounterId={encounter.id} editable={encounter.status === 'IN_CONSULTATION'} />
-                )}
-
                 {encounterCaps.pregnancyEpisode && encounter.careEpisodeId !== null && !isCancelled && (
-                  <UltrasoundEncounterBlock patient={patient} careEpisodeId={encounter.careEpisodeId} encounterId={encounter.id} />
-                )}
-
-                {encounterCaps.pregnancyEpisode && encounter.careEpisodeId !== null && !isCancelled && (
-                  <AntenatalExamBlock
+                  <PostpartumSwitch
                     encounterId={encounter.id}
-                    patient={patient}
-                    mode={!isCompleted ? 'edit' : editingCompleted ? 'amend' : 'view'}
-                    followUp={{
-                      date: clinical.treatmentPlan.directions.includes('FOLLOW_UP') ? clinical.treatmentPlan.followUpDate : null,
-                      validate: (date) => treatmentPlanError({ directions: ['FOLLOW_UP'], followUpDate: date }, examDate),
-                      onChange: (date) =>
-                        setClinical((c) => {
-                          const others = c.treatmentPlan.directions.filter((d) => d !== 'FOLLOW_UP');
-                          return { ...c, treatmentPlan: { directions: date ? [...others, 'FOLLOW_UP'] : others, followUpDate: date } };
-                        }),
-                    }}
-                    onEditVitals={() => setVitalsDialogOpen(true)}
+                    pregnancy={
+                      <>
+                        {!isCompleted && <MilestoneBlock patient={patient} careEpisodeId={encounter.careEpisodeId} encounterId={encounter.id} editable={encounter.status === 'IN_CONSULTATION'} />}
+                        <UltrasoundEncounterBlock patient={patient} careEpisodeId={encounter.careEpisodeId} encounterId={encounter.id} />
+                        <AntenatalExamBlock encounterId={encounter.id} patient={patient} mode={examMode} followUp={followUpBinding} onEditVitals={() => setVitalsDialogOpen(true)} />
+                      </>
+                    }
+                    postpartum={
+                      <PostpartumExamBlock
+                        encounter={encounter}
+                        patient={patient}
+                        mode={examMode}
+                        followUp={followUpBinding}
+                        open={examDialog === 'postpartum'}
+                        onOpenChange={(open) => setExamDialog(open ? 'postpartum' : null)}
+                        onEditVitals={() => setVitalsDialogOpen(true)}
+                      />
+                    }
                   />
                 )}
 
                 {encounterCaps.obgynRecords && !isCancelled && (
-                  <GynecologicalExamBlock encounterId={encounter.id} encounterNo={encounter.encounterNo} patientName={patient.fullName} mode={!isCompleted ? 'edit' : editingCompleted ? 'amend' : 'view'} />
+                  <GynecologicalExamBlock encounterId={encounter.id} encounterNo={encounter.encounterNo} patientName={patient.fullName} mode={examMode} open={examDialog === 'gyn'} onOpenChange={(open) => setExamDialog(open ? 'gyn' : null)} />
                 )}
                 {encounterCaps.obgynRecords && !isCancelled && patient.gender !== 'male' && (
                   <GynCareBlocks

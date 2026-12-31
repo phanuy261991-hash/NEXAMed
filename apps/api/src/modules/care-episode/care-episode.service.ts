@@ -2,14 +2,18 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import {
+  addDaysToDateString,
   CareEpisodeAlreadyOpenError,
   CareEpisodeClosedError,
   CareEpisodeEncounterConflictError,
   CareEpisodeInvalidError,
   ConcurrentModificationError,
   PatientAlreadyMergedError,
+  PostpartumNotApplicableError,
   SpecialtyNotEnabledError,
+  daysAfterBirth,
   getVietnamDateString,
+  isWithinPostpartum,
 } from '@nexamed/core';
 import {
   RISK_AGE_YEARS,
@@ -20,6 +24,7 @@ import {
   hasAnyBirthHistoryValue,
   isEpisodeBirth,
   PREGNANCY_EPISODE_LIMITS,
+  TERM_DAYS,
   specialtyCapabilities,
   toPregnancyRecord,
   toPregnancyTag,
@@ -29,6 +34,7 @@ import {
   type CareEpisodeKind,
   type CareEpisodeListResponse,
   type CloseCareEpisodeRequest,
+  type CreateBirthEpisodeRequest,
   type Dating,
   type OpenCareEpisodeRequest,
   type PatientAddress,
@@ -61,7 +67,7 @@ const toDateString = (value: Date): string => value.toISOString().slice(0, 10);
 const optionalDate = (value: Date | null): string | null => (value ? toDateString(value) : null);
 
 /** Bỏ trắng phần kết quả khi mở lại: `closeNote` cũng xoá vì có thể nhắc tới thông tin hạn chế. */
-const NO_OUTCOME = { outcome: null, deliveryMethod: null, birthPlace: null, abortionMethod: null, transferTo: null, closeNote: null } as const;
+const NO_OUTCOME = { outcome: null, deliveryMethod: null, birthPlace: null, birthWeeks: null, abortionMethod: null, transferTo: null, closeNote: null } as const;
 
 type PatientRow = NonNullable<Awaited<ReturnType<PatientRepository['findById']>>>;
 /** Tên mục "Cách sinh"; đọc qua port TRƯỚC transaction. */
@@ -184,6 +190,50 @@ export class CareEpisodeService {
   }
 
   /**
+   * Người sinh nơi khác (#370): tạo hồ sơ thai kỳ ĐÃ SINH từ vài câu hỏi nhanh, ghi một lần sinh vào tiền sử (đã có lần sinh ghi tay cùng năm thì không ghi trùng) và gắn lượt khám sau sinh.
+   */
+  recordBirth(actor: Actor, patientId: string, dto: CreateBirthEpisodeRequest): Promise<CareEpisodeListResponse> {
+    const { tenantId, userId } = actor;
+    return this.write(actor, patientId, async (tx, patient, names) => {
+      const encounter = await this.requireEncounter(tx, actor, patientId, dto.encounterId);
+      if (patient.gender === 'male' || !specialtyCapabilities([encounter.specialty]).pregnancyEpisode) throw new PostpartumNotApplicableError();
+      if (await this.repository.findOpen(tx, tenantId, patientId, 'PREGNANCY')) throw new CareEpisodeInvalidError('Đang có hồ sơ thai kỳ mở. Kết thúc thai kỳ đó để ghi lần sinh.');
+      if (!names.has(dto.deliveryMethod)) throw new CareEpisodeInvalidError('Cách sinh không có trong danh mục.');
+      const visitOn = getVietnamDateString(encounter.checkedInAt);
+      if (dto.deliveredOn >= visitOn) throw new CareEpisodeInvalidError('Ngày sinh phải trước ngày khám.');
+      const outcome = dto.gestationalWeeks * 7 >= TERM_DAYS ? 'TERM' : 'PRETERM';
+      if (!isWithinPostpartum(daysAfterBirth({ outcome, closedOn: dto.deliveredOn }, visitOn))) throw new PostpartumNotApplicableError('Đã sinh quá 12 tuần. Ghi khám hôm nay ở phiếu khám phụ khoa.');
+      if (await this.repository.findBirthSince(tx, tenantId, patientId, addDaysToDateString(dto.deliveredOn, -MIN_BIRTH_GAP_DAYS)!)) throw new CareEpisodeInvalidError('Đã có hồ sơ của lần sinh gần đây. Gắn lượt khám vào hồ sơ đó.');
+
+      const [closedOn, fetusCount] = [toDate(dto.deliveredOn), dto.infants.length];
+      const dating = toDatingData(UNKNOWN_DATING, dto.deliveredOn, null);
+      const { id } = await this.repository.create(tx, tenantId, patientId, userId, {
+        kind: 'PREGNANCY',
+        title: `Thai kỳ ${dto.deliveredOn.slice(0, 4)}`,
+        openedOn: closedOn,
+        ...currentDating(dating),
+        fetusCount,
+        fetusNames: defaultFetusNames(fetusCount),
+        riskFactors: withMultiple([], fetusCount),
+        closedOn,
+        closedBy: userId,
+        outcome,
+        deliveryMethod: dto.deliveryMethod,
+        birthPlace: dto.birthPlace,
+        birthWeeks: dto.gestationalWeeks,
+      });
+      await this.repository.addDating(tx, tenantId, id, userId, dating);
+      await this.repository.syncInfants(tx, tenantId, id, userId, dto.infants);
+      const record = toPregnancyRecord({ outcome, closedOn: dto.deliveredOn, deliveryMethod: dto.deliveryMethod, infants: dto.infants }, dto.gestationalWeeks * 7, []);
+      const history = await this.obgynHistoryRepository.findByPatient(tx, tenantId, patientId);
+      const recorded = history?.pregnancies.some((p) => p.careEpisodeId === null && p.year === record?.year && (p.outcome === 'TERM' || p.outcome === 'PRETERM'));
+      if (record && !recorded) await this.obgynHistory.recordFromEpisode(tx, actor, patientId, id, record);
+      await this.attachOne(tx, actor, patientId, id, dto.encounterId);
+      await this.audit(tx, actor, 'care_episode.birth_recorded', id, patientId, { closedOn: dto.deliveredOn, encounterIds: [dto.encounterId] });
+    });
+  }
+
+  /**
    * Ký hồ sơ phá thai (#367): đóng thai kỳ và ghi một lần mang thai vào tiền sử, TRONG transaction của người gọi. Người bệnh chưa có hồ sơ thai kỳ thì tạo một hồ sơ đã kết thúc, để
    * lần mang thai này cộng đúng vào PARA nhập tay. Hồ sơ đã đóng tay trước đó thì không đổi, chỉ bổ sung lần mang thai còn thiếu.
    */
@@ -267,9 +317,12 @@ export class CareEpisodeService {
 
   attach(actor: Actor, patientId: string, id: string, dto: AttachCareEpisodeEncountersRequest): Promise<CareEpisodeListResponse> {
     return this.write(actor, patientId, async (tx) => {
-      await this.requireOpen(tx, actor.tenantId, patientId, id);
+      const episode = await this.requireEpisode(tx, actor.tenantId, patientId, id);
       const encounterIds = [...new Set(dto.encounterIds)];
-      for (const encounterId of encounterIds) await this.attachOne(tx, actor, patientId, id, encounterId);
+      for (const encounterId of encounterIds) {
+        if (episode.closedOn !== null) await this.assertPostpartumVisit(tx, actor, patientId, episode, encounterId);
+        await this.attachOne(tx, actor, patientId, id, encounterId);
+      }
       await this.audit(tx, actor, 'care_episode.encounters_attached', id, patientId, { encounterIds });
     });
   }
@@ -282,6 +335,14 @@ export class CareEpisodeService {
       await this.setEpisode(tx, actor, encounter, null);
       await this.audit(tx, actor, 'care_episode.encounter_detached', id, patientId, { encounterIds: [encounterId] });
     });
+  }
+
+  /** Hồ sơ đã đóng chỉ nhận lượt khám sau sinh, đến hết 12 tuần (#370). */
+  private async assertPostpartumVisit(tx: Prisma.TransactionClient, actor: Actor, patientId: string, episode: CareEpisodeRow, encounterId: string): Promise<void> {
+    const encounter = await this.requireEncounter(tx, actor, patientId, encounterId);
+    const days = daysAfterBirth({ outcome: episode.outcome, closedOn: optionalDate(episode.closedOn) }, getVietnamDateString(encounter.checkedInAt));
+    if (days === null || !specialtyCapabilities([encounter.specialty]).pregnancyEpisode) throw new CareEpisodeClosedError();
+    if (!isWithinPostpartum(days)) throw new PostpartumNotApplicableError();
   }
 
   private async attachOne(tx: Prisma.TransactionClient, actor: Actor, patientId: string, episodeId: string, encounterId: string): Promise<void> {
@@ -366,6 +427,8 @@ export class CareEpisodeService {
   }
 }
 
+/** Hai lần sinh cách nhau ít nhất chừng này ngày; gần hơn là ghi trùng một lần sinh. */
+const MIN_BIRTH_GAP_DAYS = 180;
 const UNKNOWN_DATING: Dating = { method: 'UNKNOWN', referenceOn: null, referenceDays: null, embryoDay: null };
 
 /** Kiểm ngày rồi tính ngày dự sinh. Tuổi thai ở ngày mở hồ sơ phải từ 0 đến 44 tuần, chặn gõ nhầm năm. */
@@ -435,6 +498,7 @@ function toCareEpisode(
     deliveryMethod: row.deliveryMethod,
     deliveryMethodName: row.deliveryMethod === null ? null : (ctx.deliveryNames.get(row.deliveryMethod) ?? row.deliveryMethod),
     birthPlace: row.birthPlace,
+    birthWeeks: row.birthWeeks,
     abortionMethod: ctx.hideOutcome ? null : (row.abortionMethod as CareEpisode['abortionMethod']),
     transferTo: row.transferTo,
     // Hồ sơ mở lại thì các bé vẫn lưu để giữ liên kết, nhưng không hiện cho tới khi kết thúc lại.

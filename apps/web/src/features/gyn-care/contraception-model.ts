@@ -7,8 +7,16 @@ export const CONTRACEPTIVE_GROUPS = ['IUD', 'IMPLANT', 'INJECTION'] as const;
 export const CONTRACEPTIVE_GROUP_LABELS: Record<ContraceptiveGroup, string> = { IUD: 'Vòng', IMPLANT: 'Que cấy', INJECTION: 'Thuốc tiêm' };
 
 /** Biện pháp không có trong danh mục, chỉ để ghi lại đã dùng gì, không có hạn thay. */
-export const OTHER_CONTRACEPTIVES = ['PILL', 'CONDOM', 'STERILIZATION', 'OTHER'] as const;
-export const OTHER_CONTRACEPTIVE_LABELS: Record<(typeof OTHER_CONTRACEPTIVES)[number], string> = { PILL: 'Thuốc uống', CONDOM: 'Bao cao su', STERILIZATION: 'Triệt sản', OTHER: 'Biện pháp khác' };
+export const OTHER_CONTRACEPTIVES = ['COMBINED_PILL', 'PROGESTIN_PILL', 'PILL', 'CONDOM', 'STERILIZATION', 'OTHER'] as const;
+export const OTHER_CONTRACEPTIVE_LABELS: Record<(typeof OTHER_CONTRACEPTIVES)[number], string> = {
+  COMBINED_PILL: 'Viên uống kết hợp',
+  PROGESTIN_PILL: 'Viên chỉ có progestin',
+  /** Dòng ghi trước khi tách loại viên; không cho chọn mới. */
+  PILL: 'Thuốc uống',
+  CONDOM: 'Bao cao su',
+  STERILIZATION: 'Triệt sản',
+  OTHER: 'Biện pháp khác',
+};
 
 export const INJECTION_EARLY_DAYS = 14;
 export const INJECTION_OBSERVE_MINUTES = 30;

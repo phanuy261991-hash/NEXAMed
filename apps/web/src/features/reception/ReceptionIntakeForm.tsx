@@ -153,11 +153,14 @@ export interface ReceptionIntakeCheckinContext {
 export function ReceptionIntakeForm({
   mode,
   checkin,
+  initialPatientId = null,
   onSuccess,
   onCancel,
 }: {
   mode: 'direct' | 'checkin';
   checkin?: ReceptionIntakeCheckinContext;
+  /** Chọn sẵn hồ sơ khi mở từ nơi khác (tạo lượt khám cho bé ở phiếu khám sau sinh). */
+  initialPatientId?: string | null;
   onSuccess: (encounterNo: string) => void;
   onCancel: () => void;
 }) {
@@ -168,7 +171,7 @@ export function ReceptionIntakeForm({
   });
   const [matchedPatient, setMatchedPatient] = useState<PatientDetail | null>(null);
   const [matchedOriginalValues, setMatchedOriginalValues] = useState<PatientFormValues | null>(null);
-  const [pendingMatchId, setPendingMatchId] = useState<string | null>(null);
+  const [pendingMatchId, setPendingMatchId] = useState<string | null>(initialPatientId);
   /** Popup "Tìm kiếm khách hàng" (Sprint 5) — icon cạnh ô Mã bệnh nhân, chọn xong tái dùng đúng pipeline `pendingMatchId` ở trên. */
   const [searchDialogOpen, setSearchDialogOpen] = useState(false);
   const [duplicates, setDuplicates] = useState<PatientSummary[] | null>(null);

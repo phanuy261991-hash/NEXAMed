@@ -7,6 +7,7 @@ import {
   EncounterNotInConsultationError,
   ObgynInvalidError,
   SIGNATURE_PORT,
+  daysAfterBirth,
   getVietnamDateString,
   type SignaturePort,
 } from '@nexamed/core';
@@ -109,7 +110,7 @@ export class AntenatalExamService {
         const encounter = await this.encounterRepository.findById(tx, tenantId, branchId, encounterId);
         if (!encounter || isOutOfScope(actor, encounter)) throw new NotFoundException();
         const episode = await this.findEpisode(tx, tenantId, encounter);
-        if (!episode || !isObstetric(encounter)) throw new AntenatalExamNotApplicableError();
+        if (!episode || !isObstetric(encounter) || isPostpartum(episode, encounter.checkedInAt)) throw new AntenatalExamNotApplicableError();
         if (content.fetuses.length !== episode.fetusCount) throw new ObgynInvalidError(`Hồ sơ thai kỳ đang ghi ${episode.fetusCount} thai. Tải lại phiếu rồi nhập lại.`);
         if (isEmptyAntenatalExam(content)) throw new ObgynInvalidError('Nhập ít nhất một kết quả khám.');
         if (!(await persist(tx, encounter.status))) throw new ConcurrentModificationError();
@@ -142,7 +143,7 @@ export class AntenatalExamService {
     const earlier = episode ? (await this.repository.listVisits(tx, tenantId, episode.id, viewer.branchId, personalDoctor(viewer))).filter((v) => v.id !== encounter.id && v.checkedInAt.getTime() < before) : [];
     return {
       item: row ? { id: row.id, ...readAntenatalContent(row), signedAt: row.signedAt?.toISOString() ?? null, amendmentReason: row.amendmentReason, version: row.version } : null,
-      applicable: episode !== null && isObstetric(encounter),
+      applicable: episode !== null && isObstetric(encounter) && !isPostpartum(episode, encounter.checkedInAt),
       pregnancy: episode && {
         careEpisodeId: episode.id,
         gestationalDays: daysAt(episode, encounter.checkedInAt),
@@ -157,13 +158,15 @@ export class AntenatalExamService {
   }
 
   private async loadVisits(tx: Prisma.TransactionClient, viewer: Viewer, episode: CareEpisodeRow): Promise<AntenatalVisit[]> {
-    return (await this.repository.listVisits(tx, viewer.tenantId, episode.id, viewer.branchId, personalDoctor(viewer))).map((v) => toVisit(v, episode)).filter(hasContent);
+    return (await this.repository.listVisits(tx, viewer.tenantId, episode.id, viewer.branchId, personalDoctor(viewer))).filter((v) => !isPostpartum(episode, v.checkedInAt)).map((v) => toVisit(v, episode)).filter(hasContent);
   }
 }
 
 const isObstetric = (encounter: Pick<EncounterRef, 'specialty'>): boolean => specialtyCapabilities([encounter.specialty]).pregnancyEpisode;
 const isOutOfScope = (viewer: Viewer, encounter: { doctorId: string | null }): boolean => viewer.dataScope === 'personal' && encounter.doctorId !== viewer.userId;
 const personalDoctor = (viewer: Viewer): string | undefined => (viewer.dataScope === 'personal' ? viewer.userId : undefined);
+/** Lượt sau ngày sinh dùng phiếu khám sau sinh (#370), không phải một lần khám thai. */
+const isPostpartum = (episode: Pick<CareEpisodeRow, 'outcome' | 'closedOn'>, at: Date): boolean => daysAfterBirth({ outcome: episode.outcome, closedOn: episode.closedOn?.toISOString().slice(0, 10) ?? null }, getVietnamDateString(at)) !== null;
 /** Lượt chưa ghi gì (vừa tiếp nhận) không phải một lần khám thai. */
 const hasContent = (visit: AntenatalVisit): boolean => visit.exam !== null || visit.vitals !== null;
 

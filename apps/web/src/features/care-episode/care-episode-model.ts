@@ -33,6 +33,18 @@ export function consultationEpisodeState(episodes: readonly CareEpisode[], careE
   return canOpenPregnancy ? { kind: 'none' } : { kind: 'hidden' };
 }
 
+const DAY_MS = 86_400_000;
+/** Hai lần sinh cách nhau ít nhất chừng này ngày; lần sinh xa hơn thì đang nói tới một lần sinh khác. */
+const MIN_BIRTH_GAP_DAYS = 180;
+export type PostpartumEntry = { kind: 'attach' | 'expired'; episode: CareEpisode } | { kind: 'elsewhere' };
+/** Nút "Khám sau sinh": gắn vào lần sinh trong 12 tuần, báo quá hạn, hoặc hỏi lần sinh ở nơi khác. */
+export function postpartumEntry(episodes: readonly CareEpisode[], visitOn: string, maxDays: number): PostpartumEntry {
+  const days = (e: CareEpisode) => Math.round((Date.parse(visitOn) - Date.parse(e.closedOn!)) / DAY_MS);
+  const [last] = episodes.filter((e) => isDelivered(e) && days(e) > 0 && days(e) <= MIN_BIRTH_GAP_DAYS).sort((a, b) => days(a) - days(b));
+  return last ? { kind: days(last) <= maxDays ? 'attach' : 'expired', episode: last } : { kind: 'elsewhere' };
+}
+export const isDelivered = (e: Pick<CareEpisode, 'closedOn' | 'outcome'>): boolean => e.closedOn !== null && (e.outcome === 'TERM' || e.outcome === 'PRETERM');
+
 /** Số lượt đã hoàn tất không thuộc hồ sơ nào. */
 export function unassignedVisitCount(completedCount: number, episodes: readonly CareEpisode[]): number {
   return Math.max(0, completedCount - episodes.reduce((sum, e) => sum + e.completedCount, 0));

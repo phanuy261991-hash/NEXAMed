@@ -5,7 +5,7 @@ import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import { PrismaClient } from '@prisma/client';
 import { addDaysToDateString, CLINIC_CONFIG_READER_PORT, getVietnamDateString } from '@nexamed/core';
-import type { ClinicalOrderDetail, MaternityPackDetail, PatientMaternityPack } from '@nexamed/shared';
+import type { ClinicalOrderDetail, MaternityPackDetail, ObgynPackReport, PatientMaternityPack } from '@nexamed/shared';
 import { AppModule } from '../../app.module';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
 import { ResponseInterceptor } from '../../common/response.interceptor';
@@ -471,6 +471,19 @@ describe('HTTP e2e — gói thai sản', () => {
         expect(res.headers['content-type']).toContain('spreadsheetml');
       }
       expect(await privileged.auditLog.count({ where: { tenantId: tenantA, action: 'maternity_pack.exported' } })).toBe(3);
+    });
+
+    it('báo cáo Gói thai sản: bán, thu, còn phải phục vụ khớp từng gói; chi nhánh khác không thấy', async () => {
+      const report = async (t = token.admin) => ok<ObgynPackReport>(await get(t, `/reports/obgyn/packs?from=${today}&to=${today}`)).summary;
+      const before = await report();
+      const { patientId, pack } = await paid();
+      expect(await report()).toEqual({ ...before, sold: before.sold + 1, collected: before.collected + pack.totalAmount!, totalTurns: before.totalTurns + 6, remaining: before.remaining + pack.items.reduce((s, i) => s + i.quantity * i.packPrice!, 0) });
+      await visit(patientId);
+      const used = await report();
+      const examItem = pack.items.find((i) => i.ref === svc.exam)!;
+      expect([used.usedTurns, before.remaining + pack.items.reduce((s, i) => s + i.quantity * i.packPrice!, 0) - used.remaining]).toEqual([before.usedTurns + 1, examItem.packPrice]);
+      expect(await report(token.branchB)).toEqual({ sold: 0, collected: 0, refunded: 0, usedTurns: 0, totalTurns: 0, remaining: 0 });
+      expect((await get(token.doctor, `/reports/obgyn/packs?from=${today}&to=${today}`)).status).toBe(403);
     });
 
     it('gộp hồ sơ: gói đi theo người bệnh', async () => {

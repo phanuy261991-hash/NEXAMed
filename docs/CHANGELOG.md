@@ -2,6 +2,17 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 31/12/2026 (phần 2) — Gói Sản phụ khoa S9: khám sau sinh, báo cáo Sản phụ khoa
+
+- **Phiếu khám sau sinh** cho mẹ và từng bé, đến hết 12 tuần; dấu hiệu nguy hiểm phải có hướng xử trí mới hoàn tất khám được; in phiếu kèm lời dặn, in giấy chuyển tuyến; vào bệnh án MS 15 (#370).
+- **Sàng lọc trầm cảm sau sinh**: hai câu hỏi ở hộp sinh hiệu, thang EPDS làm trên máy hoặc nhập từ bản giấy. Có ý nghĩ tự hại thì hàng đợi của bác sĩ hiện "Cần gặp ngay". Người không có quyền chỉ thấy "Có thông tin hạn chế".
+- **Sinh nơi khác**: hỏi nhanh rồi tạo hồ sơ đã sinh và ghi vào tiền sử.
+- **Tab "Sau sinh"** ở Theo dõi thai kỳ: ai đến hẹn, ghi cuộc gọi, đặt lịch, in. Hai mốc nhắc sửa được ở danh mục Mốc khám thai.
+- **Tránh thai** cảnh báo khi mới sinh hoặc đang cho con bú; tách viên uống kết hợp và viên chỉ có progestin.
+- **Báo cáo "Sản phụ khoa"** bốn tab: Thai phụ, Chất lượng theo dõi, Phụ khoa, Gói thai sản; có Excel và In.
+- Nâng cấp cần `pnpm db:deploy` và `pnpm db:seed` (hai quyền mới).
+- Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/postpartum-check.cjs`.
+
 ## 31/12/2026 — Gói Sản phụ khoa S8: gói thai sản trả trước
 
 - **Bán gói thai sản**: dịch vụ khám và cận lâm sàng có số lượt, tính lại giá khi mua muộn, giữ giá chờ thu, in báo giá và phiếu theo dõi (#369). Thu một lần ở Thu ngân, trừ ví được.

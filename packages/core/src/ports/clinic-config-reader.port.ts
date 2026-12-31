@@ -290,6 +290,8 @@ export interface ClinicConfigReaderPort {
 
   /** Gói thai sản (#369): số ngày giữ gói chờ thu và số ngày nhắc việc trong gói (mặc định 7 / 14). KHÔNG gọi bên trong transaction đang mở. */
   getMaternityPackSettings(tenantId: string): Promise<{ maternityPackHoldDays: number; maternityPackRemindDays: number }>;
+  /** Hai mốc điểm thang EPDS (#370). */
+  getEpdsSettings(tenantId: string): Promise<{ epdsWatchFrom: number; epdsHighFrom: number }>;
 
   /**
    * Công tắc "Tự đặt lịch hẹn thật" (#341 lát lịch hẹn) đọc TRONG transaction của người gọi (Thu ngân thu tiền gói đặt lịch trong cùng transaction) — `tx` mờ, adapter ép về

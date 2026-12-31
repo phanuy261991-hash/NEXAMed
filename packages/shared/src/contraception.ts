@@ -33,8 +33,16 @@ export const DEFAULT_CONTRACEPTIVE_TYPES: readonly ContraceptiveType[] = [
 ];
 
 /** Biện pháp không có trong danh mục, chỉ để ghi lại đã dùng gì, không có hạn thay. */
-export const OTHER_CONTRACEPTIVES = ['PILL', 'CONDOM', 'STERILIZATION', 'OTHER'] as const;
-export const OTHER_CONTRACEPTIVE_LABELS: Record<(typeof OTHER_CONTRACEPTIVES)[number], string> = { PILL: 'Thuốc uống', CONDOM: 'Bao cao su', STERILIZATION: 'Triệt sản', OTHER: 'Biện pháp khác' };
+export const OTHER_CONTRACEPTIVES = ['COMBINED_PILL', 'PROGESTIN_PILL', 'PILL', 'CONDOM', 'STERILIZATION', 'OTHER'] as const;
+export const OTHER_CONTRACEPTIVE_LABELS: Record<(typeof OTHER_CONTRACEPTIVES)[number], string> = {
+  COMBINED_PILL: 'Viên uống kết hợp',
+  PROGESTIN_PILL: 'Viên chỉ có progestin',
+  /** Dòng ghi trước khi tách loại viên; giao diện không cho chọn mới. */
+  PILL: 'Thuốc uống',
+  CONDOM: 'Bao cao su',
+  STERILIZATION: 'Triệt sản',
+  OTHER: 'Biện pháp khác',
+};
 
 export const INJECTION_EARLY_DAYS = 14;
 export const INJECTION_OBSERVE_MINUTES = 30;
@@ -118,6 +126,8 @@ export const saveExternalContraceptiveRequestSchema = z
     endedOn: dateSchema.nullable(),
     endReason: text(CONTRACEPTION_LIMITS.text),
     note: text(CONTRACEPTION_LIMITS.text),
+    /** Bắt buộc khi có cảnh báo sau sinh (#370). */
+    postpartumReason: text(CONTRACEPTION_LIMITS.text).default(''),
   })
   .refine((v) => v.expiresOn === null || v.expiresOn > v.startedOn, { message: 'Hạn thay phải sau ngày đặt.', path: ['expiresOn'] })
   .refine((v) => v.endedOn === null || v.endedOn >= v.startedOn, { message: 'Ngày ngừng không được trước ngày đặt.', path: ['endedOn'] });
@@ -137,6 +147,8 @@ export const createInjectionRequestSchema = z.object({
   counseled: z.boolean(),
   /** Bắt buộc khi đang có hồ sơ thai kỳ mở. */
   pregnancyReason: text(CONTRACEPTION_LIMITS.text),
+  /** Bắt buộc khi có cảnh báo sau sinh (#370). */
+  postpartumReason: text(CONTRACEPTION_LIMITS.text).default(''),
 });
 export type CreateInjectionRequest = z.infer<typeof createInjectionRequestSchema>;
 

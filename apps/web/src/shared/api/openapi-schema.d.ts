@@ -3996,6 +3996,8 @@ export interface paths {
                                 vaccineStockHoldDays: number;
                                 maternityPackHoldDays: number;
                                 maternityPackRemindDays: number;
+                                epdsWatchFrom: number;
+                                epdsHighFrom: number;
                             };
                             meta: Record<string, never>;
                         };
@@ -5409,6 +5411,7 @@ export interface paths {
                                         fetusCount: number;
                                         highRisk: boolean;
                                     } | null;
+                                    needsUrgentVisit: boolean;
                                     version: number;
                                 }[];
                                 counts: {
@@ -26693,6 +26696,2786 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/encounters/{id}/postpartum-exam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khám sau sinh: phiếu của lượt khám; phần sàng lọc trầm cảm chỉ trả cho người được xem thông tin hạn chế */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                applicable: boolean;
+                                birth: {
+                                    /** Format: uuid */
+                                    careEpisodeId: string;
+                                    deliveredOn: string;
+                                    days: number;
+                                    deliveryMethod: string | null;
+                                    deliveryMethodName: string | null;
+                                    cesarean: boolean;
+                                    gestationalDays: number | null;
+                                    birthPlace: string | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string | null;
+                                        weightGram: number | null;
+                                        living: boolean;
+                                        /** Format: uuid */
+                                        patientId: string | null;
+                                    }[];
+                                } | null;
+                                milestoneName: string | null;
+                                item: {
+                                    /** @enum {string|null} */
+                                    involution: "GOOD" | "SLOW" | "NOT_PALPABLE" | null;
+                                    /** @enum {string|null} */
+                                    lochia: "NORMAL" | "HEAVY" | "FOUL" | "ENDED" | null;
+                                    /** @enum {string|null} */
+                                    wound: "DRY" | "RED" | "DISCHARGE" | null;
+                                    /** @enum {string|null} */
+                                    breast: "NORMAL" | "ENGORGED" | "CRACKED" | "MASTITIS" | null;
+                                    /** @enum {string|null} */
+                                    excretion: "NORMAL" | "ABNORMAL" | null;
+                                    /** @enum {string|null} */
+                                    feeding: "BREAST" | "MIXED" | "FORMULA" | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        infantId: string;
+                                        weightGram: number | null;
+                                        /** @enum {string|null} */
+                                        suckling: "GOOD" | "POOR" | null;
+                                        /** @enum {string|null} */
+                                        cord: "FALLEN" | "ATTACHED" | "INFECTED" | null;
+                                        /** @enum {string|null} */
+                                        jaundice: "NONE" | "MILD" | "LIMBS" | null;
+                                    }[];
+                                    conclusion: string;
+                                    /** @enum {string|null} */
+                                    contraception: "DONE" | "NOT_YET" | null;
+                                    /** @enum {string|null} */
+                                    action: "TREAT" | "EARLY_VISIT" | "TRANSFER" | null;
+                                    actionNote: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    signedAt: string | null;
+                                    signedByName: string | null;
+                                    amendmentReason: string | null;
+                                    version: number;
+                                } | null;
+                                vitals: {
+                                    temperatureC: number | null;
+                                    bpSystolic: number | null;
+                                    bpDiastolic: number | null;
+                                    weightGram: number | null;
+                                    measuredAt: string;
+                                    byName: string | null;
+                                } | null;
+                                screening: {
+                                    /** @enum {string} */
+                                    state: "NONE" | "HIDDEN" | "VISIBLE";
+                                    item: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        version: number;
+                                        /** @enum {string|null} */
+                                        lowMood: "NO" | "YES" | "DECLINED" | null;
+                                        /** @enum {string|null} */
+                                        lowInterest: "NO" | "YES" | "DECLINED" | null;
+                                        epds: {
+                                            answers: number[] | null;
+                                            total: number;
+                                            item10: number;
+                                            /** Format: uuid */
+                                            documentId: string | null;
+                                            /** @enum {string} */
+                                            level: "LOW" | "WATCH" | "HIGH";
+                                        } | null;
+                                        notifiedDoctor: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            name: string;
+                                        } | null;
+                                        recordedAt: string;
+                                        byName: string;
+                                        signed: boolean;
+                                    } | null;
+                                    thresholds: {
+                                        watchFrom: number;
+                                        highFrom: number;
+                                    };
+                                    doctors: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                    }[];
+                                };
+                                alerts: {
+                                    /** @enum {string} */
+                                    field: "temperature" | "bloodPressure" | "lochia" | "wound" | "breast" | "infant" | "selfHarm";
+                                    text: string;
+                                }[];
+                                previous: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    visitOn: string;
+                                    days: number;
+                                    milestoneName: string | null;
+                                    doctorName: string | null;
+                                    conclusion: string | null;
+                                    signed: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền antenatal_exam.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** Khám sau sinh: ghi phiếu lúc đang khám */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        involution: "GOOD" | "SLOW" | "NOT_PALPABLE" | null;
+                        /** @enum {string|null} */
+                        lochia: "NORMAL" | "HEAVY" | "FOUL" | "ENDED" | null;
+                        /** @enum {string|null} */
+                        wound: "DRY" | "RED" | "DISCHARGE" | null;
+                        /** @enum {string|null} */
+                        breast: "NORMAL" | "ENGORGED" | "CRACKED" | "MASTITIS" | null;
+                        /** @enum {string|null} */
+                        excretion: "NORMAL" | "ABNORMAL" | null;
+                        /** @enum {string|null} */
+                        feeding: "BREAST" | "MIXED" | "FORMULA" | null;
+                        infants: {
+                            /** Format: uuid */
+                            infantId: string;
+                            weightGram: number | null;
+                            /** @enum {string|null} */
+                            suckling: "GOOD" | "POOR" | null;
+                            /** @enum {string|null} */
+                            cord: "FALLEN" | "ATTACHED" | "INFECTED" | null;
+                            /** @enum {string|null} */
+                            jaundice: "NONE" | "MILD" | "LIMBS" | null;
+                        }[];
+                        conclusion: string;
+                        /** @enum {string|null} */
+                        contraception: "DONE" | "NOT_YET" | null;
+                        /** @enum {string|null} */
+                        action: "TREAT" | "EARLY_VISIT" | "TRANSFER" | null;
+                        actionNote: string;
+                        version?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                applicable: boolean;
+                                birth: {
+                                    /** Format: uuid */
+                                    careEpisodeId: string;
+                                    deliveredOn: string;
+                                    days: number;
+                                    deliveryMethod: string | null;
+                                    deliveryMethodName: string | null;
+                                    cesarean: boolean;
+                                    gestationalDays: number | null;
+                                    birthPlace: string | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string | null;
+                                        weightGram: number | null;
+                                        living: boolean;
+                                        /** Format: uuid */
+                                        patientId: string | null;
+                                    }[];
+                                } | null;
+                                milestoneName: string | null;
+                                item: {
+                                    /** @enum {string|null} */
+                                    involution: "GOOD" | "SLOW" | "NOT_PALPABLE" | null;
+                                    /** @enum {string|null} */
+                                    lochia: "NORMAL" | "HEAVY" | "FOUL" | "ENDED" | null;
+                                    /** @enum {string|null} */
+                                    wound: "DRY" | "RED" | "DISCHARGE" | null;
+                                    /** @enum {string|null} */
+                                    breast: "NORMAL" | "ENGORGED" | "CRACKED" | "MASTITIS" | null;
+                                    /** @enum {string|null} */
+                                    excretion: "NORMAL" | "ABNORMAL" | null;
+                                    /** @enum {string|null} */
+                                    feeding: "BREAST" | "MIXED" | "FORMULA" | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        infantId: string;
+                                        weightGram: number | null;
+                                        /** @enum {string|null} */
+                                        suckling: "GOOD" | "POOR" | null;
+                                        /** @enum {string|null} */
+                                        cord: "FALLEN" | "ATTACHED" | "INFECTED" | null;
+                                        /** @enum {string|null} */
+                                        jaundice: "NONE" | "MILD" | "LIMBS" | null;
+                                    }[];
+                                    conclusion: string;
+                                    /** @enum {string|null} */
+                                    contraception: "DONE" | "NOT_YET" | null;
+                                    /** @enum {string|null} */
+                                    action: "TREAT" | "EARLY_VISIT" | "TRANSFER" | null;
+                                    actionNote: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    signedAt: string | null;
+                                    signedByName: string | null;
+                                    amendmentReason: string | null;
+                                    version: number;
+                                } | null;
+                                vitals: {
+                                    temperatureC: number | null;
+                                    bpSystolic: number | null;
+                                    bpDiastolic: number | null;
+                                    weightGram: number | null;
+                                    measuredAt: string;
+                                    byName: string | null;
+                                } | null;
+                                screening: {
+                                    /** @enum {string} */
+                                    state: "NONE" | "HIDDEN" | "VISIBLE";
+                                    item: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        version: number;
+                                        /** @enum {string|null} */
+                                        lowMood: "NO" | "YES" | "DECLINED" | null;
+                                        /** @enum {string|null} */
+                                        lowInterest: "NO" | "YES" | "DECLINED" | null;
+                                        epds: {
+                                            answers: number[] | null;
+                                            total: number;
+                                            item10: number;
+                                            /** Format: uuid */
+                                            documentId: string | null;
+                                            /** @enum {string} */
+                                            level: "LOW" | "WATCH" | "HIGH";
+                                        } | null;
+                                        notifiedDoctor: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            name: string;
+                                        } | null;
+                                        recordedAt: string;
+                                        byName: string;
+                                        signed: boolean;
+                                    } | null;
+                                    thresholds: {
+                                        watchFrom: number;
+                                        highFrom: number;
+                                    };
+                                    doctors: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                    }[];
+                                };
+                                alerts: {
+                                    /** @enum {string} */
+                                    field: "temperature" | "bloodPressure" | "lochia" | "wound" | "breast" | "infant" | "selfHarm";
+                                    text: string;
+                                }[];
+                                previous: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    visitOn: string;
+                                    days: number;
+                                    milestoneName: string | null;
+                                    doctorName: string | null;
+                                    conclusion: string | null;
+                                    signed: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền antenatal_exam.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Lượt khám không thuộc khám sau sinh (POSTPARTUM_NOT_APPLICABLE), chưa bắt đầu khám, đã ký, hoặc đã được người khác cập nhật */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/{id}/postpartum-exam/amend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khám sau sinh: đính chính sau khi hoàn tất khám */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        involution: "GOOD" | "SLOW" | "NOT_PALPABLE" | null;
+                        /** @enum {string|null} */
+                        lochia: "NORMAL" | "HEAVY" | "FOUL" | "ENDED" | null;
+                        /** @enum {string|null} */
+                        wound: "DRY" | "RED" | "DISCHARGE" | null;
+                        /** @enum {string|null} */
+                        breast: "NORMAL" | "ENGORGED" | "CRACKED" | "MASTITIS" | null;
+                        /** @enum {string|null} */
+                        excretion: "NORMAL" | "ABNORMAL" | null;
+                        /** @enum {string|null} */
+                        feeding: "BREAST" | "MIXED" | "FORMULA" | null;
+                        infants: {
+                            /** Format: uuid */
+                            infantId: string;
+                            weightGram: number | null;
+                            /** @enum {string|null} */
+                            suckling: "GOOD" | "POOR" | null;
+                            /** @enum {string|null} */
+                            cord: "FALLEN" | "ATTACHED" | "INFECTED" | null;
+                            /** @enum {string|null} */
+                            jaundice: "NONE" | "MILD" | "LIMBS" | null;
+                        }[];
+                        conclusion: string;
+                        /** @enum {string|null} */
+                        contraception: "DONE" | "NOT_YET" | null;
+                        /** @enum {string|null} */
+                        action: "TREAT" | "EARLY_VISIT" | "TRANSFER" | null;
+                        actionNote: string;
+                        version?: number;
+                        amendmentReason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                applicable: boolean;
+                                birth: {
+                                    /** Format: uuid */
+                                    careEpisodeId: string;
+                                    deliveredOn: string;
+                                    days: number;
+                                    deliveryMethod: string | null;
+                                    deliveryMethodName: string | null;
+                                    cesarean: boolean;
+                                    gestationalDays: number | null;
+                                    birthPlace: string | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string | null;
+                                        weightGram: number | null;
+                                        living: boolean;
+                                        /** Format: uuid */
+                                        patientId: string | null;
+                                    }[];
+                                } | null;
+                                milestoneName: string | null;
+                                item: {
+                                    /** @enum {string|null} */
+                                    involution: "GOOD" | "SLOW" | "NOT_PALPABLE" | null;
+                                    /** @enum {string|null} */
+                                    lochia: "NORMAL" | "HEAVY" | "FOUL" | "ENDED" | null;
+                                    /** @enum {string|null} */
+                                    wound: "DRY" | "RED" | "DISCHARGE" | null;
+                                    /** @enum {string|null} */
+                                    breast: "NORMAL" | "ENGORGED" | "CRACKED" | "MASTITIS" | null;
+                                    /** @enum {string|null} */
+                                    excretion: "NORMAL" | "ABNORMAL" | null;
+                                    /** @enum {string|null} */
+                                    feeding: "BREAST" | "MIXED" | "FORMULA" | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        infantId: string;
+                                        weightGram: number | null;
+                                        /** @enum {string|null} */
+                                        suckling: "GOOD" | "POOR" | null;
+                                        /** @enum {string|null} */
+                                        cord: "FALLEN" | "ATTACHED" | "INFECTED" | null;
+                                        /** @enum {string|null} */
+                                        jaundice: "NONE" | "MILD" | "LIMBS" | null;
+                                    }[];
+                                    conclusion: string;
+                                    /** @enum {string|null} */
+                                    contraception: "DONE" | "NOT_YET" | null;
+                                    /** @enum {string|null} */
+                                    action: "TREAT" | "EARLY_VISIT" | "TRANSFER" | null;
+                                    actionNote: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    signedAt: string | null;
+                                    signedByName: string | null;
+                                    amendmentReason: string | null;
+                                    version: number;
+                                } | null;
+                                vitals: {
+                                    temperatureC: number | null;
+                                    bpSystolic: number | null;
+                                    bpDiastolic: number | null;
+                                    weightGram: number | null;
+                                    measuredAt: string;
+                                    byName: string | null;
+                                } | null;
+                                screening: {
+                                    /** @enum {string} */
+                                    state: "NONE" | "HIDDEN" | "VISIBLE";
+                                    item: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        version: number;
+                                        /** @enum {string|null} */
+                                        lowMood: "NO" | "YES" | "DECLINED" | null;
+                                        /** @enum {string|null} */
+                                        lowInterest: "NO" | "YES" | "DECLINED" | null;
+                                        epds: {
+                                            answers: number[] | null;
+                                            total: number;
+                                            item10: number;
+                                            /** Format: uuid */
+                                            documentId: string | null;
+                                            /** @enum {string} */
+                                            level: "LOW" | "WATCH" | "HIGH";
+                                        } | null;
+                                        notifiedDoctor: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            name: string;
+                                        } | null;
+                                        recordedAt: string;
+                                        byName: string;
+                                        signed: boolean;
+                                    } | null;
+                                    thresholds: {
+                                        watchFrom: number;
+                                        highFrom: number;
+                                    };
+                                    doctors: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                    }[];
+                                };
+                                alerts: {
+                                    /** @enum {string} */
+                                    field: "temperature" | "bloodPressure" | "lochia" | "wound" | "breast" | "infant" | "selfHarm";
+                                    text: string;
+                                }[];
+                                previous: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    visitOn: string;
+                                    days: number;
+                                    milestoneName: string | null;
+                                    doctorName: string | null;
+                                    conclusion: string | null;
+                                    signed: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền antenatal_exam.update */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Lượt khám không thuộc khám sau sinh (POSTPARTUM_NOT_APPLICABLE), chưa bắt đầu khám, đã ký, hoặc đã được người khác cập nhật; còn dấu hiệu nguy hiểm chưa ghi hướng xử trí (POSTPARTUM_ACTION_REQUIRED) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/encounters/{id}/postpartum-screening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Khám sau sinh: ghi hai câu sàng lọc trầm cảm và thang EPDS */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string|null} */
+                        lowMood: "NO" | "YES" | "DECLINED" | null;
+                        /** @enum {string|null} */
+                        lowInterest: "NO" | "YES" | "DECLINED" | null;
+                        epds: {
+                            answers: number[] | null;
+                            total: number;
+                            item10: number;
+                            /** Format: uuid */
+                            documentId: string | null;
+                        } | null;
+                        /** Format: uuid */
+                        notifiedDoctorId: string | null;
+                        version?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                applicable: boolean;
+                                birth: {
+                                    /** Format: uuid */
+                                    careEpisodeId: string;
+                                    deliveredOn: string;
+                                    days: number;
+                                    deliveryMethod: string | null;
+                                    deliveryMethodName: string | null;
+                                    cesarean: boolean;
+                                    gestationalDays: number | null;
+                                    birthPlace: string | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string | null;
+                                        weightGram: number | null;
+                                        living: boolean;
+                                        /** Format: uuid */
+                                        patientId: string | null;
+                                    }[];
+                                } | null;
+                                milestoneName: string | null;
+                                item: {
+                                    /** @enum {string|null} */
+                                    involution: "GOOD" | "SLOW" | "NOT_PALPABLE" | null;
+                                    /** @enum {string|null} */
+                                    lochia: "NORMAL" | "HEAVY" | "FOUL" | "ENDED" | null;
+                                    /** @enum {string|null} */
+                                    wound: "DRY" | "RED" | "DISCHARGE" | null;
+                                    /** @enum {string|null} */
+                                    breast: "NORMAL" | "ENGORGED" | "CRACKED" | "MASTITIS" | null;
+                                    /** @enum {string|null} */
+                                    excretion: "NORMAL" | "ABNORMAL" | null;
+                                    /** @enum {string|null} */
+                                    feeding: "BREAST" | "MIXED" | "FORMULA" | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        infantId: string;
+                                        weightGram: number | null;
+                                        /** @enum {string|null} */
+                                        suckling: "GOOD" | "POOR" | null;
+                                        /** @enum {string|null} */
+                                        cord: "FALLEN" | "ATTACHED" | "INFECTED" | null;
+                                        /** @enum {string|null} */
+                                        jaundice: "NONE" | "MILD" | "LIMBS" | null;
+                                    }[];
+                                    conclusion: string;
+                                    /** @enum {string|null} */
+                                    contraception: "DONE" | "NOT_YET" | null;
+                                    /** @enum {string|null} */
+                                    action: "TREAT" | "EARLY_VISIT" | "TRANSFER" | null;
+                                    actionNote: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    signedAt: string | null;
+                                    signedByName: string | null;
+                                    amendmentReason: string | null;
+                                    version: number;
+                                } | null;
+                                vitals: {
+                                    temperatureC: number | null;
+                                    bpSystolic: number | null;
+                                    bpDiastolic: number | null;
+                                    weightGram: number | null;
+                                    measuredAt: string;
+                                    byName: string | null;
+                                } | null;
+                                screening: {
+                                    /** @enum {string} */
+                                    state: "NONE" | "HIDDEN" | "VISIBLE";
+                                    item: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        version: number;
+                                        /** @enum {string|null} */
+                                        lowMood: "NO" | "YES" | "DECLINED" | null;
+                                        /** @enum {string|null} */
+                                        lowInterest: "NO" | "YES" | "DECLINED" | null;
+                                        epds: {
+                                            answers: number[] | null;
+                                            total: number;
+                                            item10: number;
+                                            /** Format: uuid */
+                                            documentId: string | null;
+                                            /** @enum {string} */
+                                            level: "LOW" | "WATCH" | "HIGH";
+                                        } | null;
+                                        notifiedDoctor: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            name: string;
+                                        } | null;
+                                        recordedAt: string;
+                                        byName: string;
+                                        signed: boolean;
+                                    } | null;
+                                    thresholds: {
+                                        watchFrom: number;
+                                        highFrom: number;
+                                    };
+                                    doctors: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        name: string;
+                                    }[];
+                                };
+                                alerts: {
+                                    /** @enum {string} */
+                                    field: "temperature" | "bloodPressure" | "lochia" | "wound" | "breast" | "infant" | "selfHarm";
+                                    text: string;
+                                }[];
+                                previous: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    visitOn: string;
+                                    days: number;
+                                    milestoneName: string | null;
+                                    doctorName: string | null;
+                                    conclusion: string | null;
+                                    signed: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền postpartum_screening.record */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Lượt khám không thuộc khám sau sinh (POSTPARTUM_NOT_APPLICABLE), chưa bắt đầu khám, đã ký, hoặc đã được người khác cập nhật */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/care-episodes/{id}/postpartum-visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khám sau sinh: các lần khám của một lần sinh */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    encounterId: string;
+                                    visitOn: string;
+                                    days: number;
+                                    milestoneName: string | null;
+                                    doctorName: string | null;
+                                    conclusion: string | null;
+                                    signed: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền antenatal_exam.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/care-episodes/birth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khám sau sinh: tạo hồ sơ đã sinh cho người sinh nơi khác rồi gắn lượt đang khám */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        encounterId: string;
+                        deliveredOn: string;
+                        deliveryMethod: string;
+                        gestationalWeeks: number;
+                        birthPlace: string;
+                        infants: {
+                            weightGram: number | null;
+                            living: boolean;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "PREGNANCY";
+                                    title: string;
+                                    openedOn: string;
+                                    note: string | null;
+                                    closedOn: string | null;
+                                    closedByName: string | null;
+                                    closeNote: string | null;
+                                    reopenReason: string | null;
+                                    encounterCount: number;
+                                    completedCount: number;
+                                    dueDate: string | null;
+                                    /** @enum {string} */
+                                    datingMethod: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                    datingReferenceOn: string | null;
+                                    datings: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        datedOn: string;
+                                        dueDate: string | null;
+                                        /** @enum {string} */
+                                        method: "LMP" | "ULTRASOUND" | "IUI" | "EMBRYO_TRANSFER" | "UNKNOWN";
+                                        referenceOn: string | null;
+                                        referenceDays: number | null;
+                                        embryoDay: number | null;
+                                        reason: string | null;
+                                        byName: string | null;
+                                    }[];
+                                    fetusCount: number;
+                                    fetusNames: string[];
+                                    /** @enum {string|null} */
+                                    chorionicity: "DCDA" | "MCDA" | "MCMA" | "OTHER" | null;
+                                    /** @enum {string|null} */
+                                    riskLevel: "NORMAL" | "HIGH" | null;
+                                    riskFactors: ("AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA")[];
+                                    riskOther: string | null;
+                                    foundRisks: {
+                                        /** @enum {string} */
+                                        code: "AGE_35" | "PRIOR_CESAREAN" | "HYPERTENSION" | "DIABETES" | "HEART_DISEASE" | "THYROID_DISEASE" | "RH_NEGATIVE" | "MULTIPLE" | "RECURRENT_MISCARRIAGE" | "PRIOR_PRETERM" | "PRIOR_STILLBIRTH" | "LOW_PLACENTA";
+                                        detail: string;
+                                    }[];
+                                    /** @enum {string|null} */
+                                    outcome: "TERM" | "PRETERM" | "MISCARRIAGE" | "ABORTION" | "ECTOPIC" | "TRANSFERRED" | "LOST" | null;
+                                    outcomeHidden: boolean;
+                                    deliveryMethod: string | null;
+                                    deliveryMethodName: string | null;
+                                    birthPlace: string | null;
+                                    birthWeeks: number | null;
+                                    /** @enum {string|null} */
+                                    abortionMethod: "MEDICAL" | "SURGICAL" | null;
+                                    transferTo: string | null;
+                                    infants: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        label: string | null;
+                                        weightGram: number | null;
+                                        living: boolean;
+                                        patient: {
+                                            /** Format: uuid */
+                                            id: string;
+                                            patientCode: string;
+                                            fullName: string;
+                                        } | null;
+                                    }[];
+                                    version: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền care_episode.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Đang có thai kỳ mở, đã có hồ sơ của lần sinh này, hoặc đã sinh quá 12 tuần */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/postpartum-follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khám sau sinh: danh sách cần khám lại; người không xem được phiếu chỉ thấy ngày cần hẹn */
+        get: {
+            parameters: {
+                query?: {
+                    q?: string;
+                    offset?: number | null;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    careEpisodeId: string;
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientCode: string;
+                                    patientName: string;
+                                    phone: string;
+                                    dueOn: string;
+                                    /** @enum {string} */
+                                    status: "OVERDUE" | "DUE" | "UPCOMING";
+                                    overdueDays: number;
+                                    nextVisitOn: string | null;
+                                    lastContact: {
+                                        contactedOn: string;
+                                        /** @enum {string} */
+                                        result: "BOOKED" | "NO_ANSWER" | "SEEN_ELSEWHERE" | "STOPPED";
+                                        byName: string;
+                                    } | null;
+                                    clinical: {
+                                        deliveredOn: string;
+                                        cesarean: boolean;
+                                        days: number;
+                                        taskName: string;
+                                        lastVisitName: string | null;
+                                    } | null;
+                                }[];
+                                total: number;
+                                clinical: boolean;
+                                nextOffset: number | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền pregnancy_follow_up.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/postpartum-follow-ups/{id}/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khám sau sinh: nhật ký cuộc gọi */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    contactedAt: string;
+                                    /** @enum {string} */
+                                    result: "BOOKED" | "NO_ANSWER" | "SEEN_ELSEWHERE" | "STOPPED";
+                                    note: string | null;
+                                    byName: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền pregnancy_follow_up.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Khám sau sinh: ghi cuộc gọi */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        result: "BOOKED" | "NO_ANSWER" | "SEEN_ELSEWHERE" | "STOPPED";
+                        note: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    contactedAt: string;
+                                    /** @enum {string} */
+                                    result: "BOOKED" | "NO_ANSWER" | "SEEN_ELSEWHERE" | "STOPPED";
+                                    note: string | null;
+                                    byName: string;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền pregnancy_follow_up.contact */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/obgyn/pregnancies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo Sản phụ khoa (scope=all|pick cần thêm company_report.read): thai phụ theo tháng dự sinh */
+        get: {
+            parameters: {
+                query?: {
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                generatedAt: string;
+                                from: string;
+                                to: string;
+                                branchCount: number;
+                                summary: {
+                                    total: number;
+                                    highRisk: number;
+                                    overdue: number;
+                                    dueSoon: number;
+                                };
+                                months: {
+                                    month: string | null;
+                                    total: number;
+                                    highRisk: number;
+                                    overdue: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền obgyn_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/obgyn/pregnancies/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo Sản phụ khoa (scope=all|pick cần thêm company_report.read): xuất Excel thai phụ theo tháng dự sinh */
+        get: {
+            parameters: {
+                query?: {
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp Excel */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền obgyn_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/obgyn/pregnancies/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo Sản phụ khoa (scope=all|pick cần thêm company_report.read): danh sách thai phụ của một con số */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: "ALL" | "HIGH_RISK" | "OVERDUE" | "DUE_SOON";
+                    month?: string;
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                generatedAt: string;
+                                from: string;
+                                to: string;
+                                branchCount: number;
+                                items: {
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientCode: string;
+                                    patientName: string;
+                                    phone: string;
+                                    branchName: string;
+                                    /** Format: uuid */
+                                    careEpisodeId: string;
+                                    dueOn: string | null;
+                                    gestationalDays: number | null;
+                                    highRisk: boolean;
+                                    plannedOn: string | null;
+                                    overdueDays: number;
+                                }[];
+                                total: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền obgyn_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/obgyn/pregnancies/list/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo Sản phụ khoa (scope=all|pick cần thêm company_report.read): xuất Excel danh sách thai phụ của một con số */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: "ALL" | "HIGH_RISK" | "OVERDUE" | "DUE_SOON";
+                    month?: string;
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp Excel */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền obgyn_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/obgyn/quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo Sản phụ khoa (scope=all|pick cần thêm company_report.read): chất lượng theo dõi thai */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                generatedAt: string;
+                                from: string;
+                                to: string;
+                                branchCount: number;
+                                summary: {
+                                    ended: number;
+                                    births: number;
+                                    fullMilestones: number;
+                                    postpartumReturn: number;
+                                };
+                                milestones: {
+                                    key: string;
+                                    name: string;
+                                    done: number;
+                                    eligible: number;
+                                }[];
+                                deliveries: {
+                                    code: string | null;
+                                    name: string;
+                                    count: number;
+                                }[];
+                                preterm: number;
+                                lowBirthWeight: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền obgyn_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/obgyn/quality/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo Sản phụ khoa (scope=all|pick cần thêm company_report.read): xuất Excel chất lượng theo dõi thai */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp Excel */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền obgyn_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/obgyn/gynecology": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo Sản phụ khoa (scope=all|pick cần thêm company_report.read): tầm soát, thủ thuật, tránh thai */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                generatedAt: string;
+                                from: string;
+                                to: string;
+                                branchCount: number;
+                                summary: {
+                                    screened: number;
+                                    abnormal: number;
+                                    overdue: number;
+                                    procedures: number;
+                                };
+                                screenings: {
+                                    /** @enum {string} */
+                                    method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                    count: number;
+                                    abnormal: number;
+                                }[];
+                                procedures: {
+                                    /** @enum {string} */
+                                    kind: "IUD_INSERT" | "IUD_REMOVE" | "IMPLANT_INSERT" | "IMPLANT_REMOVE" | "COLPOSCOPY" | "CERVICAL_TREATMENT" | "OTHER" | "INJECTION";
+                                    count: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền obgyn_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/obgyn/gynecology/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo Sản phụ khoa (scope=all|pick cần thêm company_report.read): xuất Excel tầm soát, thủ thuật, tránh thai */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp Excel */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền obgyn_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/obgyn/gynecology/overdue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo Sản phụ khoa (scope=all|pick cần thêm company_report.read): danh sách quá hạn tầm soát lại */
+        get: {
+            parameters: {
+                query?: {
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                generatedAt: string;
+                                from: string;
+                                to: string;
+                                branchCount: number;
+                                items: {
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientCode: string;
+                                    patientName: string;
+                                    phone: string;
+                                    branchName: string;
+                                    /** @enum {string} */
+                                    method: "HPV" | "CYTOLOGY" | "VIA" | "HISTOLOGY" | "COLPOSCOPY" | "TREATMENT";
+                                    performedOn: string;
+                                    dueOn: string;
+                                    overdueDays: number;
+                                }[];
+                                total: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền obgyn_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/obgyn/gynecology/overdue/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo Sản phụ khoa (scope=all|pick cần thêm company_report.read): xuất Excel danh sách quá hạn tầm soát lại */
+        get: {
+            parameters: {
+                query?: {
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp Excel */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền obgyn_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/obgyn/packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo Sản phụ khoa (scope=all|pick cần thêm company_report.read): gói thai sản */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                generatedAt: string;
+                                from: string;
+                                to: string;
+                                branchCount: number;
+                                summary: {
+                                    sold: number;
+                                    collected: number;
+                                    refunded: number;
+                                    usedTurns: number;
+                                    totalTurns: number;
+                                    remaining: number;
+                                };
+                                packs: {
+                                    name: string;
+                                    sold: number;
+                                    collected: number;
+                                    refunded: number;
+                                    usedTurns: number;
+                                    totalTurns: number;
+                                    remaining: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền obgyn_report.read và revenue_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/obgyn/packs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Báo cáo Sản phụ khoa (scope=all|pick cần thêm company_report.read): xuất Excel gói thai sản */
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                    scope?: "current" | "all" | "pick";
+                    branchIds?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp Excel */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền obgyn_report.read và revenue_report.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vaccine-pack-templates": {
         parameters: {
             query?: never;
@@ -38064,6 +40847,8 @@ export interface paths {
                                 vaccineStockHoldDays: number;
                                 maternityPackHoldDays: number;
                                 maternityPackRemindDays: number;
+                                epdsWatchFrom: number;
+                                epdsHighFrom: number;
                             };
                             meta: Record<string, never>;
                         };
@@ -38210,6 +40995,8 @@ export interface paths {
                         vaccineStockHoldDays?: number;
                         maternityPackHoldDays?: number;
                         maternityPackRemindDays?: number;
+                        epdsWatchFrom?: number;
+                        epdsHighFrom?: number;
                     };
                 };
             };
@@ -38315,6 +41102,8 @@ export interface paths {
                                 vaccineStockHoldDays: number;
                                 maternityPackHoldDays: number;
                                 maternityPackRemindDays: number;
+                                epdsWatchFrom: number;
+                                epdsHighFrom: number;
                             };
                             meta: Record<string, never>;
                         };
@@ -40225,6 +43014,7 @@ export interface paths {
                                     deliveryMethod: string | null;
                                     deliveryMethodName: string | null;
                                     birthPlace: string | null;
+                                    birthWeeks: number | null;
                                     /** @enum {string|null} */
                                     abortionMethod: "MEDICAL" | "SURGICAL" | null;
                                     transferTo: string | null;
@@ -40388,6 +43178,7 @@ export interface paths {
                                     deliveryMethod: string | null;
                                     deliveryMethodName: string | null;
                                     birthPlace: string | null;
+                                    birthWeeks: number | null;
                                     /** @enum {string|null} */
                                     abortionMethod: "MEDICAL" | "SURGICAL" | null;
                                     transferTo: string | null;
@@ -40596,6 +43387,7 @@ export interface paths {
                                     deliveryMethod: string | null;
                                     deliveryMethodName: string | null;
                                     birthPlace: string | null;
+                                    birthWeeks: number | null;
                                     /** @enum {string|null} */
                                     abortionMethod: "MEDICAL" | "SURGICAL" | null;
                                     transferTo: string | null;
@@ -40792,6 +43584,7 @@ export interface paths {
                                     deliveryMethod: string | null;
                                     deliveryMethodName: string | null;
                                     birthPlace: string | null;
+                                    birthWeeks: number | null;
                                     /** @enum {string|null} */
                                     abortionMethod: "MEDICAL" | "SURGICAL" | null;
                                     transferTo: string | null;
@@ -40995,6 +43788,7 @@ export interface paths {
                                     deliveryMethod: string | null;
                                     deliveryMethodName: string | null;
                                     birthPlace: string | null;
+                                    birthWeeks: number | null;
                                     /** @enum {string|null} */
                                     abortionMethod: "MEDICAL" | "SURGICAL" | null;
                                     transferTo: string | null;
@@ -41201,6 +43995,7 @@ export interface paths {
                                     deliveryMethod: string | null;
                                     deliveryMethodName: string | null;
                                     birthPlace: string | null;
+                                    birthWeeks: number | null;
                                     /** @enum {string|null} */
                                     abortionMethod: "MEDICAL" | "SURGICAL" | null;
                                     transferTo: string | null;
@@ -41394,6 +44189,7 @@ export interface paths {
                                     deliveryMethod: string | null;
                                     deliveryMethodName: string | null;
                                     birthPlace: string | null;
+                                    birthWeeks: number | null;
                                     /** @enum {string|null} */
                                     abortionMethod: "MEDICAL" | "SURGICAL" | null;
                                     transferTo: string | null;
@@ -41586,6 +44382,7 @@ export interface paths {
                                     deliveryMethod: string | null;
                                     deliveryMethodName: string | null;
                                     birthPlace: string | null;
+                                    birthWeeks: number | null;
                                     /** @enum {string|null} */
                                     abortionMethod: "MEDICAL" | "SURGICAL" | null;
                                     transferTo: string | null;
@@ -41779,6 +44576,7 @@ export interface paths {
                                     deliveryMethod: string | null;
                                     deliveryMethodName: string | null;
                                     birthPlace: string | null;
+                                    birthWeeks: number | null;
                                     /** @enum {string|null} */
                                     abortionMethod: "MEDICAL" | "SURGICAL" | null;
                                     transferTo: string | null;
@@ -43941,6 +46739,34 @@ export interface paths {
                                         string,
                                         string
                                     ];
+                                    /**
+                                     * @default [
+                                     *       {
+                                     *         "key": "FIRST_WEEK",
+                                     *         "name": "Khám tuần đầu",
+                                     *         "fromDay": 3,
+                                     *         "toDay": 7,
+                                     *         "remindDays": 1,
+                                     *         "isActive": true
+                                     *       },
+                                     *       {
+                                     *         "key": "SIX_WEEKS",
+                                     *         "name": "Khám 6 tuần",
+                                     *         "fromDay": 35,
+                                     *         "toDay": 42,
+                                     *         "remindDays": 7,
+                                     *         "isActive": true
+                                     *       }
+                                     *     ]
+                                     */
+                                    postpartum: {
+                                        key: string;
+                                        name: string;
+                                        fromDay: number;
+                                        toDay: number;
+                                        remindDays: number;
+                                        isActive: boolean;
+                                    }[];
                                 };
                                 services: {
                                     /** Format: uuid */
@@ -44021,6 +46847,34 @@ export interface paths {
                                 string,
                                 string
                             ];
+                            /**
+                             * @default [
+                             *       {
+                             *         "key": "FIRST_WEEK",
+                             *         "name": "Khám tuần đầu",
+                             *         "fromDay": 3,
+                             *         "toDay": 7,
+                             *         "remindDays": 1,
+                             *         "isActive": true
+                             *       },
+                             *       {
+                             *         "key": "SIX_WEEKS",
+                             *         "name": "Khám 6 tuần",
+                             *         "fromDay": 35,
+                             *         "toDay": 42,
+                             *         "remindDays": 7,
+                             *         "isActive": true
+                             *       }
+                             *     ]
+                             */
+                            postpartum?: {
+                                key: string;
+                                name: string;
+                                fromDay: number;
+                                toDay: number;
+                                remindDays: number;
+                                isActive: boolean;
+                            }[];
                         };
                         version: number;
                     };
@@ -44059,6 +46913,34 @@ export interface paths {
                                         string,
                                         string
                                     ];
+                                    /**
+                                     * @default [
+                                     *       {
+                                     *         "key": "FIRST_WEEK",
+                                     *         "name": "Khám tuần đầu",
+                                     *         "fromDay": 3,
+                                     *         "toDay": 7,
+                                     *         "remindDays": 1,
+                                     *         "isActive": true
+                                     *       },
+                                     *       {
+                                     *         "key": "SIX_WEEKS",
+                                     *         "name": "Khám 6 tuần",
+                                     *         "fromDay": 35,
+                                     *         "toDay": 42,
+                                     *         "remindDays": 7,
+                                     *         "isActive": true
+                                     *       }
+                                     *     ]
+                                     */
+                                    postpartum: {
+                                        key: string;
+                                        name: string;
+                                        fromDay: number;
+                                        toDay: number;
+                                        remindDays: number;
+                                        isActive: boolean;
+                                    }[];
                                 };
                                 services: {
                                     /** Format: uuid */
@@ -44556,6 +47438,10 @@ export interface paths {
                                     on: string;
                                 }[];
                                 pregnant: boolean;
+                                postpartum: {
+                                    deliveredOn: string;
+                                    breastfeeding: boolean | null;
+                                } | null;
                                 canUpdate: boolean;
                                 canSupport: boolean;
                                 types: {
@@ -45292,6 +48178,8 @@ export interface paths {
                         endedOn: string | null;
                         endReason: string;
                         note: string;
+                        /** @default  */
+                        postpartumReason?: string;
                     };
                 };
             };
@@ -45437,6 +48325,8 @@ export interface paths {
                         exclusion: "NEGATIVE_TEST" | "NO_SEX" | "BACKUP_METHOD" | "BREASTFEEDING" | null;
                         counseled: boolean;
                         pregnancyReason: string;
+                        /** @default  */
+                        postpartumReason?: string;
                     };
                 };
             };

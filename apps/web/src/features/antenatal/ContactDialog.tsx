@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Phone } from '@phosphor-icons/react';
-import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
-import type { CreatePregnancyContactRequest, ListPregnancyContactsResponse, PregnancyContactResult } from '@nexamed/shared';
+import type { PregnancyContactResult } from '@nexamed/shared';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { Button } from '../../shared/ui/Button';
 import { DateInput } from '../../shared/ui/DateInput';
@@ -15,28 +14,39 @@ import { formatPhone } from '../follow-up/follow-up-model';
 import { Field } from '../obgyn-history/fields';
 import { CONTACT_NOTE_MAX, CONTACT_RESULT_LABELS } from './follow-up-view';
 
-const RESULTS = (Object.keys(CONTACT_RESULT_LABELS) as PregnancyContactResult[]).map((value) => ({ value, label: CONTACT_RESULT_LABELS[value] }));
+interface ContactRow<R extends string> {
+  id: string;
+  result: R;
+  callBackOn?: string | null;
+  contactedAt: string;
+  byName: string | null;
+  note: string | null;
+}
 
-/** Hộp "Ghi cuộc gọi", dùng chung cho theo dõi thai kỳ và khám lại sau phá thai; nơi gọi đưa lịch sử gọi và lệnh lưu của mình. */
-export function ContactDialog({
+/** Hộp "Ghi cuộc gọi", dùng chung cho mọi danh sách theo dõi sản phụ khoa; nơi gọi đưa lịch sử gọi, lệnh lưu và (nếu khác) các kết quả của mình. */
+export function ContactDialog<R extends string = PregnancyContactResult>({
   item,
   today,
   history,
   mutation,
+  labels = CONTACT_RESULT_LABELS as Record<string, string> as Record<R, string>,
   onClose,
 }: {
   item: { patientName: string; patientCode: string; phone: string };
   today: string;
-  history: Pick<UseQueryResult<ListPregnancyContactsResponse>, 'data' | 'isError'>;
-  mutation: Pick<UseMutationResult<unknown, Error, CreatePregnancyContactRequest>, 'isPending' | 'mutateAsync'>;
+  history: { data?: { items: ContactRow<R>[] }; isError: boolean };
+  mutation: { isPending: boolean; mutateAsync: (body: { result: R; callBackOn: string | null; note: string | null }) => Promise<unknown> };
+  labels?: Record<R, string>;
   onClose: () => void;
 }) {
   const { saveError, run } = useSaveAttempt();
-  const [result, setResult] = useState<PregnancyContactResult | ''>('');
+  const [result, setResult] = useState<R | ''>('');
   const [callBackOn, setCallBackOn] = useState('');
   const [note, setNote] = useState('');
   const [showErrors, setShowErrors] = useState(false);
   const dateError = result !== 'CALL_BACK' ? undefined : callBackOn === '' ? 'Nhập ngày gọi lại.' : callBackOn < today ? 'Không được trước hôm nay.' : undefined;
+
+  const options = (Object.entries(labels) as [R, string][]).map(([value, label]) => ({ value, label }));
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -51,7 +61,7 @@ export function ContactDialog({
         <ModalHeader icon={Phone} title="Ghi cuộc gọi" subtitle={`${item.patientName} · ${item.patientCode} · ${formatPhone(item.phone)}`} onClose={onClose} />
         {saveError && <SaveErrorBanner message={saveError.message} />}
         <div className="flex flex-col gap-4">
-          <RadioField name="contact-result" label="Kết quả" required options={RESULTS} value={result} onChange={(v) => setResult(v as PregnancyContactResult)} error={showErrors && result === '' ? 'Chọn kết quả cuộc gọi.' : undefined} />
+          <RadioField name="contact-result" label="Kết quả" required options={options} value={result} onChange={(v) => setResult(v as R)} error={showErrors && result === '' ? 'Chọn kết quả cuộc gọi.' : undefined} />
           {result === 'CALL_BACK' && (
             <div className="sm:w-1/2">
               <Field id="contact-back" label="Gọi lại ngày" required error={showErrors || callBackOn !== '' ? dateError : undefined}>
@@ -68,7 +78,7 @@ export function ContactDialog({
                 {history.data.items.map((c) => (
                   <li key={c.id} className="px-3 py-2 text-[13px] text-slate-700 [overflow-wrap:anywhere]">
                     <span className="font-semibold text-slate-900">
-                      {CONTACT_RESULT_LABELS[c.result]}
+                      {labels[c.result]}
                       {c.callBackOn && ` ${formatDay(c.callBackOn)}`}
                     </span>
                     {' · '}

@@ -344,6 +344,8 @@ export const pregnancyEpisodeFields = {
   deliveryMethod: z.string().nullable(),
   deliveryMethodName: z.string().nullable(),
   birthPlace: z.string().nullable(),
+  /** Số tuần thai lúc sinh của hồ sơ tạo sau khi sinh ở nơi khác (#370). */
+  birthWeeks: z.number().int().nullable(),
   abortionMethod: z.enum(ABORTION_METHODS).nullable(),
   transferTo: z.string().nullable(),
   infants: z.array(careEpisodeInfantSchema),

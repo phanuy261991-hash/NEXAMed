@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { screeningEntrySchema, screeningKindSchema } from './cervical-screening';
 import { contraceptiveGroupSchema, contraceptiveTypeSchema, contraceptiveUseSchema, gynStaffSchema } from './contraception';
+import { postpartumContextSchema } from './postpartum';
 import { pregnancyContactResultSchema } from './pregnancy-follow-up';
 import { procedureFormSchema, procedureStatusSchema } from './procedure-record';
 
@@ -23,6 +24,8 @@ export const gynCareResponseSchema = z.object({
   contraception: z.object({ current: contraceptiveUseSchema.nullable(), past: z.array(contraceptiveUseSchema) }),
   procedures: z.array(gynProcedureSummarySchema),
   pregnant: z.boolean(),
+  /** Lần sinh trong 6 tháng gần đây, dùng cho cảnh báo tránh thai (#370). */
+  postpartum: postpartumContextSchema.nullable(),
   canUpdate: z.boolean(),
   canSupport: z.boolean(),
   types: z.array(contraceptiveTypeSchema),

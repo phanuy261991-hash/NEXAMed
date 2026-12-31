@@ -44,6 +44,15 @@ export class CareEpisodeRepository {
     return tx.careEpisode.findFirst({ where: { tenantId, patientId, kind, closedOn: null, deletedAt: null }, select: { id: true, version: true } });
   }
 
+  /** Lần sinh gần nhất tính từ `since` (`YYYY-MM-DD`), trước ngày `before` nếu có (#370). */
+  findBirthSince(tx: Prisma.TransactionClient, tenantId: string, patientId: string, since: string, before?: string): Promise<{ id: string; closedOn: Date | null } | null> {
+    return tx.careEpisode.findFirst({
+      where: { tenantId, patientId, kind: 'PREGNANCY', outcome: { in: ['TERM', 'PRETERM'] }, closedOn: { gte: new Date(since), ...(before ? { lt: new Date(before) } : {}) }, deletedAt: null },
+      orderBy: { closedOn: 'desc' },
+      select: { id: true, closedOn: true },
+    });
+  }
+
   async listOpenKinds(tx: Prisma.TransactionClient, tenantId: string, patientId: string): Promise<string[]> {
     const rows = await tx.careEpisode.findMany({ where: { tenantId, patientId, closedOn: null, deletedAt: null }, select: { kind: true } });
     return rows.map((r) => r.kind);

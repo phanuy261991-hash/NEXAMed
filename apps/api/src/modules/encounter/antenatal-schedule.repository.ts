@@ -1,17 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import type { CareEpisodeMilestone, Prisma } from '@prisma/client';
-import { DEFAULT_ANTENATAL_SCHEDULE, antenatalScheduleSchema, type AntenatalSchedule, type MarkAntenatalMilestoneRequest } from '@nexamed/shared';
-
-const SETTING_KEY = 'antenatal_schedule';
+import type { AntenatalSchedule, MarkAntenatalMilestoneRequest } from '@nexamed/shared';
+import { ANTENATAL_SCHEDULE_SETTING as SETTING_KEY, readAntenatalSchedule } from '../../infrastructure/persistence/antenatal-schedule.helper';
 
 /** Danh mục mốc khám thai (một bản cho cả công ty ở `tenant_setting`) và dấu tích tay theo hồ sơ thai kỳ (`care_episode_milestone`), docs/DECISIONS.md #362. */
 @Injectable()
 export class AntenatalScheduleRepository {
-  /** Chưa sửa lần nào (hoặc dữ liệu hỏng) thì dùng bản mặc định. */
-  async find(tx: Prisma.TransactionClient, tenantId: string): Promise<{ schedule: AntenatalSchedule; version: number }> {
-    const row = await tx.tenantSetting.findFirst({ where: { tenantId, key: SETTING_KEY, deletedAt: null } });
-    const parsed = antenatalScheduleSchema.safeParse(row?.valueJson);
-    return { schedule: parsed.success ? parsed.data : DEFAULT_ANTENATAL_SCHEDULE, version: row?.version ?? 0 };
+  find(tx: Prisma.TransactionClient, tenantId: string): Promise<{ schedule: AntenatalSchedule; version: number }> {
+    return readAntenatalSchedule(tx, tenantId);
   }
 
   /** `false` khi người khác vừa sửa. */

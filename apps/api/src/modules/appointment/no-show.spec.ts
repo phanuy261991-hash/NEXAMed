@@ -139,6 +139,7 @@ describe('markNoShowForAllTenants — S5-07, APP-05', () => {
       getAdultNationalIdRequired: () => Promise.reject(new Error('không dùng trong test này')),
       getPurchaseOrderSettings: () => Promise.reject(new Error('không dùng trong test này')),
       getVaccinationSettings: () => Promise.reject(new Error('không dùng trong test này')),
+      getEpdsSettings: () => Promise.reject(new Error('không dùng trong test này')),
       getMaternityPackSettings: () => Promise.reject(new Error('không dùng trong test này')),
       getVaccineAutoAppointmentInTx: () => Promise.reject(new Error('không dùng trong test này')),
       getIcd10SuggestionLearningEnabled: () => Promise.reject(new Error('không dùng trong test này')),

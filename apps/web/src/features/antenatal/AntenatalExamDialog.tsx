@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Baby, Warning } from '@phosphor-icons/react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { AntenatalExamContent, AntenatalExamResponse, AntenatalMilestoneListResponse, AntenatalVitals } from '@nexamed/shared';
+import type { AntenatalExamContent, AntenatalExamResponse, AntenatalMilestoneListResponse } from '@nexamed/shared';
 import { useAppConfig } from '../../app/AppConfigProvider';
 import { queryKey } from '../../shared/api/query-keys';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
@@ -17,6 +17,7 @@ import { RadioField, type EpisodePatient } from '../care-episode/EpisodeDialog';
 import { PregnancyRiskDialog } from '../care-episode/PregnancyRiskDialog';
 import { useCareEpisodesQuery } from '../care-episode/care-episode.queries';
 import { formatGestationalAge } from '../care-episode/pregnancy-view';
+import { VitalsStrip } from '../encounter/VitalsStrip';
 import { CheckField, Field, InputField, optionsOf } from '../obgyn-history/fields';
 import { ScanFindings } from '../ultrasound/ScanFindings';
 import { fillFromScan, scanOfEncounter, usesScan } from '../ultrasound/scan-summary';
@@ -193,7 +194,16 @@ export function AntenatalExamDialog({
             <div className="flex flex-col gap-7">
               <BoxedSection badge="Mẹ">
                 <div className="flex flex-col gap-4">
-                  <VitalsStrip vitals={vitals} heightMm={heightMm} bpHint={hint('bloodPressure')} onEdit={amend ? undefined : onEditVitals} />
+                  <VitalsStrip
+                    items={[
+                      { label: 'Cân nặng', value: vitals?.weightGram == null ? '' : `${decimalText(vitals.weightGram, 1000)} kg` },
+                      { label: 'Huyết áp', value: bloodPressureText(vitals), alert: hint('bloodPressure') !== undefined, hint: hint('bloodPressure') },
+                      { label: 'Mạch', value: vitals?.pulse == null ? '' : String(vitals.pulse) },
+                      { label: 'Chiều cao', value: heightMm === null ? '' : `${decimalText(heightMm, 10)} cm` },
+                    ]}
+                    measured={vitals}
+                    onEdit={amend ? undefined : onEditVitals}
+                  />
                   <div>
                     <div className="grid grid-cols-2 gap-3">
                       <InputField id="an-before" label="Cân nặng trước mang thai" suffix="kg" numeric value={draft.prePregnancyWeight} onChange={(v) => patch({ prePregnancyWeight: v })} error={errors.prePregnancyWeight} />
@@ -340,35 +350,5 @@ function FetusTable({ draft, errors, onChange }: { draft: AntenatalDraft; errors
         ))}
       </tbody>
     </table>
-  );
-}
-
-/** Số đo lấy từ sinh hiệu của lượt khám, sửa ở hộp Sinh hiệu chứ không gõ lại tại đây. */
-function VitalsStrip({ vitals, heightMm, bpHint, onEdit }: { vitals: AntenatalVitals | null; heightMm: number | null; bpHint?: string; onEdit?: () => void }) {
-  const time = vitals && new Date(vitals.measuredAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
-  const item = (label: string, value: string, note?: ReactNode) => (
-    <div className="min-w-0">
-      <dt className="text-[13px] text-slate-600">{label}</dt>
-      <dd className={`whitespace-nowrap text-[17px] font-semibold tabular-nums ${note ? 'text-rose-700' : 'text-slate-900'}`}>{value || <span className="text-sm font-normal text-slate-500">Chưa đo</span>}</dd>
-      {note}
-    </div>
-  );
-  return (
-    <div className="rounded-md border border-slate-200 bg-slate-50 px-3.5 py-2.5">
-      <div className="flex items-start gap-3">
-        <dl className="flex min-w-0 flex-1 flex-wrap gap-x-6 gap-y-2">
-          {item('Cân nặng', vitals?.weightGram == null ? '' : `${decimalText(vitals.weightGram, 1000)} kg`)}
-          {item('Huyết áp', bloodPressureText(vitals), bpHint && <AlertHint text={bpHint} />)}
-          {item('Mạch', vitals?.pulse == null ? '' : String(vitals.pulse))}
-          {item('Chiều cao', heightMm === null ? '' : `${decimalText(heightMm, 10)} cm`)}
-        </dl>
-        {onEdit && (
-          <Button type="button" variant="secondary" className="flex-none whitespace-nowrap px-3 py-1.5 text-[13px]" onClick={onEdit}>
-            {vitals ? 'Sửa sinh hiệu' : 'Ghi sinh hiệu'}
-          </Button>
-        )}
-      </div>
-      {vitals && <p className="mt-1 text-[13px] text-slate-600">{[vitals.byName, `ghi lúc ${time}`].filter(Boolean).join(' ')}</p>}
-    </div>
   );
 }

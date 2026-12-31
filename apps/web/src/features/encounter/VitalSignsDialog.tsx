@@ -10,6 +10,12 @@ import { useGrowthPreview, useInvalidatePatientGrowth } from '../growth/growth.q
 import { URINE_PROTEIN_LABELS, ANTENATAL_LIMITS, decimalText, parseMeasure } from '../antenatal/antenatal-view';
 import { useAntenatalExamQuery, useInvalidateAntenatal } from '../antenatal/antenatal.queries';
 import { optionsOf } from '../obgyn-history/fields';
+import { useHasPermission } from '../auth/usePermission';
+import { EpdsDialog, type EpdsPatient } from '../postpartum/EpdsDialog';
+import { MoodQuestions } from '../postpartum/MoodQuestions';
+import { postpartumAgeText } from '../postpartum/postpartum-draft';
+import { usePostpartumExamQuery, useReloadPostpartumExam, useSavePostpartumScreeningMutation } from '../postpartum/postpartum.queries';
+import { moodOf, screeningBody, type Mood } from '../postpartum/screening-draft';
 import { Combobox } from '../../shared/ui/Combobox';
 import { useRecordVitalSignsMutation } from './encounter.queries';
 
@@ -73,7 +79,8 @@ function toNumber(raw: string): number | undefined {
  */
 export function VitalSignsDialog({
   encounterId,
-  patientId,
+  patient,
+  doctorId,
   current,
   specialty,
   patientDob,
@@ -82,7 +89,9 @@ export function VitalSignsDialog({
 }: {
   encounterId: string;
   /** Bệnh nhân của lượt khám — để tính thử Z-score WHO khi nhập cân nặng/chiều cao/vòng đầu (gói Nhi N2). */
-  patientId: string;
+  patient: EpdsPatient;
+  /** Bác sĩ của lượt khám, chọn sẵn khi sàng lọc sau sinh cần báo bác sĩ. */
+  doctorId: string | null;
   current: VitalSignResponse | null;
   /** Chuyên khoa đã đóng dấu vào lượt khám (`encounter.specialty`) — quyết định ô Vòng đầu và độ mịn cân nặng (gói Nhi N1, #330). */
   specialty: string;
@@ -91,6 +100,7 @@ export function VitalSignsDialog({
   inPregnancy?: boolean;
   onClose: () => void;
 }) {
+  const patientId = patient.id;
   const caps = capabilitiesOf([specialty]);
   const showHead = showsHeadCircumference(caps, ageInYears(patientDob));
   const weightStep = String(caps.weightStepGram / 1000);
@@ -98,7 +108,17 @@ export function VitalSignsDialog({
   const [error, setError] = useState<string | null>(null);
   const mutation = useRecordVitalSignsMutation(encounterId);
   const invalidateGrowth = useInvalidatePatientGrowth(patientId);
-  const showAntenatal = caps.pregnancyEpisode && inPregnancy;
+  const postpartum = usePostpartumExamQuery(encounterId, caps.pregnancyEpisode && inPregnancy);
+  const isPostpartum = postpartum.data?.applicable === true;
+  const canScreen = useHasPermission('postpartum_screening', 'record') && isPostpartum && postpartum.data?.screening.state !== 'HIDDEN';
+  const screening = postpartum.data?.screening;
+  const screeningMutation = useSavePostpartumScreeningMutation(encounterId);
+  const reloadPostpartum = useReloadPostpartumExam(encounterId);
+  /** `null` = chưa sửa, hiện câu trả lời đang lưu. */
+  const [moodEdit, setMoodEdit] = useState<Mood | null>(null);
+  const mood = moodEdit ?? moodOf(screening?.item ?? null);
+  const [epdsOpen, setEpdsOpen] = useState(false);
+  const showAntenatal = caps.pregnancyEpisode && inPregnancy && !isPostpartum && !postpartum.isLoading;
   const antenatal = useAntenatalExamQuery(encounterId, showAntenatal);
   const invalidateAntenatal = useInvalidateAntenatal();
   /** `null` = chưa sửa, hiện số đang lưu ở hồ sơ thai kỳ. */
@@ -139,12 +159,20 @@ export function VitalSignsDialog({
       setError(`Cân nặng trước mang thai từ ${min / 1000} đến ${max / 1000} kg.`);
       return;
     }
-    if (Object.values(body).every((v) => v === undefined)) {
+    const noVitals = Object.values(body).every((v) => v === undefined);
+    const newMood = canScreen && screening && moodEdit !== null && (moodEdit.lowMood !== null || moodEdit.lowInterest !== null) ? moodEdit : null;
+    if (noVitals && !newMood) {
       setError('Phải nhập ít nhất một chỉ số sinh hiệu.');
       return;
     }
     try {
-      await mutation.mutateAsync({ ...body, ...(beforeGram !== null ? { prePregnancyWeightGram: beforeGram } : {}) });
+      if (newMood) {
+        await screeningMutation.mutateAsync(screeningBody(screening!.item, newMood));
+        // Sinh hiệu lưu lỗi rồi bấm lại thì không ghi sàng lọc lần hai.
+        setMoodEdit(null);
+      }
+      if (!noVitals) await mutation.mutateAsync({ ...body, ...(beforeGram !== null ? { prePregnancyWeightGram: beforeGram } : {}) });
+      if (isPostpartum) void reloadPostpartum().catch(() => undefined);
       if (showAntenatal) void invalidateAntenatal();
       void invalidateGrowth();
       onClose();
@@ -154,20 +182,21 @@ export function VitalSignsDialog({
   }
 
   return (
+    <>
     <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-900/55 p-4" role="dialog" aria-modal="true" aria-labelledby="vital-signs-title">
       <form
-        className="w-full max-w-2xl overflow-hidden rounded-xl bg-white shadow-2xl"
+        className="flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
         onSubmit={(e) => {
           e.preventDefault();
           void handleSubmit();
         }}
       >
-        <div className="px-6 pb-5 pt-6">
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-5 pt-6">
           <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-blue-100 ring-8 ring-blue-100/60">
             <Heartbeat size={22} weight="fill" className="text-blue-600" />
           </div>
           <h2 id="vital-signs-title" className="text-[16px] font-semibold text-slate-900">
-            {current ? 'Cập nhật sinh hiệu' : 'Bổ sung sinh hiệu'}
+            {isPostpartum ? 'Chuẩn bị khám sau sinh' : current ? 'Cập nhật sinh hiệu' : 'Bổ sung sinh hiệu'}
           </h2>
           <p className="mt-1 text-[13px] leading-relaxed text-slate-500">
             {current ? 'Ghi lại lần đo mới — thay thế giá trị hiển thị hiện tại.' : 'Lễ tân chưa nhập sinh hiệu lúc tiếp nhận — bác sĩ có thể bổ sung ở đây.'}
@@ -203,6 +232,11 @@ export function VitalSignsDialog({
               </div>
             </fieldset>
           )}
+          {canScreen && (
+            <div className="mt-7 flex flex-col gap-4">
+              <MoodQuestions value={mood} onChange={setMoodEdit} hasEpds={screening?.item?.epds != null} onEpds={() => setEpdsOpen(true)} />
+            </div>
+          )}
           {growthOn && <GrowthPreviewSummary evaluation={preview.data?.evaluation} />}
 
           {error && <p className="mt-3 text-xs font-medium text-rose-600">{error}</p>}
@@ -212,12 +246,27 @@ export function VitalSignsDialog({
           <Button type="button" variant="secondary" onClick={onClose}>
             Huỷ
           </Button>
-          <Button type="submit" loading={mutation.isPending}>
-            Lưu sinh hiệu
+          <Button type="submit" loading={mutation.isPending || screeningMutation.isPending}>
+            {isPostpartum ? 'Lưu' : 'Lưu sinh hiệu'}
           </Button>
         </div>
       </form>
     </div>
+    {epdsOpen && screening && postpartum.data?.birth && (
+      <EpdsDialog
+        encounterId={encounterId}
+        patient={patient}
+        subtitle={[patient.fullName, patient.patientCode, postpartumAgeText(postpartum.data.birth.days)].join(' · ')}
+        doctorId={doctorId}
+        screening={screening}
+        mood={mood}
+        onClose={() => {
+          setMoodEdit(null);
+          setEpdsOpen(false);
+        }}
+      />
+    )}
+    </>
   );
 }
 

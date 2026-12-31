@@ -38,6 +38,7 @@ import {
   DEFAULT_ADULT_NATIONAL_ID_REQUIRED,
   DEFAULT_RECEPTION_INFANT_PRIORITY_SUGGESTION_ENABLED,
   DEFAULT_PURCHASE_ORDER_SETTINGS,
+  DEFAULT_EPDS_SETTINGS,
   DEFAULT_MATERNITY_PACK_SETTINGS,
   DEFAULT_VACCINATION_SETTINGS,
   vaccineSettingDaysSchema,
@@ -74,6 +75,8 @@ const VACCINE_PACK_HOLD_DAYS_KEY = 'vaccine_pack_hold_days';
 const VACCINE_DOSE_SOON_DAYS_KEY = 'vaccine_dose_soon_days';
 // Gói thai sản (#369) — chung cả công ty.
 const MATERNITY_PACK_HOLD_DAYS_KEY = 'maternity_pack_hold_days';
+const EPDS_WATCH_FROM_KEY = 'epds_watch_from';
+const EPDS_HIGH_FROM_KEY = 'epds_high_from';
 const MATERNITY_PACK_REMIND_DAYS_KEY = 'maternity_pack_remind_days';
 const VACCINE_AUTO_APPOINTMENT_KEY = 'vaccine_auto_appointment';
 const VACCINE_OBSERVATION_MINUTES_KEY = 'vaccine_observation_minutes';
@@ -961,6 +964,20 @@ export class ClinicSettingsRepository {
 
   upsertMaternityPackRemindDays(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: number) {
     return this.upsert(tx, tenantId, actorId, MATERNITY_PACK_REMIND_DAYS_KEY, value);
+  }
+
+  /** Hai mốc EPDS (#370): vắng hoặc hỏng thì dùng mặc định 9 / 13 điểm. */
+  async getEpdsSettings(tx: Prisma.TransactionClient, tenantId: string): Promise<{ epdsWatchFrom: number; epdsHighFrom: number }> {
+    const [epdsWatchFrom, epdsHighFrom] = await Promise.all([
+      this.readDays(tx, tenantId, EPDS_WATCH_FROM_KEY, DEFAULT_EPDS_SETTINGS.epdsWatchFrom),
+      this.readDays(tx, tenantId, EPDS_HIGH_FROM_KEY, DEFAULT_EPDS_SETTINGS.epdsHighFrom),
+    ]);
+    return { epdsWatchFrom, epdsHighFrom };
+  }
+
+  async upsertEpdsSettings(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: { epdsWatchFrom: number; epdsHighFrom: number }): Promise<void> {
+    await this.upsert(tx, tenantId, actorId, EPDS_WATCH_FROM_KEY, value.epdsWatchFrom);
+    await this.upsert(tx, tenantId, actorId, EPDS_HIGH_FROM_KEY, value.epdsHighFrom);
   }
 
   async getVaccineAutoAppointment(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {

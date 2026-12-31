@@ -55,8 +55,8 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { prefetchRoute, queueIdlePrefetch } from '../routing/route-prefetch';
 import { useAuthStore } from '../../features/auth/auth.store';
 import { useBranchSpecialties } from '../../features/branch/specialty-capabilities';
-import { useHasAnyPermission, useDataScope, useFilterByPermission, useHasPermission, useHasPermissionAtLeast } from '../../features/auth/usePermission';
-import { reportsOfEnabledPacks } from '../../features/report/report-catalog';
+import { useHasAnyPermission, useDataScope, useHasPermission, useHasPermissionAtLeast } from '../../features/auth/usePermission';
+import { useVisibleReports } from '../../features/report/useVisibleReports';
 import {
   ADMIN_ANY_PERMISSIONS,
   CLINICAL_CATALOG_PILL_PERMISSIONS,
@@ -397,7 +397,7 @@ export function Sidebar() {
   const canSeeBilling = useHasPermission('invoice', 'read');
   const canSeeCashBook = useHasPermission('cash_voucher', 'read');
   // Nhóm "Báo cáo" (#287): Trung tâm báo cáo hiện khi có ít nhất một báo cáo trong danh mục mà người dùng xem được; "Báo cáo ngày" theo quyền riêng.
-  const canSeeReportCenter = useFilterByPermission(reportsOfEnabledPacks(vaccinationPackEnabled ? ['vaccination'] : [])).length > 0;
+  const canSeeReportCenter = useVisibleReports().length > 0;
   const canSeeDailyReport = useHasPermission('daily_report', 'read');
   const canSeeOperationsReport = useHasPermission('operations_report', 'read');
   const canSeeRevenueReport = useHasPermission('revenue_report', 'read');
@@ -405,6 +405,7 @@ export function Sidebar() {
   const canSeePatientReport = useHasPermission('patient_report', 'read');
   const canSeeClinicalReport = useHasPermission('clinical_report', 'read');
   const canSeeVaccinationReport = useHasPermission('vaccination_report', 'read') && vaccinationPackEnabled;
+  const canSeeObgynReport = useHasPermission('obgyn_report', 'read') && hasObstetric;
   const canSeeQualityReport = useHasPermission('quality_report', 'read');
   const canSeePharmacyReport = useHasPermission('pharmacy_report', 'read');
   const canSeeServiceConsumptionReport = useHasPermission('service_consumption', 'report');
@@ -1001,6 +1002,7 @@ export function Sidebar() {
                   {canSeePatientReport && <NavItem to="/reports/patients" label="Bệnh nhân" icon={Users} collapsed={false} indent />}
                   {canSeeClinicalReport && <NavItem to="/reports/clinical" label="Chuyên môn" icon={Flask} collapsed={false} indent />}
                   {canSeeVaccinationReport && <NavItem to="/reports/vaccination" label="Tiêm chủng" icon={Syringe} collapsed={false} indent />}
+                  {canSeeObgynReport && <NavItem to="/reports/obgyn" label="Sản phụ khoa" icon={Baby} collapsed={false} indent />}
                   {canSeePharmacyReport && <NavItem to="/reports/pharmacy" label="Thuốc và vật tư" icon={Pill} collapsed={false} indent />}
                   {canSeeServiceConsumptionReport && <NavItem to="/reports/service-consumption" label="Chi phí vật tư" icon={Stack} collapsed={false} indent />}
                   {canSeeSystemReport && <NavItem to="/reports/system" label="Toàn hệ thống" icon={Buildings} collapsed={false} indent />}

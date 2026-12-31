@@ -12,6 +12,7 @@ import { fromDateTimeDraft, nowDraft, pastTimeError, radioOptions } from '../abo
 import { StepSection, ToneStrip } from '../abortion-record/step-parts';
 import { useAuthStore } from '../auth/auth.store';
 import { CheckField, Field } from '../obgyn-history/fields';
+import { usePostpartumReason } from '../postpartum/PostpartumReason';
 import { GynDialog, patientLine, type GynPatient } from './GynDialog';
 import { EMPTY_SUPPLY, useSupplyFields } from './SupplyFields';
 import { CONTRACEPTION_LIMITS, INJECTION_BACKUP_DAYS, INJECTION_OBSERVE_MINUTES, INJECTION_SITES, PREGNANCY_EXCLUSION_LABELS, contraceptiveExpiresOn, injectionTiming } from './contraception-model';
@@ -58,10 +59,11 @@ export function InjectionDialog({ patient, care, encounterId, onClose }: { patie
     pregnancy: care.pregnant && pregnancyReason.trim() === '' ? 'Ghi lý do vẫn tiêm.' : undefined,
   };
   const errors: Partial<typeof found> = checked ? found : {};
+  const postpartum = usePostpartumReason({ id: 'inj-postpartum', birth: care.postpartum, typeCode, group: type?.group ?? null, on: at.date, showError: checked });
 
   async function handleSubmit() {
     setChecked(true);
-    if (Object.values(found).some(Boolean) || injectedAt === null) return;
+    if (Object.values(found).some(Boolean) || postpartum.missing || injectedAt === null) return;
     const body: CreateInjectionRequest = {
       encounterId,
       typeCode,
@@ -74,6 +76,7 @@ export function InjectionDialog({ patient, care, encounterId, onClose }: { patie
       exclusion: tooLate ? (exclusion as CreateInjectionRequest['exclusion']) : null,
       counseled: tooLate && counseled,
       pregnancyReason: care.pregnant ? pregnancyReason.trim() : '',
+      postpartumReason: postpartum.reason,
     };
     if (await run(() => mutation.mutateAsync({ type: 'injection', body }))) onClose();
   }
@@ -141,6 +144,7 @@ export function InjectionDialog({ patient, care, encounterId, onClose }: { patie
           <DateInput id="inj-next" value={nextOn} onChange={setNextEdit} />
         </Field>
       </div>
+      {postpartum.field}
       <CheckField id="inj-observed" label={`Đã theo dõi đủ ${INJECTION_OBSERVE_MINUTES} phút, không phản ứng`} checked={observed} onChange={setObserved} />
     </GynDialog>
   );

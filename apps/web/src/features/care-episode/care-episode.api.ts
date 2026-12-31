@@ -3,6 +3,7 @@ import type {
   CareEpisodeFlagsResponse,
   CareEpisodeListResponse,
   CloseCareEpisodeRequest,
+  CreateBirthEpisodeRequest,
   DetachCareEpisodeEncounterRequest,
   OpenCareEpisodeRequest,
   RegisterInfantRequest,
@@ -23,6 +24,11 @@ export async function listCareEpisodes(patientId: string): Promise<CareEpisodeLi
 
 export async function openCareEpisode(patientId: string, body: OpenCareEpisodeRequest): Promise<CareEpisodeListResponse> {
   return unwrap(await getApiClient().POST('/api/v1/patients/{patientId}/care-episodes', { params: { path: { patientId } }, body })) as CareEpisodeListResponse;
+}
+
+/** Người sinh nơi khác: tạo hồ sơ đã sinh và gắn lượt khám sau sinh. */
+export async function recordBirthEpisode(patientId: string, body: CreateBirthEpisodeRequest): Promise<CareEpisodeListResponse> {
+  return unwrap(await getApiClient().POST('/api/v1/patients/{patientId}/care-episodes/birth', { params: { path: { patientId } }, body })) as CareEpisodeListResponse;
 }
 
 export async function updatePregnancyEpisode(patientId: string, id: string, body: UpdatePregnancyEpisodeRequest): Promise<CareEpisodeListResponse> {
