@@ -268,7 +268,7 @@ Chốt cho S8 (30/12/2026; mockup https://claude.ai/artifact/GPNT1zBgJvkebeeYrAW
 87. Quyền riêng "Bán gói thai sản" cho lễ tân, bác sĩ, quản lý; trang "Gói thai sản" và lối mở nhanh từ hồ sơ thai kỳ. Tiền thu ở Thu ngân.
 88. Kèm **một gói mẫu chưa bật, chưa có giá**, dựng theo lịch khám thai của Quyết định 1139.
 
-Chốt cho S9 (31/12/2026; chưa có mockup, chưa viết mã):
+Chốt cho S9 (31/12/2026; mockup https://claude.ai/artifact/69HVvC1w9vRj9aRwZwKfgx đã duyệt, đang viết mã):
 
 89. Lượt khám sau sinh **gắn vào hồ sơ thai kỳ đã sinh**: hồ sơ vẫn đóng, nhận thêm lượt đến hết 12 tuần sau sinh.
 90. Người sinh nơi khác: **hỏi nhanh** ngày sinh, cách sinh, tuổi thai, số bé rồi tự tạo hồ sơ đã kết thúc và ghi vào tiền sử.
