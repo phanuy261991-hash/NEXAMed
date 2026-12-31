@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -34,10 +34,21 @@ export class TokenService {
     return { token, expiresIn: ACCESS_TOKEN_TTL_SECONDS };
   }
 
-  signRefreshToken(userId: string, tenantId: string): IssuedToken {
-    const payload: JwtPayload = { sub: userId, tenantId, typ: 'refresh', jti: randomUUID() };
+  /**
+   * `previousHash` (khi xoay vòng, #371): `jti` suy ra từ hash token cũ bằng HMAC, nên cùng token cũ + cùng `issuedAt` luôn dựng lại
+   * được đúng token kế nhiệm mà không phải lưu token gốc. Người chỉ có token cũ không tự tính được vì thiếu JWT_SECRET.
+   */
+  signRefreshToken(userId: string, tenantId: string, issuedAt: Date, previousHash?: string): IssuedToken {
+    const jti = previousHash ? this.successorId(previousHash) : randomUUID();
+    const payload: JwtPayload & { iat: number } = { sub: userId, tenantId, typ: 'refresh', jti, iat: Math.floor(issuedAt.getTime() / 1000) };
     const token = this.jwtService.sign(payload, { secret: this.secret, expiresIn: REFRESH_TOKEN_TTL_SECONDS });
     return { token, expiresIn: REFRESH_TOKEN_TTL_SECONDS };
+  }
+
+  /** HMAC viết theo dạng UUID (phiên bản 8) vì claim `jti` khai là UUID. */
+  private successorId(previousHash: string): string {
+    const h = createHmac('sha256', this.secret).update(`refresh-successor:${previousHash}`).digest('hex');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
   }
 
   /**

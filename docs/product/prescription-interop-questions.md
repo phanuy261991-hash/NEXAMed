@@ -2,6 +2,22 @@
 
 Soạn 20/10/2026 để chủ dự án gửi đi. Người đọc là đơn vị vận hành `donthuocquocgia.vn` (không biết nội bộ NEXAMed). Mỗi câu nêu rõ lý do và điều phần mềm sẽ làm tuỳ theo câu trả lời, để trả lời ngắn cũng đủ.
 
+**Đã có trả lời (31/12/2026)**, theo [Hướng dẫn sử dụng của cổng](https://donthuocquocgia.vn/huong-dan-su-dung.pdf) (viết trước Thông tư 26/2025). Bỏ các câu này trước khi gửi, hoặc chỉ xin xác nhận:
+
+| Câu | Trả lời trong tài liệu |
+|---|---|
+| 2 | Đăng ký trên donthuocquocgia.vn, Sở Y tế duyệt. Mã bác sĩ là `01` + số chứng chỉ (bỏ dấu `/`), mã cơ sở là `01` + mã cơ sở KCB |
+| 3 | `app-name`, `app-key` chỉ dành cho phần mềm nhà thuốc |
+| 9 | 7 ký tự giữa gồm số hoặc chữ, "giá trị ngẫu nhiên", duy nhất trong một cơ sở. Chưa rõ số tăng dần có được nhận không |
+| 10 | Mã cơ sở 5 ký tự, ba ký tự cuối có thể có chữ. Việc đối chiếu mã khi đăng nhập thì chưa rõ |
+| 11 | Đơn đã gửi không sửa, không xoá; thay đơn thì tạo đơn mới |
+| 13 | Chưa triển khai chữ ký số, chờ công văn. **Vẫn phải hỏi lại** vì Thông tư 26 đã yêu cầu |
+| 16 | 1 Nội trú, 2 Ngoại trú |
+| 18 | "Hiện tại Cục Khám Chữa Bệnh chưa có quy định" mã thuốc dùng chung. **Vẫn phải hỏi** gửi giá trị nào |
+| 26 | Cơ sở cũ xoá bác sĩ, cơ sở mới thêm, bác sĩ tự sửa cơ sở làm việc trên cổng |
+
+Nơi hỏi ghi trong tài liệu: `hotrokythuat@donthuocquocgia.vn`.
+
 ---
 
 **Kính gửi đơn vị vận hành hệ thống đơn thuốc quốc gia,**

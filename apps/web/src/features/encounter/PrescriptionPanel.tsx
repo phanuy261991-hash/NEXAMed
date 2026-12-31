@@ -54,6 +54,7 @@ import { formatDobDisplay } from '../../shared/format/date';
 import { MedicationGuideSheet } from '../medication-guide/MedicationGuideSheet';
 import { PrescriptionKindChip, type PrescriptionKindLetter } from '../../shared/ui/PrescriptionKindChip';
 import { PrescriptionNationalCode } from '../../shared/ui/PrescriptionNationalCode';
+import { AmendSentNotice } from '../prescription-interop/AmendSentNotice';
 import { InteropInfoBlock } from '../prescription-interop/InteropInfoBlock';
 import { CurrentMedicationButton } from '../current-medication/CurrentMedicationButton';
 import { makeDraftId } from '../../shared/make-draft-id';
@@ -1360,6 +1361,10 @@ export function PrescriptionPanel({
                 onChange={(e) => setAmendReason(e.target.value)}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
+            </div>
+
+            <div className="mt-3 empty:hidden">
+              <AmendSentNotice encounterId={encounterId} prescriptionVersion={prescription!.version} />
             </div>
 
             {openAmendIssues.length > 0 && (

@@ -578,4 +578,42 @@ Mockup đã duyệt: https://claude.ai/artifact/69HVvC1w9vRj9aRwZwKfgx. Câu ch�
 - **Quyền**: phiếu dùng `antenatal_exam`; `postpartum_screening.record` (bác sĩ, điều dưỡng); `obgyn_report.read` (bác sĩ, quản lý), tab Gói thai sản cần thêm `revenue_report.read`. Lễ tân chỉ thấy "Hẹn khám sau sinh" và ngày ở tab Sau sinh; máy chủ không gửi lần sinh.
 - **Chi nhánh**: phiếu theo chi nhánh của lượt khám; hồ sơ thai kỳ đi theo người bệnh; danh sách Sau sinh và báo cáo theo chi nhánh đang làm việc, xem gộp cần quyền báo cáo công ty.
 - **Khác mockup**: hộp "Sinh nơi khác" có thêm tình trạng từng bé; nơi sinh là ô chữ; sinh hiệu trong phiếu chỉ xem, sửa ở hộp Sinh hiệu, hai câu hỏi cũng nằm ở đó; danh sách thai phụ chỉ hiện nguy cơ "Cao", không có "Có thông tin hạn chế", thêm cột Dự sinh; mốc ở tab Chất lượng lấy theo danh mục thật, mẫu số là ca đã tới mốc; "Còn phải phục vụ" là số dư cuối kỳ của mọi gói còn hiệu lực; Kỳ và Phạm vi nằm trong nút "Bộ lọc" như các báo cáo khác; giấy chuyển tuyến là mẫu đơn giản, không phải mẫu BHYT; nút "Lưu và in giấy chuyển tuyến" lưu phiếu trước rồi mới in.
-- **Chưa được dùng thật tới khi**: có phép dùng thang EPDS của Royal College of Psychiatrists; bác sĩ tâm thần đọc bản dịch; bác sĩ sản thẩm định ngưỡng, lời dặn và cảnh báo tránh thai; đối chiếu bản gốc Quyết định 4128/QĐ-BYT cho mốc 6 tuần.
+- **Chưa được dùng thật tới khi**: có phép dùng thang EPDS của Royal College of Psychiatrists; bác sĩ tâm thần đọc bản dịch; bác sĩ sản thẩm định ngưỡng, lời dặn và cảnh báo tránh thai.
+- **Đã đối chiếu Quyết định 4128/QĐ-BYT (31/12/2026), giữ nguyên hai mốc.** Đọc toàn văn từ [bản Word đăng lại ở một trung tâm y tế](https://ttytqc.vn/wp-content/uploads/sites/2/2018/11/huong-dan-quyet-dinh-4128-qd-byt-linh-vuc-suc-khoe-sinh-san-do-bo-y-te-ban-hanh-tailieuluat.com_.doc), không phải bản có chữ ký của Bộ Y tế. Tài liệu ghi thăm khám "ít nhất 1 lần trong vòng tuần đầu sau đẻ" và "hẹn sản phụ đến khám tại trạm vào 6 tuần sau đẻ". Tài liệu không ghi khoảng ngày: ngày 3 đến 7 và ngày 35 đến 42 là cách phần mềm đặt, bác sĩ sản vẫn nên xem.
+- **4128 còn hiệu lực ở phần sau sinh, theo các văn bản đã tìm thấy**: Quyết định 1139 (2026, đã đọc Điều 3) chỉ thay phần trước khi có thai và trước khi sinh; theo kết quả tìm kiếm, Quyết định 1359 (2026) thay phần kế hoạch hoá gia đình và phá thai, Quyết định 3261 (2024) thay phần vị thành niên. Chưa thấy văn bản nào thay phần sau sinh.
+
+## 371 — Giữ phiên đăng nhập khi mạng chập chờn hoặc chuyển trang nhanh (31/12/2026, sửa lỗi, chủ dự án giao)
+
+**Hiện tượng**: người dùng thỉnh thoảng bị đẩy về màn đăng nhập, có khi mất phiên trên mọi máy cùng lúc.
+
+**Bốn nguyên nhân**
+1. Giao diện coi mọi lỗi lúc làm mới phiên là hết phiên, kể cả mất mạng, máy chủ đang khởi động lại, hoặc yêu cầu bị huỷ do chuyển trang.
+2. Trình duyệt chưa kịp nhận cookie mới (chuyển trang giữa chừng, hai tab cùng làm mới) thì gửi lại token cũ; máy chủ coi là token bị lộ và thu hồi mọi phiên của người đó.
+3. Token của phiên bị thu hồi vì lý do thường (đăng xuất, quá số phiên, đổi mật khẩu, đổi vai trò) cũng bị coi là lộ, nên một máy cũ kéo theo các máy khác.
+4. Khi đã đủ 5 phiên, mỗi lần làm mới tạo phiên thứ sáu trước khi bỏ phiên cũ, nên đẩy mất phiên cũ nhất trên máy khác.
+
+**Quy tắc mới**
+- **Khoảng ân hạn 30 giây** (`REFRESH_ROTATION_GRACE_SECONDS`): token vừa xoay vòng gửi lại thì nhận đúng token kế nhiệm, không sinh phiên mới. Token kế nhiệm dựng lại được từ hash token cũ và `JWT_SECRET`, nên không lưu token gốc và không đổi schema. Các lượt làm mới đồng thời xếp hàng bằng khoá dòng.
+- **Quá 30 giây** mà token đã xoay vẫn được gửi lại: vẫn coi là lộ, thu hồi mọi phiên và ghi nhật ký như trước (#019).
+- **Phiên bị thu hồi vì lý do khác**: chỉ từ chối phiên đó, không đụng máy khác.
+- **Giao diện chỉ coi là hết phiên khi máy chủ trả 401 hoặc 403.** Lỗi khác lúc mở trang thì hiện "Không kết nối được tới hệ thống", tự thử lại mỗi 10 giây. Lỗi khác khi đang dùng thì thao tác báo lỗi, người dùng ở nguyên trong trang.
+
+**Đánh đổi**: ai lấy được token cũ thì có thêm tối đa 30 giây để dùng mà không bị phát hiện. Đăng xuất vẫn chặn ngay cả trong khoảng này.
+
+**Chặn tái phạm**: các ca `#371` ở `auth.spec.ts`, `session-refresh-client.spec.ts` (web), `scripts/ui-audit/session-refresh-check.cjs` (Chrome qua IP LAN). Đặt khoảng ân hạn về 0 thì kịch bản Chrome hỏng và nhật ký có `auth.refresh_reuse_detected`.
+
+## 372 — Đối chiếu liên thông đơn thuốc với tài liệu hướng dẫn của cổng (31/12/2026)
+
+Phần gửi đơn đã xong từ 20/10/2026 (#242), mới thử với cổng giả lập. Nguồn đối chiếu: [Hướng dẫn sử dụng của donthuocquocgia.vn](https://donthuocquocgia.vn/huong-dan-su-dung.pdf), 101 trang; tài liệu còn dẫn Thông tư 52 và 04/2022, tức viết trước Thông tư 26/2025.
+
+- **Hình thức điều trị chỉ có hai mã: 1 Nội trú, 2 Ngoại trú** (Phụ lục 6, mục 1.12 và 1.30). Nạp sẵn cho công ty mới; công ty đang chạy tự thêm ở Danh mục dùng chung.
+- **Đơn đã gửi không sửa, không xoá được; thay đơn thì "cần tạo đơn mới"** (mục 28 điểm 1.14, Phụ lục 6 mục 1.19). **Chủ dự án chốt 31/12/2026: đính chính đơn đã gửi thì cấp mã mới và tự xếp hàng gửi.**
+  - Tính theo từng tờ (C, N, H, Y): tờ có thuốc, cách dùng hoặc lời dặn thay đổi mới đổi mã. Tờ không đổi giữ mã, vẫn "Đã gửi", để không gửi trùng.
+  - Mã cũ ở hàng chờ thành "Đã thay bằng đơn mới", không gửi lại được. Hộp Đính chính nhắc in lại đơn cho người bệnh.
+  - Đơn chưa gửi vẫn giữ mã. Đơn đang gửi dở thì chưa cho đính chính (409, thử lại sau ít phút).
+  - Tắt liên thông thì tờ đã đổi vẫn nhận mã mới nhưng không xếp hàng.
+- **Chưa in mã QR lên đơn** (chủ dự án chốt 31/12/2026).
+- **Chữ ký số**: tài liệu ghi chưa triển khai, chờ công văn. Thông tư 26 đã yêu cầu ký số nên vẫn phải hỏi lại.
+- **Mã thuốc quốc gia**: tài liệu ghi "Cục Khám Chữa Bệnh chưa có quy định". Phần mềm đang bắt buộc đủ 20 ký tự theo Quyết định 808, thiếu là không gửi. Phải hỏi trước khi nới.
+- **Mã cơ sở 5 ký tự có thể có chữ** (001 đến ZZZ); phần mềm chỉ nhận 5 chữ số. Chưa sửa vì mã này dùng chung với thẻ BHYT.
+- Không thấy môi trường thử nào trong tài liệu. Các câu đã có trả lời được ghi ở `docs/product/prescription-interop-questions.md`.

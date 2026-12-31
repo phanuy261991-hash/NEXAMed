@@ -220,7 +220,7 @@ Trong màn khám, mục Kê đơn thuốc
 | KD-16 | Kiểm liều trẻ em theo hoạt chất | Trẻ dưới 16 tuổi, với thuốc chưa có quy tắc liều riêng; thuốc phối hợp cần quy tắc cho đúng bộ hoạt chất. Chỉ kiểm hoạt chất đã có quy tắc ở DM-03; bộ quy tắc mặc định chưa có dữ liệu | Chung công tắc KD-07 |
 | KD-08 | Ký, in, sửa đơn đã ký | In mã vạch, sửa đơn phải tạo bản mới | |
 | KD-09 | Mã đơn chuẩn Bộ Y tế | Tự tách đơn thường, gây nghiện, hướng thần, Đông y; chưa bật mã chuẩn thì vẫn tách riêng tờ gây nghiện, hướng thần | Cần khai mã cơ sở |
-| KD-10 | Liên thông đơn thuốc | Gửi đơn lên cổng, gửi lại khi lỗi. Theo dõi ở menu Liên thông › Đơn thuốc (`/prescription-interop/submissions`). Mới thử với cổng giả lập, chưa thử cổng thật | Cần khai tài khoản liên thông |
+| KD-10 | Liên thông đơn thuốc | Gửi đơn lên cổng, gửi lại khi lỗi. Đính chính đơn đã gửi thì tờ có thay đổi nhận mã mới và tự gửi. Theo dõi ở menu Liên thông › Đơn thuốc (`/prescription-interop/submissions`). Mới thử với cổng giả lập, chưa thử cổng thật | Cần khai tài khoản liên thông |
 | KD-11 | Phiếu hướng dẫn dùng thuốc | In phiếu chữ lớn cho người nhà: từng thuốc uống buổi nào, bao nhiêu, mấy ngày, thuốc nào chỉ dùng khi cần. In ở màn khám sau khi ký đơn hoặc ở quầy sau khi phát thuốc | Công tắc |
 | KD-12 | Kiểm đơn theo Thông tư 26/2025 | Khoá ký khi thiếu nơi cư trú, cân nặng hoặc người đưa trẻ dưới 72 tháng, số ngày dùng, đường dùng, thời điểm dùng; khi vượt số ngày cho phép. Bổ sung ngay trong màn kê đơn | |
 | KD-13 | Đơn in đúng mẫu Bộ Y tế | Đơn thường, đơn N, đơn H theo Phụ lục I, II, III Thông tư 26/2025: tên hoạt chất kèm tên thương mại, thuốc độc xếp đầu, câu thời hạn mua thuốc. Đơn N, H in 3 liên | |

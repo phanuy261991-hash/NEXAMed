@@ -48,8 +48,8 @@ describe('seedTenantStarterCatalogs — dữ liệu mẫu ban đầu', () => {
     expect(await count(fixture.tenantA.id, 'STAFF_POSITION')).toBe(11);
     expect(await count(fixture.tenantA.id, 'STORAGE_LOCATION')).toBe(4);
     expect(await count(fixture.tenantA.id, 'COUNTRY_OF_ORIGIN')).toBe(12);
-    // Hình thức điều trị KHÔNG nạp (chờ danh mục chính thức của Bộ Y tế).
-    expect(await count(fixture.tenantA.id, 'TREATMENT_FORM')).toBe(0);
+    const treatmentForms = await privileged.referenceCatalog.findMany({ where: { tenantId: fixture.tenantA.id, category: 'TREATMENT_FORM' }, orderBy: { sortOrder: 'asc' } });
+    expect(treatmentForms.map((t) => [t.code, t.name])).toEqual([['1', 'Nội trú'], ['2', 'Ngoại trú']]);
 
     const manufacturers = await privileged.referenceCatalog.findMany({ where: { tenantId: fixture.tenantA.id, category: 'MANUFACTURER' }, orderBy: { sortOrder: 'asc' } });
     expect(manufacturers[0]).toMatchObject({ code: 'HS00001', name: 'DHG Pharma (Công ty Cổ phần Dược Hậu Giang)', isActive: true });

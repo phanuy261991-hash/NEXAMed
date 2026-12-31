@@ -10,6 +10,8 @@ import {
   AccountLockedPermanentlyError,
   DEFAULT_ROLE_PERMISSIONS,
   InvalidCredentialsError,
+  MAX_ACTIVE_SESSIONS_PER_USER,
+  REFRESH_ROTATION_GRACE_SECONDS,
   RefreshTokenInvalidError,
   RefreshTokenReuseDetectedError,
 } from '@nexamed/core';
@@ -230,7 +232,61 @@ describe('AuthService — login/refresh/logout', () => {
     ).rejects.toBeInstanceOf(InvalidCredentialsError);
   });
 
-  it('refresh xoay vòng: dùng lại refresh token cũ bị phát hiện reuse, thu hồi toàn bộ phiên', async () => {
+  const loginA = () => authService.login({ tenantId: tenantAId, username: usernameA, password: TEST_PASSWORD }, REQUEST_META);
+  const activeCount = () => privileged.userSession.count({ where: { userId: userAId, deletedAt: null } });
+  /** Lùi mốc xoay vòng của mọi phiên đã xoay về quá khoảng ân hạn. */
+  const expireGrace = () =>
+    privileged.userSession.updateMany({
+      where: { userId: userAId, deletedReason: 'rotated' },
+      data: { deletedAt: new Date(Date.now() - (REFRESH_ROTATION_GRACE_SECONDS + 5) * 1000) },
+    });
+
+  it('#371 trong khoảng ân hạn: gửi lại token vừa xoay nhận ĐÚNG token kế nhiệm, không tạo phiên mới; đi được qua hai lần xoay', async () => {
+    const login = await loginA();
+    const other = await loginA();
+    const first = await authService.refresh(login.refreshToken, REQUEST_META);
+    const again = await authService.refresh(login.refreshToken, REQUEST_META);
+    expect(again.refreshToken).toBe(first.refreshToken);
+    expect(tokenService.verify(again.accessToken)).toMatchObject({ sub: userAId, tenantId: tenantAId, typ: 'access' });
+    expect(await activeCount()).toBe(2);
+
+    const second = await authService.refresh(first.refreshToken, REQUEST_META);
+    expect((await authService.refresh(login.refreshToken, REQUEST_META)).refreshToken).toBe(second.refreshToken);
+    await expect(authService.refresh(other.refreshToken, REQUEST_META)).resolves.toBeTruthy();
+  });
+
+  it('#371 nhiều lượt làm mới ĐỒNG THỜI cùng một token: tất cả nhận cùng token mới, chỉ còn một phiên', async () => {
+    const login = await loginA();
+    const results = await Promise.all(Array.from({ length: 4 }, () => authService.refresh(login.refreshToken, REQUEST_META)));
+    expect(new Set(results.map((r) => r.refreshToken)).size).toBe(1);
+    expect(await activeCount()).toBe(1);
+  });
+
+  it('#371 đăng xuất ngay sau khi xoay: token cũ không dựng lại được phiên dù còn trong khoảng ân hạn', async () => {
+    const login = await loginA();
+    const next = await authService.refresh(login.refreshToken, REQUEST_META);
+    await authService.logout(next.refreshToken, REQUEST_META);
+    await expect(authService.refresh(login.refreshToken, REQUEST_META)).rejects.toBeInstanceOf(RefreshTokenInvalidError);
+    expect(await activeCount()).toBe(0);
+  });
+
+  it.each(['session_limit', 'password_changed', 'role_changed', 'reuse_detected'])('#371 token của phiên bị thu hồi vì %s: chỉ bị từ chối, phiên trên máy khác còn nguyên', async (reason) => {
+    const stale = await loginA();
+    const other = await loginA();
+    await privileged.userSession.updateMany({ where: { refreshTokenHash: tokenService.hashRefreshToken(stale.refreshToken) }, data: { deletedAt: new Date(), deletedReason: reason } });
+    await expect(authService.refresh(stale.refreshToken, REQUEST_META)).rejects.toBeInstanceOf(RefreshTokenInvalidError);
+    await expect(authService.refresh(other.refreshToken, REQUEST_META)).resolves.toBeTruthy();
+  });
+
+  it('#371 đủ số phiên tối đa: làm mới một máy không đẩy máy khác ra', async () => {
+    const logins = [];
+    for (let i = 0; i < MAX_ACTIVE_SESSIONS_PER_USER; i += 1) logins.push(await loginA());
+    await authService.refresh(logins.at(-1)!.refreshToken, REQUEST_META);
+    expect(await activeCount()).toBe(MAX_ACTIVE_SESSIONS_PER_USER);
+    await expect(authService.refresh(logins[0]!.refreshToken, REQUEST_META)).resolves.toBeTruthy();
+  });
+
+  it('refresh xoay vòng: dùng lại refresh token cũ SAU khoảng ân hạn bị phát hiện reuse, thu hồi toàn bộ phiên', async () => {
     const login = await authService.login(
       { tenantId: tenantAId, username: usernameA, password: TEST_PASSWORD },
       REQUEST_META,
@@ -240,6 +296,7 @@ describe('AuthService — login/refresh/logout', () => {
     const refreshed = await authService.refresh(oldRefreshToken, REQUEST_META);
     expect(refreshed.accessToken).toBeTruthy();
     expect(refreshed.refreshToken).not.toBe(oldRefreshToken);
+    await expireGrace();
 
     await expect(authService.refresh(oldRefreshToken, REQUEST_META)).rejects.toBeInstanceOf(
       RefreshTokenReuseDetectedError,
@@ -249,9 +306,7 @@ describe('AuthService — login/refresh/logout', () => {
     expect(sessions.every((s) => s.deletedAt !== null)).toBe(true);
 
     // phiên mới vừa rotate ra cũng đã bị revoke-all theo phản ứng reuse detection ở trên
-    await expect(authService.refresh(refreshed.refreshToken, REQUEST_META)).rejects.toBeInstanceOf(
-      RefreshTokenReuseDetectedError,
-    );
+    await expect(authService.refresh(refreshed.refreshToken, REQUEST_META)).rejects.toBeInstanceOf(RefreshTokenInvalidError);
   });
 
   it('logout thu hồi phiên; refresh bằng token đã logout bị từ chối', async () => {
@@ -265,9 +320,7 @@ describe('AuthService — login/refresh/logout', () => {
     expect(session.deletedAt).not.toBeNull();
     expect(session.deletedReason).toBe('logout');
 
-    await expect(authService.refresh(login.refreshToken, REQUEST_META)).rejects.toBeInstanceOf(
-      RefreshTokenReuseDetectedError,
-    );
+    await expect(authService.refresh(login.refreshToken, REQUEST_META)).rejects.toBeInstanceOf(RefreshTokenInvalidError);
   });
 
   it('refresh với token rác/hỏng → RefreshTokenInvalidError', async () => {

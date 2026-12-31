@@ -2,6 +2,14 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 31/12/2026 (phần 3) — Sửa lỗi mất phiên đăng nhập
+
+- **Không còn bị đẩy về màn đăng nhập** khi chuyển trang nhanh, mở nhiều tab, mất mạng hoặc máy chủ khởi động lại (#371). Mất kết nối lúc mở trang thì hiện thông báo và tự vào lại khi có mạng.
+- **Một máy hết phiên không kéo theo máy khác**; đủ 5 phiên thì làm mới không còn đẩy mất phiên cũ nhất.
+- **Danh mục Hình thức điều trị** nạp sẵn Nội trú, Ngoại trú cho công ty mới, theo tài liệu của cổng Đơn thuốc quốc gia (#372).
+- **Đính chính đơn đã gửi lên cổng**: tờ đơn có thay đổi nhận mã mới và tự gửi, mã cũ ghi "Đã thay bằng đơn mới" (#372). Cần in lại đơn cho người bệnh.
+- Không cần migration.
+
 ## 31/12/2026 (phần 2) — Gói Sản phụ khoa S9: khám sau sinh, báo cáo Sản phụ khoa
 
 - **Phiếu khám sau sinh** cho mẹ và từng bé, đến hết 12 tuần; dấu hiệu nguy hiểm phải có hướng xử trí mới hoàn tất khám được; in phiếu kèm lời dặn, in giấy chuyển tuyến; vào bệnh án MS 15 (#370).

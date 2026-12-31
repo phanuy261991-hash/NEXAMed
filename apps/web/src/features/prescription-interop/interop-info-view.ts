@@ -123,7 +123,7 @@ export const SUBMISSION_STATUS_LABEL: Record<InteropSubmissionStatus, string> = 
   PENDING: 'Chờ gửi',
   SENT: 'Đã gửi',
   FAILED: 'Lỗi',
-  AMENDED: 'Đính chính, chưa gửi',
+  AMENDED: 'Đã thay bằng đơn mới',
 };
 
 export type InteropSubmissionStatusTone = 'neutral' | 'success' | 'danger' | 'warning';
@@ -132,5 +132,5 @@ export const SUBMISSION_STATUS_TONE: Record<'PENDING' | 'SENT' | 'FAILED' | 'AME
   PENDING: 'neutral',
   SENT: 'success',
   FAILED: 'danger',
-  AMENDED: 'warning',
+  AMENDED: 'neutral',
 };

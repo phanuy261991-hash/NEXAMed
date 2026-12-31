@@ -1,14 +1,14 @@
 import { useEffect, useRef } from 'react';
-import { getMe, refresh } from '../features/auth/auth.api';
-import { hasSessionHint, useAuthStore } from '../features/auth/auth.store';
+import { useAuthStore } from '../features/auth/auth.store';
+import { restoreSession } from '../features/auth/restore-session';
 import { markSessionExpiredNotice } from '../features/auth/session-expired-notice';
 import { setSessionExpiredHandler } from '../shared/api/client';
 
 /**
  * Khôi phục phiên đăng nhập lúc app khởi động (reload trang) — chỉ còn cookie refresh_token
  * (httpOnly), không còn `accessToken`/`user` trong bộ nhớ. Gọi `/auth/refresh` lấy access token
- * mới, rồi `/auth/me` để lấy lại danh tính/vai trò (xem docs/DECISIONS.md #022). Refresh thất
- * bại (chưa từng đăng nhập, cookie hết hạn...) không phải lỗi hiển thị — coi là chưa đăng nhập.
+ * mới, rồi `/auth/me` để lấy lại danh tính/vai trò (xem docs/DECISIONS.md #022). Máy chủ từ chối
+ * thì coi là chưa đăng nhập; lỗi tạm thời thì giữ phiên và thử lại (`restore-session.ts`, #371).
  *
  * **Bỏ qua hẳn lượt gọi `/auth/refresh` khi `hasSessionHint()` false** (2026-09-08, chủ dự án
  * phản hồi trực tiếp lỗi `401` lặp lại mỗi lần tải trang gây nhiễu console) — trình duyệt/tab
@@ -26,7 +26,6 @@ import { setSessionExpiredHandler } from '../shared/api/client';
  * nhưng chặn cho chắc thay vì phụ thuộc vào tốc độ round-trip.
  */
 export function AppBootstrap() {
-  const setSession = useAuthStore((s) => s.setSession);
   const clear = useAuthStore((s) => s.clear);
   const hasRun = useRef(false);
 
@@ -44,24 +43,8 @@ export function AppBootstrap() {
       clear();
     });
 
-    async function bootstrap() {
-      if (!hasSessionHint()) {
-        clear();
-        return;
-      }
-      try {
-        const token = await refresh();
-        const user = await getMe();
-        setSession(token.accessToken, user);
-      } catch {
-        // Có dấu hiệu từng đăng nhập nhưng không khôi phục được (cookie làm mới hết hạn) → cũng là hết phiên, báo cho người dùng biết.
-        markSessionExpiredNotice();
-        clear();
-      }
-    }
-
-    void bootstrap();
-  }, [setSession, clear]);
+    void restoreSession();
+  }, [clear]);
 
   return null;
 }

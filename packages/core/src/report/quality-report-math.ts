@@ -3,7 +3,7 @@
  * việc quy trạng thái về "đã gửi / chờ / lỗi", tỉ lệ và xếp bác sĩ nằm ở đây để test được kỹ.
  */
 
-/** Trạng thái hàng chờ liên thông: PENDING chờ gửi, SENT đã gửi, FAILED cổng từ chối, AMENDED đã gửi bản đính chính. */
+/** Trạng thái hàng chờ liên thông: PENDING chờ gửi, SENT đã gửi, FAILED cổng từ chối, AMENDED đã gửi rồi được thay bằng đơn mới (#372). */
 export type InteropBucket = 'sent' | 'pending' | 'failed' | 'other';
 
 export function interopBucket(status: string): InteropBucket {

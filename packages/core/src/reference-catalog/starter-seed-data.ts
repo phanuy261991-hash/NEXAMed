@@ -3,8 +3,8 @@
  * CHỈ nạp lúc tạo công ty (script pilot/dev, Khu quản trị SaaS) — `db:seed` KHÔNG nạp cho công ty đang chạy. Không có mặt hàng có giá.
  *
  * Nguồn: 4 danh sách do chủ dự án cung cấp (Lý do ưu tiên, Hình thức khám, Nguồn khách hàng, Hãng sản xuất — giữ nguyên văn, kể cả phần
- * trong ngoặc) + các danh mục còn lại theo thông lệ phòng khám đã được chủ dự án duyệt. Hình thức điều trị KHÔNG nạp (chờ danh mục chính
- * thức của Bộ Y tế, #242).
+ * trong ngoặc) + các danh mục còn lại theo thông lệ phòng khám đã được chủ dự án duyệt. Hình thức điều trị theo tài
+ * liệu của cổng Đơn thuốc quốc gia (#372).
  */
 
 import { RECEPTION_TYPE_NEW_CODE, RECEPTION_TYPE_RETURN_CODE } from './system-codes';
@@ -38,6 +38,12 @@ export const STARTER_RECEPTION_TYPE_ITEMS: readonly StarterFixedCodeItem[] = [
   { code: RECEPTION_TYPE_RETURN_CODE, name: 'Tái khám' },
   { code: 'THEO_HEN', name: 'Khám theo hẹn' },
   { code: 'KHAM_SUC_KHOE', name: 'Khám sức khoẻ' },
+];
+
+/** Hình thức điều trị (`hinh_thuc_dieu_tri` của cổng Đơn thuốc quốc gia): hai mã theo tài liệu hướng dẫn của cổng, Phụ lục 6 mục 1.12 và 1.30 (#372). */
+export const STARTER_TREATMENT_FORM_ITEMS: readonly StarterFixedCodeItem[] = [
+  { code: '1', name: 'Nội trú' },
+  { code: '2', name: 'Ngoại trú' },
 ];
 
 /** Hình thức khám — 15 dòng. Hai dòng bảo hiểm chỉ là nhãn phân loại, không đổi tiền thu (v1 không tính chi trả BHYT). */

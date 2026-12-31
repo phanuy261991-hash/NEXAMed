@@ -173,7 +173,7 @@ export const INTEROP_SUBMISSION_STATUS_LABEL: Record<InteropSubmissionStatus, st
   PENDING: 'Chờ gửi',
   SENT: 'Đã gửi',
   FAILED: 'Lỗi',
-  AMENDED: 'Đính chính, chưa gửi',
+  AMENDED: 'Đã thay bằng đơn mới',
 };
 
 export const encounterInteropKindSchema = z.object({

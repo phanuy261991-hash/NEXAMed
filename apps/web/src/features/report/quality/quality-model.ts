@@ -11,7 +11,7 @@ export function encounterStatusLabel(status: string): string {
 }
 
 /** Trạng thái đơn thuốc ở hàng chờ liên thông → nhãn. */
-const INTEROP_STATUS_LABEL: Record<string, string> = { PENDING: 'Chờ gửi', FAILED: 'Cổng từ chối', SENT: 'Đã gửi', AMENDED: 'Đã gửi bản sửa' };
+const INTEROP_STATUS_LABEL: Record<string, string> = { PENDING: 'Chờ gửi', FAILED: 'Cổng từ chối', SENT: 'Đã gửi', AMENDED: 'Đã thay bằng đơn mới' };
 
 export function interopStatusLabel(status: string): string {
   return INTEROP_STATUS_LABEL[status] ?? status;

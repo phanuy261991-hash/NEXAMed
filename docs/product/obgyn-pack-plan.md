@@ -274,7 +274,7 @@ Chốt cho S9 (31/12/2026; mockup https://claude.ai/artifact/69HVvC1w9vRj9aRwZwK
 90. Người sinh nơi khác: **hỏi nhanh** ngày sinh, cách sinh, tuổi thai, số bé rồi tự tạo hồ sơ đã kết thúc và ghi vào tiền sử.
 91. Phiếu có **đủ phần mẹ, phần bé ngắn** (bú, cân nặng, rốn, vàng da). Khám bé kỹ thì mở lượt Nhi.
 92. Trầm cảm: **hai câu hỏi nhanh, dương tính mới làm EPDS**. Theo trích dẫn tìm được, bản quyền thang và mọi bản dịch thuộc Royal College of Psychiatrists, nên **cần xin phép trước khi phát hành** mười câu cho khách. Chủ dự án gửi bản Việt hoá ngày 31/12/2026 (bản do AI dịch, chưa có người chuyên môn đọc): trả lời từng câu hoặc nhập tổng điểm từ bản giấy; dưới 9 thấp, 9 đến 12 cần lưu ý, từ 13 nguy cơ cao, câu 10 có điểm thì báo khẩn. Chưa thấy điểm cắt kiểm định cho người Việt nên hai mốc sửa được ở cấu hình.
-93. **Hai mốc nhắc**: tuần đầu và 6 tuần, trong danh mục Mốc khám thai, sửa được. Mốc 6 tuần có ở Quyết định 4128/QĐ-BYT (2016) theo trích dẫn trên mạng; **chưa đọc được bản gốc, chưa biết đã có bản thay thế chưa**, phải đối chiếu trước khi nạp.
+93. **Hai mốc nhắc**: tuần đầu và 6 tuần, trong danh mục Mốc khám thai, sửa được. Đã đối chiếu toàn văn Quyết định 4128/QĐ-BYT (2016) ngày 31/12/2026: khám ít nhất 1 lần trong tuần đầu và hẹn khám vào 6 tuần sau đẻ, khớp hai mốc (chi tiết và nguồn ở #370).
 94. **Tab "Sau sinh"** ở trang Theo dõi thai kỳ, có ghi cuộc gọi; lễ tân chỉ thấy ngày cần hẹn. Sẩy, phá thai, thai lưu không vào danh sách.
 95. Tránh thai **dùng khối của S7**, thêm cảnh báo khi mới sinh hoặc đang cho con bú; bác sĩ quyết.
 96. Dấu hiệu nguy hiểm: **báo đỏ, phải ghi hướng xử trí mới ký được**.
@@ -282,6 +282,14 @@ Chốt cho S9 (31/12/2026; mockup https://claude.ai/artifact/69HVvC1w9vRj9aRwZwK
 98. In **một phiếu khám sau sinh kèm lời dặn**, kết quả vào bệnh án MS 15; không in điểm trầm cảm.
 99. **Bốn báo cáo**: thai phụ (tháng dự sinh, nguy cơ cao, quá hẹn); chất lượng theo dõi (đủ mốc, kết quả sinh, khám lại sau sinh); phụ khoa (tầm soát quá hạn, thủ thuật, tránh thai); gói thai sản (bán, thu, dùng, còn phải phục vụ, hoàn).
 100. Báo cáo là **một trang chia tab trong Trung tâm báo cáo**, chỉ hiện khi bật Sản phụ khoa. Bác sĩ không thấy tiền; danh sách có tên che phần nhạy cảm; xem gộp chi nhánh cần quyền báo cáo công ty.
+
+**Sau S9 (chủ dự án chốt 31/12/2026, chưa làm; mockup duyệt 31/12/2026 https://claude.ai/artifact/5xtiGZx7FtxrTUzHxWxzZh):**
+
+101. **Che mã bệnh nhạy cảm trong chẩn đoán** (câu 25) ở Hẹn tái khám và các danh sách khác; làm trước khi có phòng khám bật phần phá thai. Che HIV, bệnh lây qua đường tình dục, phá thai; người không có quyền thấy "Có thông tin hạn chế", chẩn đoán khác vẫn hiện. Che ở danh sách trên màn hình, Excel, báo cáo in và bệnh án in (theo quyền người in). Đơn thuốc, phiếu chỉ định và gói gửi cổng giữ đủ. Bệnh nền che cùng luật; quầy thuốc giữ đủ; người không có quyền lọc theo mã bị che thì không ra lượt đó. Mã mặc định cố định, phòng khám **bổ sung thêm được mã khác**, không bỏ được mã mặc định.
+     - Danh mục "Mã bệnh hạn chế xem" ở Danh mục lâm sàng, theo mẫu "Loại tránh thai"; chung cả công ty; cần một bảng mới lưu mã phòng khám thêm.
+     - Thêm mã nhóm (3 ký tự) thì che cả mã con. Áp dụng ngay cho lượt khám cũ.
+     - Máy chủ che trước khi trả dữ liệu. Người không thấy mã bị che mà lưu bệnh nền, tiền sử gia đình hoặc chẩn đoán thì mã đó phải được giữ lại, không mất.
+102. **Đưa phiếu thủ thuật vào bệnh án in**: tóm tắt trong bệnh án (ngày, tên, người làm, kết quả), nguyên phiếu ở trang kèm; chỉ lấy phiếu đã ký.
 
 **Cách chọn mẫu in theo chuyên khoa (chủ dự án chốt 28/12/2026):**
 - Một bảng "chuyên khoa → mã mẫu bệnh án" ở một chỗ, tra theo loại đã đóng dấu trên lượt khám (không theo loại hiện tại của chi nhánh). Người dùng không phải chọn mẫu lúc in.

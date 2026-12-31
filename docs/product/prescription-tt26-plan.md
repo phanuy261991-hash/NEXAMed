@@ -72,8 +72,8 @@ Ngoài ra: mã nguồn còn dẫn Thông tư 52/2017 đã hết hiệu lực ở
 **Đợt 4. Liên thông** (phụ thuộc bên ngoài)
 1. Ký số: để sau v1 (đã chốt); cổng ký và cột dữ liệu đã để sẵn.
 2. Thử với cổng đơn thuốc quốc gia bằng tài khoản thật, sau đó mới nhắc phòng khám bật.
-3. Hỏi đơn vị vận hành: mã 7 ký tự tăng dần có được nhận không; đính chính giữ mã cũ hay cấp mã mới.
-4. Gửi mã đơn cho người bệnh (mã QR trên bản in, sau đó tới tin nhắn).
+3. Hỏi đơn vị vận hành: mã 7 ký tự tăng dần có được nhận không. Đính chính: tài liệu của cổng ghi đơn đã gửi thì phải tạo đơn mới; đã làm 31/12/2026 (#372).
+4. Gửi mã đơn cho người bệnh (mã QR trên bản in, sau đó tới tin nhắn). Chủ dự án chốt 31/12/2026: chưa thêm mã QR.
 
 Đợt 1 và 2 cần mockup được duyệt trước khi viết mã. Bốn câu hỏi chi nhánh: đơn theo chi nhánh như hiện nay; danh mục Phụ lục VII và công tắc chung cả công ty. Mỗi đợt có test gọi thật cho từng quy tắc, ca công ty khác và chi nhánh khác.
 

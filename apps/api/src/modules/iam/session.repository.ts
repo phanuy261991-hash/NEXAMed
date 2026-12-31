@@ -41,6 +41,16 @@ export class SessionRepository {
     return tx.userSession.findFirst({ where: { tenantId, refreshTokenHash } });
   }
 
+  /** Như `findByHash` nhưng khoá dòng tới hết transaction: hai lượt làm mới đồng thời của cùng một token phải xếp hàng (#371). */
+  async lockByHash(tx: Prisma.TransactionClient, tenantId: string, refreshTokenHash: string): Promise<UserSession | null> {
+    await tx.$queryRaw`SELECT id FROM user_session WHERE tenant_id = ${tenantId}::uuid AND refresh_token_hash = ${refreshTokenHash} FOR UPDATE`;
+    return this.findByHash(tx, tenantId, refreshTokenHash);
+  }
+
+  findById(tx: Prisma.TransactionClient, tenantId: string, id: string): Promise<UserSession | null> {
+    return tx.userSession.findFirst({ where: { tenantId, id } });
+  }
+
   /** Đổi chi nhánh làm việc của phiên đang hoạt động (`POST /auth/switch-branch`, #231). */
   setBranch(tx: Prisma.TransactionClient, tenantId: string, sessionId: string, branchId: string, actorId: string): Promise<UserSession> {
     return tx.userSession.update({

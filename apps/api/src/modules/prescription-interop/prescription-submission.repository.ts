@@ -207,10 +207,23 @@ export class PrescriptionSubmissionRepository {
   }
 
   /**
-   * Sau khi ĐÍNH CHÍNH đơn: đơn pháp lý giữ cùng mã nhưng là dòng `prescription_document` MỚI (bản cũ soft-delete), nên dòng hàng chờ phải trỏ sang đơn mới.
-   * - mã còn nguyên: PENDING/FAILED giữ trạng thái (gửi bản mới nhất); SENT → AMENDED ("Đính chính, chưa gửi" — tài liệu không có API sửa đơn đã gửi); AMENDED giữ.
-   * - mã mới (loại đơn mới xuất hiện) và công tắc liên thông đang bật: xếp hàng mới.
-   * - mã cũ không còn: PENDING/FAILED bị huỷ (soft-delete); SENT → AMENDED.
+   * Trạng thái gửi của các mã đơn trong lượt khám, KHOÁ dòng tới hết transaction đính chính để bộ gửi nền không lấy đơn giữa chừng (#372).
+   * `onGateway`: cổng đã có mã này; `sending`: đang được gửi.
+   */
+  async lockStatesForAmend(tx: Prisma.TransactionClient, tenantId: string, encounterId: string): Promise<Map<string, { onGateway: boolean; sending: boolean }>> {
+    const rows = await tx.$queryRaw<{ national_code: string; status: string; sending: boolean }[]>(Prisma.sql`
+      SELECT national_code, status, COALESCE(locked_until > now(), false) AS sending
+        FROM prescription_submission
+       WHERE tenant_id = ${tenantId}::uuid AND encounter_id = ${encounterId}::uuid AND deleted_at IS NULL
+         FOR UPDATE`);
+    return new Map(rows.map((r) => [r.national_code, { onGateway: r.status === 'SENT' || r.status === 'AMENDED', sending: r.sending }]));
+  }
+
+  /**
+   * Sau khi ĐÍNH CHÍNH đơn: đơn pháp lý là dòng `prescription_document` MỚI (bản cũ soft-delete), nên dòng hàng chờ phải trỏ sang đơn mới.
+   * - mã còn nguyên: giữ trạng thái, trỏ sang đơn mới. Đơn đã gửi chỉ còn nguyên mã khi nội dung tờ đó không đổi (nơi gọi quyết định, #372).
+   * - mã mới (loại đơn mới, hoặc thay cho đơn đã gửi) và công tắc liên thông đang bật: xếp hàng mới.
+   * - mã cũ không còn: PENDING/FAILED bị huỷ (soft-delete); SENT → AMENDED (đã thay bằng đơn mới; cổng không cho xoá đơn cũ).
    */
   async syncAfterAmend(
     tx: Prisma.TransactionClient,
@@ -247,7 +260,7 @@ export class PrescriptionSubmissionRepository {
         where: { tenantId, id: existing.id, deletedAt: null },
         data: {
           prescriptionDocumentId: doc.id,
-          ...(existing.status === 'SENT' ? { status: 'AMENDED' } : { doctorUserId: args.doctorUserId }),
+          ...(existing.status === 'SENT' ? {} : { doctorUserId: args.doctorUserId }),
           updatedBy: actorId,
           version: { increment: 1 },
         },

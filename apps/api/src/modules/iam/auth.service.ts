@@ -7,6 +7,7 @@ import {
   BranchNotAssignedError,
   InvalidCredentialsError,
   MAX_ACTIVE_SESSIONS_PER_USER,
+  REFRESH_ROTATION_GRACE_SECONDS,
   RefreshTokenInvalidError,
   RefreshTokenReuseDetectedError,
   TENANT_ACCESS_PORT,
@@ -295,13 +296,21 @@ export class AuthService {
 
     const outcome = await this.unitOfWork.runInTenantScope<RefreshOutcome>(payload.tenantId, async (tx) => {
       const hash = this.tokenService.hashRefreshToken(rawRefreshToken);
-      const session = await this.sessionRepository.findByHash(tx, payload.tenantId, hash);
+      const session = await this.sessionRepository.lockByHash(tx, payload.tenantId, hash);
       if (!session) {
         return { kind: 'invalid' };
       }
 
+      // Đăng xuất, quá số phiên, đổi mật khẩu/vai trò... chỉ làm CHÍNH phiên này hết hiệu lực; không phải dấu hiệu lộ token nên không đụng phiên trên máy khác (#371).
+      if (session.deletedAt && session.deletedReason !== 'rotated') {
+        return { kind: 'invalid' };
+      }
+
       if (session.deletedAt) {
-        // Hash này đã bị rotate/thu hồi trước đó nhưng vẫn bị dùng lại — coi là dấu hiệu token
+        if (Date.now() - session.deletedAt.getTime() <= REFRESH_ROTATION_GRACE_SECONDS * 1000) {
+          return this.replayRotation(tx, payload.tenantId, session);
+        }
+        // Token đã xoay vòng từ lâu mà vẫn được gửi lại — coi là dấu hiệu token
         // rò rỉ, thu hồi toàn bộ phiên của user cho an toàn thay vì chỉ từ chối request này.
         await this.sessionRepository.revokeAllForUser(
           tx,
@@ -344,15 +353,7 @@ export class AuthService {
         assignedBranches.map((b) => b.id),
         { sessionBranchId: session.branchId, lastBranchId: user.lastBranchId },
       );
-      const issued = await this.issueSession(tx, payload.tenantId, session.userId, currentBranchId, meta);
-      await this.sessionRepository.revoke(
-        tx,
-        payload.tenantId,
-        session.id,
-        'rotated',
-        session.userId,
-        issued.session.id,
-      );
+      const issued = await this.issueSession(tx, payload.tenantId, session.userId, currentBranchId, meta, session);
 
       // KHÔNG ghi audit_log cho lượt làm mới phiên thường (S5-05, chủ dự án yêu cầu trực tiếp) —
       // xảy ra mỗi 15 phút/phiên đang mở, thuần vận hành kỹ thuật, không phải một lượt truy cập mới
@@ -381,6 +382,37 @@ export class AuthService {
       case 'invalid':
         throw new RefreshTokenInvalidError();
     }
+  }
+
+  /**
+   * Token vừa xoay vòng được gửi lại trong khoảng ân hạn (#371): trả đúng token kế nhiệm đã cấp, KHÔNG tạo phiên mới. Phiên kế nhiệm cũng vừa
+   * xoay tiếp thì đi tới phiên cuối chuỗi. Phiên cuối đã bị thu hồi vì lý do khác (đăng xuất, đổi mật khẩu...) thì từ chối.
+   */
+  private async replayRotation(tx: Prisma.TransactionClient, tenantId: string, rotated: UserSession): Promise<RefreshOutcome> {
+    let previous = rotated;
+    let current: UserSession | null = rotated;
+    while (current?.deletedReason === 'rotated' && current.replacedBySessionId) {
+      previous = current;
+      current = await this.sessionRepository.findById(tx, tenantId, current.replacedBySessionId);
+    }
+    if (!current || current.deletedAt || current.expiresAt.getTime() <= Date.now()) return { kind: 'invalid' };
+
+    const user = await this.userAccountAuthRepository.findById(tx, tenantId, current.userId);
+    if (!user || !user.isActive) return { kind: 'invalid' };
+
+    const refreshToken = this.tokenService.signRefreshToken(current.userId, tenantId, current.issuedAt, previous.refreshTokenHash);
+    if (this.tokenService.hashRefreshToken(refreshToken.token) !== current.refreshTokenHash) return { kind: 'invalid' };
+
+    const accessToken = this.tokenService.signAccessToken(current.userId, tenantId, current.branchId, user.mustChangePassword);
+    return {
+      kind: 'success',
+      result: {
+        accessToken: accessToken.token,
+        expiresIn: accessToken.expiresIn,
+        refreshToken: refreshToken.token,
+        refreshExpiresIn: Math.floor((current.expiresAt.getTime() - Date.now()) / 1000),
+      },
+    };
   }
 
   /**
@@ -571,10 +603,12 @@ export class AuthService {
     userId: string,
     branchId: string | null,
     meta: RequestMeta,
+    /** Phiên bị thay khi xoay vòng: thu hồi TRƯỚC khi đếm giới hạn, nếu không mỗi lần làm mới lại đẩy mất phiên cũ nhất trên máy khác (#371). */
+    replacing?: UserSession,
   ): Promise<{ session: UserSession; rawRefreshToken: string; expiresIn: number }> {
-    const refreshToken = this.tokenService.signRefreshToken(userId, tenantId);
-    const refreshTokenHash = this.tokenService.hashRefreshToken(refreshToken.token);
     const issuedAt = new Date();
+    const refreshToken = this.tokenService.signRefreshToken(userId, tenantId, issuedAt, replacing?.refreshTokenHash);
+    const refreshTokenHash = this.tokenService.hashRefreshToken(refreshToken.token);
     const expiresAt = new Date(issuedAt.getTime() + refreshToken.expiresIn * 1000);
 
     const session = await this.sessionRepository.create(tx, tenantId, {
@@ -586,6 +620,7 @@ export class AuthService {
       ip: meta.ip,
       userAgent: meta.userAgent,
     });
+    if (replacing) await this.sessionRepository.revoke(tx, tenantId, replacing.id, 'rotated', userId, session.id);
     // Giữ tối đa `MAX_ACTIVE_SESSIONS_PER_USER` phiên mới nhất (#244) — phiên cũ nhất tự đăng xuất. Làm sau khi tạo để phiên vừa cấp luôn nằm trong số được giữ.
     await this.sessionRepository.revokeOldestBeyondLimit(tx, tenantId, userId, MAX_ACTIVE_SESSIONS_PER_USER, userId);
 

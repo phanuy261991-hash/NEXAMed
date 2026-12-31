@@ -261,7 +261,7 @@ function SubmissionDetailDialog({ row, onClose, onOpenEncounter }: { row: Intero
       </dl>
       {row.status === 'AMENDED' && (
         <p className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          Đơn đã được đính chính sau khi gửi. Tài liệu cổng không có thao tác sửa hoặc huỷ đơn đã gửi nên hệ thống không tự gửi lại bản mới.
+          Đơn này đã gửi rồi mới đính chính. Bản đính chính là đơn mới có mã riêng; cổng không cho xoá đơn cũ.
         </p>
       )}
       {(row.status === 'PENDING' || row.status === 'FAILED') && (

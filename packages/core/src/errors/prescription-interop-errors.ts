@@ -41,6 +41,6 @@ export class InteropSubmissionNotSendableError extends DomainError {
   readonly code = 'INTEROP_SUBMISSION_NOT_SENDABLE';
 
   constructor(reason: 'STATE' | 'BUSY') {
-    super(reason === 'BUSY' ? 'Đơn này đang được gửi, thử lại sau ít phút.' : 'Đơn này không ở trạng thái gửi được (đã gửi hoặc đã đính chính sau khi gửi).');
+    super(reason === 'BUSY' ? 'Đơn này đang được gửi, thử lại sau ít phút.' : 'Đơn này không ở trạng thái gửi được (đã gửi hoặc đã thay bằng đơn mới).');
   }
 }

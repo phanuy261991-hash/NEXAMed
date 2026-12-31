@@ -22,6 +22,7 @@ import {
   EncounterAlreadyClaimedError,
   EncounterNotCompletedError,
   MedicalRecordNothingToExportError,
+  InteropSubmissionNotSendableError,
   EncounterNotInConsultationError,
   EncounterNotReassignableError,
   EncounterPaymentRequiredError,
@@ -258,6 +259,16 @@ interface PrescriptionKindContext {
 }
 
 /** Cách đánh mã các tờ khi tách đơn: mã chuẩn Bộ Y tế, hoặc mã đơn nội bộ thêm đuôi `-N`, `-H`. */
+/** Nội dung kê của một tờ đơn, để biết đính chính có đổi tờ đó không (#372). Tên thuốc lấy theo danh mục hiện tại ở cả hai bản nên không lệch vì bản chụp. */
+function prescribedContentKey(items: PrescriptionWithItems['items']): string {
+  return JSON.stringify(
+    items.map((i) => [
+      i.drugId, i.freeTextDrugName, i.routeCode, i.routeName, i.usageTiming, i.doseMorning, i.doseNoon, i.doseAfternoon, i.doseEvening,
+      i.durationDays, i.doseMode, i.singleDose, i.doseUnitName, i.dosePerBaseUnit, i.quantity, i.instruction,
+    ]),
+  );
+}
+
 type PrescriptionDocumentCoding = { type: 'NATIONAL'; facilityCode: string; reuse: Map<string, string> | null } | { type: 'INTERNAL'; prescriptionNo: string };
 
 function toTreatmentTerm(value: string | null): PrescriptionTreatmentTerm | null {
@@ -2323,12 +2334,25 @@ export class EncounterService {
       }
       await this.prescriptionRepository.snapshotPrintNames(tx, tenantId, actorId, fresh.items);
       // Đơn gốc đã có mã chuẩn (ký lúc chế độ chuẩn bật): đơn pháp lý cùng loại GIỮ mã cũ, loại mới nhận mã mới, loại bị bỏ hết thì mã đó không dùng lại (#242).
+      // Tờ đã gửi lên cổng mà nội dung đổi thì nhận mã MỚI vì cổng không cho sửa đơn đã gửi (#372).
       // Đơn gốc ký TRƯỚC ngày bật chế độ chuẩn (không có mã chuẩn) thì đính chính cũng không cấp mã chuẩn (không hồi tố).
       if (active.documents.some((d) => d.isNational)) {
         await this.prescriptionRepository.supersedeDocuments(tx, tenantId, active.id, actorId);
-        const reuse = new Map<string, string>(active.documents.map((d) => [d.kind, d.nationalCode]));
+        const submissionStates = await this.submissionRepository.lockStatesForAmend(tx, tenantId, id);
+        if (active.documents.some((d) => submissionStates.get(d.nationalCode)?.sending)) throw new InteropSubmissionNotSendableError('BUSY');
+        const adviceChanged = created.doctorAdvice !== active.doctorAdvice;
+        const reuse = new Map<string, string>(
+          active.documents
+            .filter((d) => {
+              if (!submissionStates.get(d.nationalCode)?.onGateway) return true;
+              const before = active.items.filter((i) => i.documentId === d.id);
+              const after = fresh.items.filter((i) => this.kindByMapping(i, kindCtx.mapping) === d.kind);
+              return !adviceChanged && prescribedContentKey(before) === prescribedContentKey(after);
+            })
+            .map((d) => [d.kind, d.nationalCode]),
+        );
         const reissued = await this.issuePrescriptionDocuments(tx, tenantId, actorId, created.id, fresh.items, kindCtx.mapping, { type: 'NATIONAL', facilityCode: facilityCode ?? active.documents[0]!.nationalCode.slice(0, 5), reuse });
-        // Hàng chờ gửi: đơn pháp lý giữ mã nhưng là dòng mới → trỏ sang đơn mới; đã gửi rồi thì thành "Đính chính, chưa gửi"; loại mới xuất hiện thì xếp hàng (nếu đang bật liên thông).
+        // Hàng chờ gửi: mã giữ nguyên thì trỏ sang đơn mới; mã đã gửi bị thay thì thành "Đã thay bằng đơn mới"; mã mới thì xếp hàng (nếu đang bật liên thông).
         await this.submissionRepository.syncAfterAmend(tx, tenantId, actorId, {
           branchId: existing.branchId,
           encounterId: id,

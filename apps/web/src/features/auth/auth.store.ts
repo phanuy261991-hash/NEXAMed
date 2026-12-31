@@ -7,7 +7,8 @@ import type { CurrentUser } from '@nexamed/shared';
  * (không localStorage, tránh lộ qua XSS) — mất khi reload trang, khôi phục lại qua
  * `AppBootstrap` (gọi `/auth/refresh` bằng cookie httpOnly + `/auth/me`).
  */
-export type AuthStatus = 'idle' | 'authenticated' | 'unauthenticated';
+/** `unreachable`: từng đăng nhập nhưng chưa khôi phục được vì lỗi tạm thời, còn thử lại (#371). */
+export type AuthStatus = 'idle' | 'authenticated' | 'unauthenticated' | 'unreachable';
 
 interface AuthState {
   accessToken: string | null;
@@ -19,6 +20,8 @@ interface AuthState {
   /** Sau `POST /auth/switch-branch`: đặt chi nhánh hiện hành của phiên + access token mới (mang claim `bid` mới). */
   setCurrentBranch: (branchId: string, accessToken: string) => void;
   clear: () => void;
+  /** Lỗi tạm thời khi khôi phục phiên: giữ dấu hiệu đăng nhập. */
+  markUnreachable: () => void;
 }
 
 /**
@@ -64,4 +67,5 @@ export const useAuthStore = create<AuthState>((set) => ({
     setSessionHint(false);
     set({ accessToken: null, user: null, status: 'unauthenticated' });
   },
+  markUnreachable: () => set({ status: 'unreachable' }),
 }));

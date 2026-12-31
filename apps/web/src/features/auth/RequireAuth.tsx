@@ -1,7 +1,25 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { AppErrorScreen } from '../../shared/ui/AppErrorScreen';
 import { getAuthRedirect } from './auth-redirect';
 import { useAuthStore } from './auth.store';
+import { restoreSession } from './restore-session';
+
+const RETRY_MS = 10_000;
+
+/** Chưa khôi phục được phiên vì mất mạng hoặc máy chủ đang khởi động lại: tự thử lại, không bắt đăng nhập lại (#371). */
+function SessionUnreachable() {
+  useEffect(() => {
+    const retry = () => void restoreSession();
+    const timer = window.setInterval(retry, RETRY_MS);
+    window.addEventListener('online', retry);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('online', retry);
+    };
+  }, []);
+  return <AppErrorScreen kind="unreachable" />;
+}
 
 /**
  * Bọc route cần đăng nhập — `AppBootstrap` chạy song song để xác định `status` lúc app khởi động.
@@ -19,6 +37,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   if (status === 'idle') {
     return <div className="flex min-h-dvh items-center justify-center bg-slate-50 text-sm text-slate-500">Đang tải...</div>;
+  }
+
+  if (status === 'unreachable') {
+    return <SessionUnreachable />;
   }
 
   if (status === 'unauthenticated') {

@@ -16,7 +16,7 @@ const dateTime = (iso: string): string => {
 };
 
 const ENCOUNTER_STATUS: Record<string, string> = { CHECKED_IN: 'Chờ khám', IN_CONSULTATION: 'Đang khám' };
-const INTEROP_STATUS: Record<string, string> = { PENDING: 'Chờ gửi', FAILED: 'Cổng từ chối', SENT: 'Đã gửi', AMENDED: 'Đã gửi bản sửa' };
+const INTEROP_STATUS: Record<string, string> = { PENDING: 'Chờ gửi', FAILED: 'Cổng từ chối', SENT: 'Đã gửi', AMENDED: 'Đã thay bằng đơn mới' };
 
 function header(ctx: ReportExportContext, title: string, from: string, to: string): ReportExcelHeader {
   return { clinicName: ctx.clinicName, branchName: ctx.branchName, title, from, to, scopeLabel: ctx.scopeLabel, exportedByName: ctx.exportedByName, exportedAt: ctx.exportedAt };

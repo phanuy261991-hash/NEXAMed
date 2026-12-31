@@ -147,7 +147,7 @@ export function InteropInfoBlock({ encounterId, prescription }: { encounterId: s
                 {!k.editable && (
                   <p className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-600">
                     <CheckCircle size={16} weight="fill" className="text-emerald-500" aria-hidden="true" />
-                    {k.submissionStatus === 'SENT' ? 'Đã gửi lên cổng — không sửa được nữa.' : 'Đã đính chính sau khi gửi — không sửa được nữa.'}
+                    {k.submissionStatus === 'SENT' ? 'Đã gửi lên cổng — không sửa được nữa.' : 'Đã thay bằng đơn mới — không sửa được nữa.'}
                   </p>
                 )}
 

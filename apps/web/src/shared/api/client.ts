@@ -61,7 +61,13 @@ const pendingRetryClones = new Map<string, Request>();
 
 let refreshPromise: Promise<string | null> | null = null;
 
+/** Máy chủ từ chối rõ ràng việc khôi phục phiên. Mất mạng, bị huỷ do chuyển trang, 429 hay 5xx là lỗi tạm thời, KHÔNG phải hết phiên (docs/DECISIONS.md #371). */
+export function isSessionRejected(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 401 || error.status === 403);
+}
+
 /**
+ * Trả `null` khi hết phiên thật; lỗi tạm thời thì NÉM ra để nơi gọi giữ nguyên phiên.
  * Làm mới access token qua cookie refresh (httpOnly). Dedupe: nhiều request 401 gần như đồng thời
  * (ví dụ vài query cùng fetch lúc quay lại tab sau khi để lâu) chỉ gọi `/auth/refresh` đúng một
  * lần, tất cả cùng chờ chung promise thay vì mỗi request tự rotate token của nhau.
@@ -74,8 +80,9 @@ async function refreshAccessToken(): Promise<string | null> {
         const data = unwrap<{ accessToken: string }>(result);
         setAccessToken(data.accessToken);
         return data.accessToken;
-      } catch {
-        return null;
+      } catch (error) {
+        if (isSessionRejected(error)) return null;
+        throw error;
       }
     })().finally(() => {
       refreshPromise = null;
@@ -118,7 +125,20 @@ ${await request.clone().text()}`;
       return undefined;
     }
 
-    const newToken = await refreshAccessToken();
+    let newToken: string | null;
+    try {
+      newToken = await refreshAccessToken();
+    } catch (error) {
+      // Yêu cầu gốc bị 401 nên chưa ghi gì; báo lỗi tạm thời (mất mạng/5xx) thay cho 401 để người dùng bấm lại, phiên còn nguyên.
+      if (fingerprint) idempotencyKeys.settle(fingerprint, response.status);
+      if (error instanceof ApiError) {
+        return new Response(JSON.stringify({ error: { code: error.code, message: error.message } }), {
+          status: error.status ?? 503,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      throw error;
+    }
     if (!newToken) {
       sessionExpiredHandler?.();
       if (fingerprint) idempotencyKeys.settle(fingerprint, response.status);

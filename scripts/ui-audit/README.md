@@ -20,6 +20,10 @@ Biến môi trường: `UI_AUDIT_EXTRA` (thêm trang cần dữ liệu riêng, d
 ## Phạm vi chưa phủ
 Tab/pill con trong trang, hộp thoại, trạng thái có dữ liệu lớn, trang cần dữ liệu riêng chưa có ở tenant dev.
 
+## Giữ phiên đăng nhập (#371, 31/12/2026)
+
+- `session-refresh-check.cjs`: chuyển trang liên tục, hai tab cùng làm mới, máy chủ 503, mất mạng, hết phiên thật. Chỉ đọc, khoảng một phút. Kỳ vọng 10/10.
+
 ## Tab Hình ảnh & Tài liệu (#299, 14/11/2026)
 
 - `patient-document-check.cjs` — rỗng, tải lên nhiều tệp (kể cả tệp quá 15 MB), xem theo ngày/theo loại, thư mục tự tạo, xem lớn, xoá có lý do, lỗi tải danh sách, mất mạng khi tải lên, lễ tân chỉ thấy hợp đồng và giấy tờ. Cũng kiểm ảnh lớn tự thu nhỏ, trùng tên tệp và gửi lại sau mất mạng (không tạo tệp thứ hai). Kỳ vọng 32/32. Dữ liệu thử tiền tố KIEMTAILIEU.

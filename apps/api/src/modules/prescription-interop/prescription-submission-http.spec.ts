@@ -637,7 +637,7 @@ describe('HTTP e2e — Liên thông đơn thuốc: ô bổ sung, hàng chờ g�
 
     // ------------------------------------------------------------------ đính chính
     describe('đính chính đơn', () => {
-      it('đơn chưa gửi: giữ mã, dòng hàng chờ trỏ sang đơn pháp lý mới; thêm loại mới thì xếp hàng; bỏ loại thì huỷ dòng; đã gửi thì thành "Đính chính, chưa gửi" và KHÔNG gửi lại', async () => {
+      it('đơn chưa gửi: giữ mã, dòng hàng chờ trỏ sang đơn pháp lý mới; thêm loại mới thì xếp hàng; bỏ loại thì huỷ dòng; tờ đã gửi mà không đổi nội dung thì giữ mã, không gửi lại', async () => {
         const { encounterId: encId } = await prepareEncounter();
         const d1 = await createDrug('Thuốc C đính chính');
         const dn = await createDrug('Morphin đính chính', { controlType: 'NARCOTIC' });
@@ -658,7 +658,7 @@ describe('HTTP e2e — Liên thông đơn thuốc: ô bổ sung, hàng chờ g�
         const codeNew = a2.documents.find((d) => d.kind === 'N')!.nationalCode;
         expect(await dbRow(codeNew)).toMatchObject({ kind: 'N', status: 'PENDING', doctorUserId });
 
-        // 3) Gửi đơn C (qua cấu hình gửi) rồi đính chính lại → C thành AMENDED, không gửi thêm lần nào.
+        // 3) Gửi đơn C (qua cấu hình gửi) rồi chỉ bỏ thuốc N → tờ C không đổi: giữ mã, vẫn "Đã gửi", không gửi thêm lần nào.
         const notReady = await sendRow(firstRow.id);
         expect(notReady.status, JSON.stringify(notReady.body)).toBe(200);
         expect(notReady.body.data.outcome).toBe('NOT_READY');
@@ -666,11 +666,10 @@ describe('HTTP e2e — Liên thông đơn thuốc: ô bổ sung, hàng chờ g�
         expect((await sendRow(firstRow.id)).body.data.outcome).toBe('SENT');
         calls = [];
         const a3 = await amend(encId, a2.version, [d1.id]);
-        expect(await dbRow(codeOnlyC)).toMatchObject({ status: 'AMENDED', prescriptionDocumentId: a3.documents[0]!.id });
+        expect(a3.documents.map((d) => d.nationalCode)).toEqual([codeOnlyC]);
+        expect(await dbRow(codeOnlyC)).toMatchObject({ status: 'SENT', prescriptionDocumentId: a3.documents[0]!.id });
         expect(await submissionService.runDueForTenant(fixture.tenantA.id)).toBe(0);
         expect(submitCalls()).toHaveLength(0);
-        const amendedRow = (await listRows()).items.find((i: any) => i.nationalCode === codeOnlyC);
-        expect(amendedRow).toMatchObject({ status: 'AMENDED', missingCount: null });
         expect((await sendRow(firstRow.id)).status).toBe(409);
         expect((await retryRow(firstRow.id)).status).toBe(409);
 
@@ -679,6 +678,45 @@ describe('HTTP e2e — Liên thông đơn thuốc: ô bổ sung, hàng chờ g�
         expect(droppedN.deletedAt).not.toBeNull();
         expect(droppedN.deletedReason).toBe('amended_removed');
         expect((await listRows()).items.some((i: any) => i.nationalCode === codeNew)).toBe(false);
+      });
+
+      it('#372 đơn đã gửi, đính chính đổi thuốc: nhận mã MỚI và tự gửi đơn mới; mã cũ thành "Đã thay bằng đơn mới", không gửi lại; đính chính tiếp lại đổi mã', async () => {
+        const { encounterId: encId, nationalCode: oldCode, row, signed } = await signedC();
+        expect((await sendRow(row.id)).body.data.outcome).toBe('SENT');
+        const other = await createDrug('Thuốc thay thế');
+        calls = [];
+
+        const a1 = await amend(encId, signed.version, [other.id]);
+        const newCode = a1.documents[0]!.nationalCode;
+        expect(newCode).not.toBe(oldCode);
+        expect(newCode).toMatch(/^\d{12}-C$/);
+        expect(await dbRow(oldCode)).toMatchObject({ status: 'AMENDED', deletedAt: null, prescriptionDocumentId: row.prescriptionDocumentId });
+        expect(await dbRow(newCode)).toMatchObject({ status: 'PENDING', kind: 'C', prescriptionDocumentId: a1.documents[0]!.id });
+        expect((await sendRow(row.id)).status).toBe(409);
+
+        // Ô hình thức điều trị đã nhập dùng tiếp cho đơn mới, nên bộ gửi nền gửi được ngay.
+        await submissionService.runDueForTenant(fixture.tenantA.id);
+        const sent = submitCalls().map((c) => c.body.ma_don_thuoc);
+        expect(sent).toContain(newCode);
+        expect(sent).not.toContain(oldCode);
+        expect((await dbRow(newCode)).status).toBe('SENT');
+        const rows = (await listRows()).items;
+        expect(rows.find((i: any) => i.nationalCode === oldCode)).toMatchObject({ status: 'AMENDED', missingCount: null });
+
+        const a2 = await amend(encId, a1.version, [other.id, (await createDrug('Thuốc thêm')).id]);
+        expect(new Set([oldCode, newCode, a2.documents[0]!.nationalCode]).size).toBe(3);
+        expect((await dbRow(newCode)).status).toBe('AMENDED');
+      });
+
+      it('#372 đang gửi dở thì chưa cho đính chính, đơn gốc còn nguyên', async () => {
+        const { encounterId: encId, nationalCode, row, signed, drug } = await signedC();
+        await privileged.prescriptionSubmission.update({ where: { id: row.id }, data: { lockedUntil: new Date(Date.now() + 60_000) } });
+        const body = { version: signed.version, amendmentReason: 'Đổi liều', items: toItems([drug.id]) };
+        const res = await http().post(`/api/v1/encounters/${encId}/prescription/amend`).set(authed(doctorToken)).send(body);
+        expect(res.status).toBe(409);
+        expect(res.body.error.message).toContain('đang được gửi');
+        await privileged.prescriptionSubmission.update({ where: { id: row.id }, data: { lockedUntil: null } });
+        expect((await amend(encId, signed.version, [drug.id])).documents[0]!.nationalCode).toBe(nationalCode);
       });
     });
   });

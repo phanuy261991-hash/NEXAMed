@@ -11,6 +11,7 @@ import {
   STARTER_SPECIMEN_TYPE_ITEMS,
   STARTER_STAFF_POSITION_NAMES,
   STARTER_STORAGE_LOCATION_NAMES,
+  STARTER_TREATMENT_FORM_ITEMS,
   type StarterFixedCodeItem,
 } from '@nexamed/core';
 import { insertMissing, seedByName } from './seed-reference-catalog';
@@ -35,6 +36,7 @@ export async function seedTenantStarterCatalogs(client: SeedClient, tenantId: st
     ...fixedCodeRows(tenantId, actorId, 'RECEPTION_TYPE', STARTER_RECEPTION_TYPE_ITEMS),
     ...fixedCodeRows(tenantId, actorId, 'EXAM_FORM', STARTER_EXAM_FORM_ITEMS),
     ...fixedCodeRows(tenantId, actorId, 'PRIORITY_REASON', STARTER_PRIORITY_REASON_ITEMS),
+    ...fixedCodeRows(tenantId, actorId, 'TREATMENT_FORM', STARTER_TREATMENT_FORM_ITEMS),
   ]);
   // Nhóm mã ngắn tuần tự tự sinh — nạp theo tên (mục cùng tên đã có thì bỏ qua).
   await seedByName(client, tenantId, actorId, 'ACADEMIC_TITLE', byName(STARTER_ACADEMIC_TITLE_NAMES));
