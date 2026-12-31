@@ -18935,6 +18935,12 @@
                               ],
                               "format": "uuid"
                             },
+                            "signedByName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
                             "printedAt": {
                               "type": [
                                 "string",
@@ -18980,6 +18986,7 @@
                             "documents",
                             "signedAt",
                             "signedBy",
+                            "signedByName",
                             "printedAt",
                             "supersedesId",
                             "amendmentReason",
@@ -23937,6 +23944,12 @@
                           ],
                           "format": "uuid"
                         },
+                        "signedByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "printedAt": {
                           "type": [
                             "string",
@@ -23982,6 +23995,7 @@
                         "documents",
                         "signedAt",
                         "signedBy",
+                        "signedByName",
                         "printedAt",
                         "supersedesId",
                         "amendmentReason",
@@ -25333,6 +25347,12 @@
                           ],
                           "format": "uuid"
                         },
+                        "signedByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "printedAt": {
                           "type": [
                             "string",
@@ -25378,6 +25398,7 @@
                         "documents",
                         "signedAt",
                         "signedBy",
+                        "signedByName",
                         "printedAt",
                         "supersedesId",
                         "amendmentReason",
@@ -27266,6 +27287,12 @@
                           ],
                           "format": "uuid"
                         },
+                        "signedByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "printedAt": {
                           "type": [
                             "string",
@@ -27311,6 +27338,7 @@
                         "documents",
                         "signedAt",
                         "signedBy",
+                        "signedByName",
                         "printedAt",
                         "supersedesId",
                         "amendmentReason",
@@ -28874,6 +28902,12 @@
                           ],
                           "format": "uuid"
                         },
+                        "signedByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "printedAt": {
                           "type": [
                             "string",
@@ -28919,6 +28953,7 @@
                         "documents",
                         "signedAt",
                         "signedBy",
+                        "signedByName",
                         "printedAt",
                         "supersedesId",
                         "amendmentReason",
@@ -30168,6 +30203,12 @@
                           ],
                           "format": "uuid"
                         },
+                        "signedByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "printedAt": {
                           "type": [
                             "string",
@@ -30213,6 +30254,7 @@
                         "documents",
                         "signedAt",
                         "signedBy",
+                        "signedByName",
                         "printedAt",
                         "supersedesId",
                         "amendmentReason",
@@ -31544,6 +31586,12 @@
                           ],
                           "format": "uuid"
                         },
+                        "signedByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "printedAt": {
                           "type": [
                             "string",
@@ -31589,6 +31637,7 @@
                         "documents",
                         "signedAt",
                         "signedBy",
+                        "signedByName",
                         "printedAt",
                         "supersedesId",
                         "amendmentReason",
@@ -103676,6 +103725,12 @@
                           ],
                           "format": "uuid"
                         },
+                        "signedByName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "printedAt": {
                           "type": [
                             "string",
@@ -103721,6 +103776,7 @@
                         "documents",
                         "signedAt",
                         "signedBy",
+                        "signedByName",
                         "printedAt",
                         "supersedesId",
                         "amendmentReason",
@@ -290665,6 +290721,12 @@
                         "ok": {
                           "type": "boolean"
                         },
+                        "doctorName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "diagnoses": {
                           "type": [
                             "array",
@@ -290704,6 +290766,7 @@
                       },
                       "required": [
                         "ok",
+                        "doctorName",
                         "diagnoses"
                       ]
                     },

@@ -178,8 +178,8 @@ export const listClinicalOrdersQuerySchema = z.object({
 });
 export type ListClinicalOrdersQuery = z.infer<typeof listClinicalOrdersQuerySchema>;
 
-/** Trả lời khi in phiếu chỉ định: chẩn đoán đủ để ghi lên phiếu (#373); `null` nếu tài khoản không có `encounter.read_clinical`. */
-export const printClinicalOrderResponseSchema = z.object({ ok: z.boolean(), diagnoses: z.array(printDiagnosisSchema).nullable() });
+/** Trả lời khi in phiếu chỉ định: chẩn đoán đủ để ghi lên phiếu (#373); `null` nếu tài khoản không có `encounter.read_clinical`. `doctorName` là bác sĩ của lượt khám (#375). */
+export const printClinicalOrderResponseSchema = z.object({ ok: z.boolean(), doctorName: z.string().nullable(), diagnoses: z.array(printDiagnosisSchema).nullable() });
 export type PrintClinicalOrderResponse = z.infer<typeof printClinicalOrderResponseSchema>;
 
 export const clinicalOrderListRowSchema = z.object({

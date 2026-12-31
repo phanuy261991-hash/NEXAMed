@@ -734,6 +734,8 @@ export const prescriptionSchema = z.object({
   documents: z.array(prescriptionDocumentSchema),
   signedAt: z.string().nullable(),
   signedBy: z.string().uuid().nullable(),
+  /** Tên bác sĩ đã ký, dùng trên màn hình và giấy in (#375); `null` khi còn nháp. */
+  signedByName: z.string().nullable(),
   printedAt: z.string().nullable(),
   supersedesId: z.string().uuid().nullable(),
   amendmentReason: z.string().nullable(),

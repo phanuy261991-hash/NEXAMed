@@ -7152,6 +7152,7 @@ export interface paths {
                                     signedAt: string | null;
                                     /** Format: uuid */
                                     signedBy: string | null;
+                                    signedByName: string | null;
                                     printedAt: string | null;
                                     /** Format: uuid */
                                     supersedesId: string | null;
@@ -8796,6 +8797,7 @@ export interface paths {
                                 signedAt: string | null;
                                 /** Format: uuid */
                                 signedBy: string | null;
+                                signedByName: string | null;
                                 printedAt: string | null;
                                 /** Format: uuid */
                                 supersedesId: string | null;
@@ -9162,6 +9164,7 @@ export interface paths {
                                 signedAt: string | null;
                                 /** Format: uuid */
                                 signedBy: string | null;
+                                signedByName: string | null;
                                 printedAt: string | null;
                                 /** Format: uuid */
                                 supersedesId: string | null;
@@ -9757,6 +9760,7 @@ export interface paths {
                                 signedAt: string | null;
                                 /** Format: uuid */
                                 signedBy: string | null;
+                                signedByName: string | null;
                                 printedAt: string | null;
                                 /** Format: uuid */
                                 supersedesId: string | null;
@@ -10209,6 +10213,7 @@ export interface paths {
                                 signedAt: string | null;
                                 /** Format: uuid */
                                 signedBy: string | null;
+                                signedByName: string | null;
                                 printedAt: string | null;
                                 /** Format: uuid */
                                 supersedesId: string | null;
@@ -10548,6 +10553,7 @@ export interface paths {
                                 signedAt: string | null;
                                 /** Format: uuid */
                                 signedBy: string | null;
+                                signedByName: string | null;
                                 printedAt: string | null;
                                 /** Format: uuid */
                                 supersedesId: string | null;
@@ -10894,6 +10900,7 @@ export interface paths {
                                 signedAt: string | null;
                                 /** Format: uuid */
                                 signedBy: string | null;
+                                signedByName: string | null;
                                 printedAt: string | null;
                                 /** Format: uuid */
                                 supersedesId: string | null;
@@ -35406,6 +35413,7 @@ export interface paths {
                                 signedAt: string | null;
                                 /** Format: uuid */
                                 signedBy: string | null;
+                                signedByName: string | null;
                                 printedAt: string | null;
                                 /** Format: uuid */
                                 supersedesId: string | null;
@@ -102691,6 +102699,7 @@ export interface paths {
                         "application/json": {
                             data: {
                                 ok: boolean;
+                                doctorName: string | null;
                                 diagnoses: {
                                     icd10Code: string;
                                     icd10Name: string;

@@ -577,6 +577,12 @@ describe('HTTP e2e — Kê đơn (/api/v1/encounters/:id/prescription*)', () => 
     const originalPrescriptionId = signRes.body.data.id as string;
     const originalPrescriptionNo = signRes.body.data.prescriptionNo as string;
     expect(originalPrescriptionNo).toBeTruthy();
+    // Người khác mở đơn vẫn thấy tên người ký (#375).
+    const signer = await privileged.userAccount.findUniqueOrThrow({ where: { id: doctorAUserId } });
+    const signerName = signer.displayName ?? signer.fullName;
+    expect(signRes.body.data).toMatchObject({ signedBy: doctorAUserId, signedByName: signerName });
+    const viewed = await request(app.getHttpServer()).get(`/api/v1/encounters/${encounterId}/consultation`).set(authed(doctorBToken));
+    expect(viewed.body.data.prescription.signedByName).toBe(signerName);
 
     // In lần đầu → printedAt set.
     const printRes1 = await request(app.getHttpServer()).post(`/api/v1/encounters/${encounterId}/prescription/print`).set(authed(doctorAToken));

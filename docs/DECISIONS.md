@@ -645,3 +645,11 @@ Chủ dự án duyệt mockup 31/12/2026 (https://claude.ai/artifact/5xtiGZx7Ftx
 - Chẩn đoán trên trang kèm che theo quyền người in, như #373.
 - Khác mockup một chỗ: nhận định soi in theo nhãn thật của phiếu, ví dụ "Nhận định độ 1 (nhẹ)", thay cho chữ mẫu "Nghi tổn thương nhẹ".
 - Tên viết tắt như "LEEP" giữ nguyên chữ hoa khi đứng giữa câu.
+
+## 375 — Tên bác sĩ trên đơn thuốc và phiếu chỉ định là người ký, không phải người đang xem (31/12/2026)
+
+- **Lỗi**: người khác mở đơn đã ký thì ô "BS kê đơn" ghi tên chính người đó. Đơn in lại, phiếu hướng dẫn dùng thuốc và phiếu chỉ định in từ màn khám cũng vậy.
+- **Nguyên nhân**: giao diện lấy tên tài khoản đang đăng nhập, dựa trên giả định chỉ bác sĩ của lượt mở màn này. Quản lý và bác sĩ khác cũng mở được.
+- **Sửa** (chủ dự án duyệt thêm trường API): đơn thuốc trả thêm `signedByName`, lấy từ `signed_by`; lệnh in phiếu chỉ định trả thêm `doctorName` của lượt khám, cùng nguồn với trang Phiếu chỉ định. Đơn nháp vẫn hiện người đang kê.
+- Không đổi cơ sở dữ liệu. Đơn cũ hiện đúng ngay vì `signed_by` đã lưu từ trước.
+- Test: `prescription-http.spec.ts`, `restricted-diagnosis-http.spec.ts`, `scripts/ui-audit/restricted-diagnosis-check.cjs`.

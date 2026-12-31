@@ -240,7 +240,6 @@ export function EncounterConsultationPage() {
   const resultReadyCount = clinicalOrderQuery.data?.order?.items.filter((i) => i.performance === 'IN_HOUSE' && i.resultReturnedAt !== null && !i.amendmentPending).length ?? 0;
   const resultReturnedKey = (clinicalOrderQuery.data?.order?.items ?? []).filter((i) => i.resultReturnedAt !== null).map((i) => `${i.id}:${i.resultReturnedAt}`).join('|');
   const clinicalOrderCount = (clinicalOrderQuery.data?.order?.items.filter((i) => i.packageId === null).length ?? 0) + (clinicalOrderQuery.data?.order?.packages.length ?? 0);
-  const doctorDisplayName = useAuthStore((s) => s.user?.displayName ?? s.user?.fullName) ?? '';
   const frameCollapse = useFrameCollapseStore(`nexamed.consult-frames.${useAuthStore((s) => s.user?.id) ?? 'anon'}`);
 
   useBreadcrumb([
@@ -1593,7 +1592,6 @@ export function EncounterConsultationPage() {
                 patientGender={GENDER_LABEL[patient.gender] ?? patient.gender}
                 patientPhone={patient.phone}
                 diagnosisLabel={diagnosisListText(diagnoses)}
-                doctorName={doctorDisplayName}
               />
             )}
 

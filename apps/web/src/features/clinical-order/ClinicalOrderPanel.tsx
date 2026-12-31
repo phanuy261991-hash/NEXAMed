@@ -64,7 +64,6 @@ export function ClinicalOrderPanel({
   patientGender,
   patientPhone,
   diagnosisLabel,
-  doctorName,
   kind,
   onKindChange,
 }: {
@@ -82,7 +81,6 @@ export function ClinicalOrderPanel({
   patientGender: string;
   patientPhone?: string;
   diagnosisLabel?: string;
-  doctorName: string;
 }) {
   const canCreate = useHasPermission('clinical_order', 'create');
   const canViewInvoice = useHasPermission('invoice', 'read');
@@ -620,7 +618,7 @@ export function ClinicalOrderPanel({
           patientPhone={patientPhone}
           encounterNo={encounterNo}
           diagnosisLabel={printMutation.data?.diagnoses ? diagnosisListText(printMutation.data.diagnoses) : diagnosisLabel}
-          doctorName={doctorName}
+          doctorName={printMutation.data?.doctorName ?? ''}
           printedAt={new Date().toISOString()}
         />
       )}

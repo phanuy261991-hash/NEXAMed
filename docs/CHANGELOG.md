@@ -8,6 +8,7 @@
 - **Danh mục "Mã bệnh hạn chế xem"** ở Danh mục Chuyên môn: phòng khám thêm được mã của mình, mã mặc định không bỏ được. Áp dụng ngay cho lượt khám cũ.
 - **Phiếu thủ thuật đã ký vào bệnh án in**: tóm tắt trong bệnh án, nguyên phiếu ở trang kèm (#374).
 - **Sửa lỗi**: người không có quyền in đơn bấm "In đơn" thì nay có thông báo.
+- **Sửa lỗi**: "BS kê đơn" trên màn hình và tên bác sĩ trên đơn thuốc, phiếu hướng dẫn, phiếu chỉ định in ra là người đã ký, không phải người đang xem (#375).
 - Nâng cấp cần `pnpm db:deploy`.
 - Kiểm trên Chrome qua IP LAN: `scripts/ui-audit/restricted-diagnosis-check.cjs`.
 

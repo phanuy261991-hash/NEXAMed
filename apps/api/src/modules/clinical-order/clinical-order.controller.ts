@@ -52,7 +52,7 @@ export class ClinicalOrderController {
   @HttpCode(200)
   async print(@Param('encounterId', ParseUUIDPipe) encounterId: string, @Req() req: Request) {
     const { userId, tenantId } = req.user!;
-    const diagnoses = await this.service.recordPrint(tenantId, requireBranchId(req.user!), userId, req.dataScope!, encounterId, extractRequestMeta(req));
-    return { ok: true, diagnoses };
+    const printed = await this.service.recordPrint(tenantId, requireBranchId(req.user!), userId, req.dataScope!, encounterId, extractRequestMeta(req));
+    return { ok: true, ...printed };
   }
 }

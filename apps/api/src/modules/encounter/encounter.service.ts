@@ -184,6 +184,7 @@ import { appendPdfDocuments, loadPdfDocuments } from '../../common/pdf-merge';
 import { toEncounterSummary } from './encounter.mapper';
 import { PatientAllergenRepository } from '../patient/patient-allergen.repository';
 import { PatientConditionRepository } from '../patient/patient-condition.repository';
+import { UserAccountRepository } from '../iam/user-account.repository';
 import { PatientFamilyHistoryRepository } from '../patient/patient-family-history.repository';
 import { PatientRepository } from '../patient/patient.repository';
 import { PatientService } from '../patient/patient.service';
@@ -345,6 +346,7 @@ export class EncounterService {
     private readonly patientConditionRepository: PatientConditionRepository,
     private readonly patientFamilyHistoryRepository: PatientFamilyHistoryRepository,
     private readonly patientService: PatientService,
+    private readonly userRepository: UserAccountRepository,
     private readonly birthHistoryService: PatientBirthHistoryService,
     private readonly obgynHistoryService: PatientObgynHistoryService,
     private readonly restrictedDiagnosis: RestrictedDiagnosisService,
@@ -2242,7 +2244,7 @@ export class EncounterService {
       if (!updated) {
         throw new NotFoundException();
       }
-      return this.toPrescriptionResponse(updated, allergenNames, onHandByDrugId, kindCtx);
+      return this.toPrescriptionResponse(tx, tenantId, updated, allergenNames, onHandByDrugId, kindCtx);
     });
   }
 
@@ -2281,7 +2283,7 @@ export class EncounterService {
       if (!updated) {
         throw new NotFoundException();
       }
-      return this.toPrescriptionResponse(updated, allergenRows.map((a) => a.allergenName), null, kindCtx);
+      return this.toPrescriptionResponse(tx, tenantId, updated, allergenRows.map((a) => a.allergenName), null, kindCtx);
     });
   }
 
@@ -2426,7 +2428,7 @@ export class EncounterService {
       // Bản đính chính giữ các cảnh báo tương tác đã bỏ qua trên đơn gốc (cùng cặp thuốc, cùng khoá).
       this.assertNoBlockingInteraction((await this.buildInteractionCheck(tx, tenantId, existing.patientId, existing.id, updated.items, parseAcknowledgedWarnings(active.acknowledgedWarnings), doseCtx.interaction)).warnings, doseCtx.interaction);
       this.pregnancyCheckService.assertNotBlocked(await this.buildPregnancyCheck(tx, tenantId, actorId, existing, updated.items, parseAcknowledgedWarnings(active.acknowledgedWarnings), doseCtx.pregnancy));
-      return this.toPrescriptionResponse(updated, allergenRows.map((a) => a.allergenName), onHandByDrugId, kindCtx);
+      return this.toPrescriptionResponse(tx, tenantId, updated, allergenRows.map((a) => a.allergenName), onHandByDrugId, kindCtx);
     });
   }
 
@@ -2801,7 +2803,7 @@ export class EncounterService {
     const interaction = row.signedAt === null ? await this.buildInteractionCheck(tx, tenantId, patientId, row.encounterId, row.items, acknowledged, doseCtx.interaction) : NO_INTERACTION_CHECK;
     const pregnancy = row.signedAt === null ? await this.buildPregnancyCheck(tx, tenantId, kindCtx.actorId, { id: row.encounterId, patientId }, row.items, acknowledged, doseCtx.pregnancy) : NO_PREGNANCY_CHECK;
     const compliance = row.signedAt === null ? await this.buildCompliance(tx, tenantId, row, kindCtx, patientId) : null;
-    return this.toPrescriptionResponse(row, allergenNames, onHandByDrugId, kindCtx, doseCheck, interaction, compliance, pregnancy);
+    return this.toPrescriptionResponse(tx, tenantId, row, allergenNames, onHandByDrugId, kindCtx, doseCheck, interaction, compliance, pregnancy);
   }
 
   /** Kiểm đơn theo Thông tư 26/2025/TT-BYT — chạy TRONG transaction chính, chỉ đọc. Loại đơn tính theo ánh xạ kể cả khi phòng khám tắt chế độ mã chuẩn. */
@@ -2914,7 +2916,9 @@ export class EncounterService {
     return planNarcoticCourses(start, items.map((i) => ({ itemId: i.id, quantity: i.quantity, durationDays: i.durationDays ?? 0 })));
   }
 
-  private toPrescriptionResponse(
+  private async toPrescriptionResponse(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
     row: PrescriptionWithItems,
     allergenNames: string[],
     onHandByDrugId: Record<string, number> | null = null,
@@ -2923,7 +2927,8 @@ export class EncounterService {
     interaction: InteractionCheckResult = NO_INTERACTION_CHECK,
     compliance: PrescriptionCompliance | null = null,
     pregnancy: PregnancyCheckResult = NO_PREGNANCY_CHECK,
-  ): PrescriptionDto {
+  ): Promise<PrescriptionDto> {
+    const [signer] = row.signedBy ? await this.userRepository.findFullNamesByIds(tx, tenantId, [row.signedBy]) : [];
     const documentKindById = new Map(row.documents.map((d) => [d.id, d.kind]));
     const kindOf = (item: PrescriptionWithItems['items'][number]) => {
       // Đã có đơn pháp lý: loại cố định theo đơn đã cấp mã. Còn nháp: tính theo ánh xạ HIỆN TẠI; chế độ chuẩn tắt thì chỉ báo “N”, “H” (hai loại này luôn tách tờ). Đơn cũ: không có loại.
@@ -2966,6 +2971,7 @@ export class EncounterService {
       prescriptionNo: row.prescriptionNo,
       signedAt: row.signedAt ? row.signedAt.toISOString() : null,
       signedBy: row.signedBy,
+      signedByName: signer?.fullName ?? null,
       printedAt: row.printedAt ? row.printedAt.toISOString() : null,
       supersedesId: row.supersedesId,
       amendmentReason: row.amendmentReason,

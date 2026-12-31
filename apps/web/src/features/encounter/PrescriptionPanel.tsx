@@ -229,7 +229,9 @@ export function PrescriptionPanel({
   /** Mở hộp "Sinh hiệu" của trang khám — nút "Nhập cân nặng"/"Cập nhật sinh hiệu" ở khối kiểm liều (#334). */
   onOpenVitals?: () => void;
 }) {
-  const doctorName = useAuthStore((s) => s.user?.displayName ?? s.user?.fullName) ?? '';
+  const currentUserName = useAuthStore((s) => s.user?.displayName ?? s.user?.fullName) ?? '';
+  // Đơn đã ký ghi tên người ký, không phải người đang xem hay in lại (#375).
+  const doctorName = prescription?.signedAt ? (prescription.signedByName ?? '') : currentUserName;
   const saveMutation = useSavePrescriptionItemsMutation(encounterId);
   const signMutation = useSignPrescriptionMutation(encounterId);
   const printMutation = usePrintPrescriptionMutation(encounterId);
@@ -1480,9 +1482,7 @@ function SplitDoseAlert({
 
 /** Kho Thuốc GĐ5 — khối "Mã đơn thuốc/BS kê đơn/Ngày kê" + "Chẩn đoán lâm sàng" (mockup đã duyệt).
  * Hiện ở CẢ đơn nháp lẫn đã ký — nháp hiện placeholder "Cấp khi ký đơn"/"Đang soạn" cho 2 trường
- * chỉ có ý nghĩa sau khi ký. `doctorName` là actor ĐANG ĐĂNG NHẬP (không phải resolve `signedBy` từ
- * server) — cùng cách `PrescriptionPrintView` dùng cho tiêu đề in, chấp nhận được vì `prescription.
- * create/sign` đều scope `personal` (chỉ chính bác sĩ phụ trách encounter mới kê/ký được đơn này). */
+ * chỉ có ý nghĩa sau khi ký. `doctorName`: người ký với đơn đã ký, người đang kê với đơn nháp (#375). */
 function PrescriptionInfoHeader({
   prescriptionNo,
   doctorName,

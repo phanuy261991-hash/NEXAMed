@@ -236,7 +236,8 @@ describe('HTTP e2e — che mã bệnh nhạy cảm', () => {
 
       // Bấm In: phiếu của người bệnh ghi đủ, có nhật ký; người không được đọc bệnh án thì không nhận chẩn đoán.
       const print = (t: string) => send('post', t, `encounters/${id}/clinical-orders/print`, {});
-      expect(ok(await print(token.admin)).diagnoses).toMatchObject([{ icd10Code: 'A54.0', type: 'PRIMARY' }]);
+      const doctorAccount = await privileged.userAccount.findUniqueOrThrow({ where: { id: doctorId } });
+      expect(ok(await print(token.admin))).toMatchObject({ doctorName: doctorAccount.displayName ?? doctorAccount.fullName, diagnoses: [{ icd10Code: 'A54.0', type: 'PRIMARY' }] });
       expect(await privileged.auditLog.count({ where: { tenantId: tenantA, entityId: id, action: 'encounter.restricted_diagnosis_printed' } })).toBe(1);
       const desk = await h.createUser(tenantA, { id: await h.createRoleWithPermissions(tenantA, `dx-${randomUUID().slice(0, 8)}`, [['clinical_order', 'read']]) }, 'rd-desk', [branchA]);
       expect(ok(await print(await h.login(tenantA, desk.username))).diagnoses).toBeNull();

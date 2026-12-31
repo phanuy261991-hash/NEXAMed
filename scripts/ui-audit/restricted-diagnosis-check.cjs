@@ -155,6 +155,8 @@ const vnDay = (days) => new Date(Date.now() + days * 86_400_000 + 7 * 3_600_000)
     await page.waitForTimeout(800);
     await masked('tab Kê đơn: chẩn đoán che');
     check('tab Kê đơn: tờ in ẩn trong trang cũng chưa có chẩn đoán đủ', !SECRET.test(await page.content()));
+    const byDoctor = (t) => t.includes('BS. KIEMHC chinh') && !/BS\. KIEMHC (quanly|inan)/.test(t);
+    check('đơn đã ký: "BS kê đơn" là người ký, không phải người xem', byDoctor(await page.locator('dl', { hasText: 'BS kê đơn' }).innerText()));
     const printRx = (p) => p.getByRole('button', { name: /^In (đơn|tất cả)/ }).first().click();
     await page.evaluate(() => (window.print = () => (window.__opened = true)));
     await printRx(page);
@@ -168,11 +170,13 @@ const vnDay = (days) => new Date(Date.now() + days * 86_400_000 + 7 * 3_600_000)
     await masked('người in đơn: màn hình vẫn che', pp);
     let paper = await printed(pp, () => printRx(pp));
     check('đơn thuốc in ghi đủ chẩn đoán', /A51/.test(paper) && /K29\.7/.test(paper) && !paper.includes(NOTICE), paper);
+    check('đơn thuốc in ghi tên người ký', byDoctor(paper), paper);
     await pp.context().close();
     await page.goto(`${WEB}/encounters/${id}`);
     await page.getByRole('button', { name: /Chỉ định cận lâm sàng/ }).first().click();
     await page.waitForTimeout(800);
     paper = await printed(page, () => page.getByRole('button', { name: /^In/ }).first().click());
+    check('phiếu chỉ định in ghi tên bác sĩ của lượt', byDoctor(paper), paper);
     check('phiếu chỉ định in ghi đủ chẩn đoán', /A51/.test(paper) && !paper.includes(NOTICE), paper);
 
     // Bệnh án in theo quyền của người in: mở hai tệp PDF ra xem (bản của quản lý che, có trang Phiếu thủ thuật).
