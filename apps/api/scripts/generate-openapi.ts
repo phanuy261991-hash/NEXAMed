@@ -208,6 +208,29 @@ import {
   savePregnancyStatusRequestSchema,
   updatePregnancyDrugRuleRequestSchema,
   createVaccineRequestSchema,
+  cancelMaternityPackChangeRequestSchema,
+  cancelMaternityPackRequestSchema,
+  createMaternityPackRequestSchema,
+  createMaternityPackTemplateRequestSchema,
+  deleteMaternityPackTemplateRequestSchema,
+  listMaternityPackTemplatesResponseSchema,
+  listMaternityPacksQuerySchema,
+  listMaternityPacksResponseSchema,
+  maternityPackChangePreviewRequestSchema,
+  maternityPackChangePreviewSchema,
+  maternityPackChangeRequestSchema,
+  maternityPackChangeResponseSchema,
+  maternityPackContextSchema,
+  maternityPackDetailSchema,
+  maternityPackRefundPreviewSchema,
+  maternityPackTemplateSchema,
+  openMaternityEpisodeRequestSchema,
+  patientMaternityPackQuerySchema,
+  patientMaternityPackSchema,
+  refundMaternityPackRequestSchema,
+  releaseMaternityUsageRequestSchema,
+  updateMaternityPackRequestSchema,
+  updateMaternityPackTemplateRequestSchema,
   createVaccinePackTemplateRequestSchema,
   listVaccinePackTemplatesResponseSchema,
   cancelVaccinePackRequestSchema,
@@ -3345,6 +3368,56 @@ registry.registerPath({
     409: errorResponse('Chưa bật gói Tiêm chủng (MODULE_NOT_ENABLED)'),
   },
 });
+
+// Gói thai sản (docs/DECISIONS.md #369): gói mẫu chung công ty; gói đã bán và tiền theo chi nhánh bán, lượt dùng ở mọi chi nhánh.
+type MaternityRoute = { method: 'get' | 'post' | 'put' | 'delete'; path: string; summary: string; permission: string; query?: z.ZodObject; body?: z.ZodTypeAny; response?: z.ZodTypeAny; conflict?: string };
+const MATERNITY_SELL = 'maternity_pack.sell';
+const MATERNITY_READ = 'maternity_pack.read';
+const maternityRoutes: MaternityRoute[] = [
+  { method: 'get', path: 'maternity-pack-templates', summary: 'Gói mẫu kèm giá hôm nay, và dịch vụ chọn được', permission: MATERNITY_READ, response: listMaternityPackTemplatesResponseSchema },
+  { method: 'post', path: 'maternity-pack-templates', summary: 'Thêm gói mẫu', permission: 'reference_catalog.manage', body: createMaternityPackTemplateRequestSchema, response: maternityPackTemplateSchema, conflict: 'Tên trùng' },
+  { method: 'put', path: 'maternity-pack-templates/{id}', summary: 'Sửa gói mẫu, thay cả danh sách dịch vụ', permission: 'reference_catalog.manage', body: updateMaternityPackTemplateRequestSchema, response: maternityPackTemplateSchema, conflict: 'Version không khớp hoặc tên trùng' },
+  { method: 'delete', path: 'maternity-pack-templates/{id}', summary: 'Xoá gói mẫu, gói đã bán giữ nguyên', permission: 'reference_catalog.manage', query: deleteMaternityPackTemplateRequestSchema, response: z.object({ ok: z.boolean() }), conflict: 'Version không khớp' },
+  { method: 'get', path: 'maternity-packs', summary: 'Danh sách gói của chi nhánh bán theo thẻ', permission: MATERNITY_READ, query: listMaternityPacksQuerySchema, response: listMaternityPacksResponseSchema },
+  { method: 'get', path: 'maternity-packs/export', summary: 'Xuất Excel danh sách gói', permission: MATERNITY_READ, query: listMaternityPacksQuerySchema },
+  { method: 'get', path: 'maternity-packs/context/{patientId}', summary: 'Hồ sơ thai kỳ và gói hiện có của người mua', permission: MATERNITY_SELL, response: maternityPackContextSchema },
+  { method: 'post', path: 'maternity-packs/context/{patientId}/episode', summary: 'Mở hồ sơ thai kỳ theo ngày đầu kỳ kinh cuối', permission: MATERNITY_SELL, body: openMaternityEpisodeRequestSchema, response: maternityPackContextSchema, conflict: 'Đã có hồ sơ thai kỳ đang mở' },
+  { method: 'get', path: 'maternity-packs/patient/{patientId}', summary: 'Gói đang dùng của người bệnh và dịch vụ của lượt khám đã tính vào gói', permission: MATERNITY_READ, query: patientMaternityPackQuerySchema, response: patientMaternityPackSchema },
+  { method: 'post', path: 'maternity-packs/usages/{usageId}/charge', summary: 'Chuyển dịch vụ trong gói sang thu lẻ, bắt buộc lý do', permission: MATERNITY_SELL, body: releaseMaternityUsageRequestSchema, response: patientMaternityPackSchema, conflict: 'Lượt đã trả hoặc gói đã đổi trạng thái (MATERNITY_PACK_STATE)' },
+  { method: 'post', path: 'maternity-packs/usages/{usageId}/release', summary: 'Trả lượt khi người bệnh không làm dịch vụ', permission: MATERNITY_SELL, body: releaseMaternityUsageRequestSchema, response: patientMaternityPackSchema, conflict: 'Dịch vụ đã làm hoặc lượt đã trả' },
+  { method: 'post', path: 'maternity-packs', summary: 'Lưu nháp hoặc chốt gói và chuyển Thu ngân', permission: MATERNITY_SELL, body: createMaternityPackRequestSchema, response: maternityPackDetailSchema, conflict: 'Thai kỳ đã có gói' },
+  { method: 'get', path: 'maternity-packs/{id}', summary: 'Chi tiết gói; chi nhánh khác không thấy tiền', permission: MATERNITY_READ, response: maternityPackDetailSchema },
+  { method: 'put', path: 'maternity-packs/{id}', summary: 'Sửa gói chưa thu tiền', permission: MATERNITY_SELL, body: updateMaternityPackRequestSchema, response: maternityPackDetailSchema, conflict: 'Version không khớp hoặc gói đã đổi trạng thái' },
+  { method: 'post', path: 'maternity-packs/{id}/cancel', summary: 'Huỷ gói chưa thu tiền', permission: MATERNITY_SELL, body: cancelMaternityPackRequestSchema, response: maternityPackDetailSchema, conflict: 'Version không khớp hoặc gói đã đổi trạng thái' },
+  { method: 'post', path: 'maternity-packs/{id}/change-preview', summary: 'Xem trước tiền thu thêm khi đổi dịch vụ hoặc đổi gói', permission: MATERNITY_SELL, body: maternityPackChangePreviewRequestSchema, response: maternityPackChangePreviewSchema },
+  { method: 'post', path: 'maternity-packs/{id}/changes', summary: 'Đổi dịch vụ của lượt chưa dùng hoặc đổi gói', permission: MATERNITY_SELL, body: maternityPackChangeRequestSchema, response: maternityPackChangeResponseSchema, conflict: 'Version không khớp hoặc gói đang có lần đổi chờ thu' },
+  { method: 'post', path: 'maternity-packs/{id}/changes/cancel', summary: 'Huỷ lần đổi đang chờ thu thêm', permission: MATERNITY_SELL, body: cancelMaternityPackChangeRequestSchema, response: maternityPackDetailSchema, conflict: 'Version không khớp' },
+  { method: 'get', path: 'maternity-packs/{id}/refund-preview', summary: 'Số tiền hoàn: đã trả trừ phần đã dùng theo giá trong gói', permission: 'invoice.refund', response: maternityPackRefundPreviewSchema },
+  { method: 'post', path: 'maternity-packs/{id}/refund', summary: 'Huỷ gói và hoàn tiền', permission: 'invoice.refund', body: refundMaternityPackRequestSchema, response: maternityPackDetailSchema, conflict: 'Version không khớp hoặc gói đã đổi trạng thái' },
+];
+for (const r of maternityRoutes) {
+  const params = [...r.path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!);
+  registry.registerPath({
+    method: r.method,
+    path: `/api/v1/${r.path}`,
+    tags: ['maternity-pack'],
+    summary: `"Gói thai sản": ${r.summary}`,
+    security: [{ bearerAuth: [] }],
+    request: {
+      ...(params.length > 0 ? { params: z.object(Object.fromEntries(params.map((p) => [p, z.string().uuid()]))) } : {}),
+      ...(r.query ? { query: r.query } : {}),
+      ...(r.body ? { body: { content: { 'application/json': { schema: r.body } } } } : {}),
+    },
+    responses: {
+      200: r.response ? jsonResponse('Thành công', envelope(r.response)) : { description: 'Tệp Excel', content: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': { schema: z.string() } } },
+      ...(r.body || r.query ? { 400: errorResponse('Dữ liệu không hợp lệ') } : {}),
+      401: errorResponse('Thiếu hoặc sai access token'),
+      403: errorResponse(`Không có quyền ${r.permission}`),
+      ...(params.length > 0 ? { 404: errorResponse('Không tìm thấy, hoặc thuộc công ty khác') } : {}),
+      ...(r.conflict ? { 409: errorResponse(r.conflict) } : {}),
+    },
+  });
+}
 
 // Gói tiêm MẪU (docs/DECISIONS.md #341 lát 3a) — dữ liệu chung cả công ty, quyền dùng lại vaccine_catalog.*
 registry.registerPath({

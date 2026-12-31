@@ -228,7 +228,7 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
     await page.goto(`${WEB}/antenatal-register`);
     await row(page, van).waitFor();
     check('bác sĩ khám: thấy HIV, PARA, lần có thai', has(await row(page, van).innerText(), ['Dương tính', 'PARA 1-0-1-1, sinh mổ 2022']) && !(await row(page, van).innerText()).includes('Hạn chế'), await row(page, van).innerText());
-    check('menu Khám bệnh có Sổ khám thai', (await page.getByRole('link', { name: 'Sổ khám thai' }).count()) === 1);
+    check('menu Sản phụ khoa có Sổ khám thai', (await page.getByRole('link', { name: 'Sổ khám thai' }).count()) === 1);
     const rp = await open(desk.username);
     await rp.goto(`${WEB}/antenatal-register`);
     await rp.waitForTimeout(800);

@@ -78,26 +78,26 @@ describe('allocateCollectionToGroups', () => {
     ];
     const result = allocateCollectionToGroups(900_000, lines); // đã chiết khấu 10% toàn phiếu
     expect(result.EXAM + result.PARACLINICAL + result.DRUG + result.PACKAGE).toBe(900_000);
-    expect(result).toEqual({ EXAM: 180_000, PARACLINICAL: 270_000, DRUG: 450_000, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0 });
+    expect(result).toEqual({ EXAM: 180_000, PARACLINICAL: 270_000, DRUG: 450_000, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0, MATERNITY_PACK: 0 });
   });
 
   it('chiết khấu RIÊNG của dòng làm giảm tỉ trọng của nhóm đó', () => {
     const lines = [line({ sourceServiceItemId: 's', lineTotal: 100_000, discountType: 'PERCENT', discountValue: 50 }), line({ sourceStockIssueLineId: 'd', lineTotal: 50_000 })];
     expect(lineNetWeight(lines[0]!)).toBe(50_000);
-    expect(allocateCollectionToGroups(100_000, lines)).toEqual({ EXAM: 50_000, PARACLINICAL: 0, DRUG: 50_000, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0 });
+    expect(allocateCollectionToGroups(100_000, lines)).toEqual({ EXAM: 50_000, PARACLINICAL: 0, DRUG: 50_000, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0, MATERNITY_PACK: 0 });
   });
 
   it('phiếu không có dòng → dồn vào Khám bệnh', () => {
-    expect(allocateCollectionToGroups(70_000, [])).toEqual({ EXAM: 70_000, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0 });
+    expect(allocateCollectionToGroups(70_000, [])).toEqual({ EXAM: 70_000, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0, MATERNITY_PACK: 0 });
   });
 
   it('hoá đơn gói tiêm (một dòng nguồn gói) → cả số tiền vào "Gói tiêm"', () => {
-    expect(allocateCollectionToGroups(2_574_500, [line({ sourceVaccinePackId: 'p', lineTotal: 2_574_500 })])).toEqual({ EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 2_574_500, VACCINATION: 0 });
+    expect(allocateCollectionToGroups(2_574_500, [line({ sourceVaccinePackId: 'p', lineTotal: 2_574_500 })])).toEqual({ EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 2_574_500, VACCINATION: 0, MATERNITY_PACK: 0 });
   });
 
   it('hoàn tiền (số âm) trừ vào đúng nhóm theo cùng tỉ trọng', () => {
     const lines = [line({ sourceServiceItemId: 's', lineTotal: 100_000 }), line({ sourceStockIssueLineId: 'd', lineTotal: 100_000 })];
-    expect(allocateCollectionToGroups(-100_000, lines)).toEqual({ EXAM: -50_000, PARACLINICAL: 0, DRUG: -50_000, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0 });
+    expect(allocateCollectionToGroups(-100_000, lines)).toEqual({ EXAM: -50_000, PARACLINICAL: 0, DRUG: -50_000, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0, MATERNITY_PACK: 0 });
   });
 });
 

@@ -27,8 +27,10 @@ import {
   pageAfterCursor,
   resolveDoctorDepartmentRouting,
   vietnamDayRange,
+  MATERNITY_PACK_PORT,
   type ClinicConfigReaderPort,
   type DoctorDirectoryPort,
+  type MaternityPackPort,
   type ParaclinicalProgressReaderPort,
   type ReceptionListTab,
 } from '@nexamed/core';
@@ -160,6 +162,7 @@ export class ReceptionService {
     @Inject(DOCTOR_DIRECTORY_PORT) private readonly doctorDirectory: DoctorDirectoryPort,
     @Inject(PARACLINICAL_PROGRESS_READER_PORT) private readonly paraclinicalProgress: ParaclinicalProgressReaderPort,
     @Inject(WORK_SHIFT_ASSIGNMENT_READER_PORT) private readonly workShiftAssignmentReader: WorkShiftAssignmentReaderPort,
+    @Inject(MATERNITY_PACK_PORT) private readonly maternityPacks: MaternityPackPort,
   ) {}
 
   /**
@@ -266,7 +269,7 @@ export class ReceptionService {
         meta,
       });
       await this.encounterServiceItemRepository.createMany(tx, tenantId, actorId, created.id, mapServiceItems(dto.services));
-      await this.createInvoiceForEncounter(tx, tenantId, actorId, created.id, dto.patientId, meta);
+      await this.createInvoiceForEncounter(tx, tenantId, actorId, created.id, dto.patientId, dto.services, meta);
       if (hasAnyVitalSign(dto)) {
         assertSpecialtyMeasuresAllowed(created.specialty, dto);
         await this.createIntakeVitalSign(tx, tenantId, actorId, created.id, dto, meta);
@@ -326,7 +329,7 @@ export class ReceptionService {
       }
 
       await this.encounterServiceItemRepository.createMany(tx, tenantId, actorId, created.id, mapServiceItems(dto.services));
-      await this.createInvoiceForEncounter(tx, tenantId, actorId, created.id, dto.patientId, meta);
+      await this.createInvoiceForEncounter(tx, tenantId, actorId, created.id, dto.patientId, dto.services, meta);
 
       await writeAuditLog(tx, tenantId, {
         actorId,
@@ -398,9 +401,25 @@ export class ReceptionService {
    * ngân xử lý ở màn thanh toán). Đủ tiền → trừ ví + đánh dấu PAID ngay, bệnh nhân vào thẳng hàng
    * đợi khám không qua quầy. Không đủ/không có ví → bỏ qua, phiếu giữ nguyên UNPAID như trước đây.
    */
-  private async createInvoiceForEncounter(tx: Prisma.TransactionClient, tenantId: string, actorId: string, encounterId: string, patientId: string, meta: RequestMeta): Promise<void> {
+  private async createInvoiceForEncounter(tx: Prisma.TransactionClient, tenantId: string, actorId: string, encounterId: string, patientId: string, services: EncounterServiceItemInput[], meta: RequestMeta): Promise<void> {
     const serviceItems = await this.encounterServiceItemRepository.findByEncounterId(tx, tenantId, encounterId);
-    const invoice = await this.invoiceRepository.createFromServiceItems(tx, tenantId, actorId, encounterId, serviceItems);
+    // Gói thai sản (#369): dịch vụ còn lượt thì trừ lượt, không lên hoá đơn. `createMany` không trả id nên ghép lý do thu lẻ theo loại khám và loại giá.
+    const priceKey = (i: { examTypeCode: string; priceTypeCode?: string | null; unitCode?: string | null }) => [i.examTypeCode, i.priceTypeCode ?? '', i.unitCode ?? ''].join('|');
+    const optOut = new Map(services.map((s) => [priceKey(s), s.packOptOutReason]));
+    const covered = await this.maternityPacks.cover(
+      tx,
+      { tenantId, encounterId, patientId, actorId, ip: meta.ip, userAgent: meta.userAgent },
+      serviceItems.map((i) => ({
+        source: 'SERVICE_ITEM' as const,
+        sourceId: i.id,
+        kind: 'EXAM_TYPE' as const,
+        ref: i.examTypeCode,
+        quantity: i.quantity,
+        listPrice: i.examTypePrice === null ? null : Number(i.examTypePrice),
+        optOutReason: optOut.get(priceKey(i)),
+      })),
+    );
+    const invoice = await this.invoiceRepository.createFromServiceItems(tx, tenantId, actorId, encounterId, serviceItems.filter((i) => !covered.has(i.id)));
     if (!invoice) {
       return;
     }

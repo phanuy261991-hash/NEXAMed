@@ -43,7 +43,7 @@ function ClinicalCard({ patient }: { patient: PatientDetail }) {
   if (rows.length === 0 && !hasObstetric) return null;
 
   return (
-    <Card
+    <ProfileCard
       action={
         (care.screenings.length > 0 || care.canUpdate) && (
           <Button type="button" variant="secondary" className="px-3 py-1.5 text-[13px]" onClick={() => setOpen(true)}>
@@ -54,7 +54,7 @@ function ClinicalCard({ patient }: { patient: PatientDetail }) {
       rows={rows}
     >
       {open && <ScreeningTimelineDialog patient={toGynPatient(patient)} care={care} encounterId={null} onReload={async () => (await query.refetch()).data} onClose={() => setOpen(false)} />}
-    </Card>
+    </ProfileCard>
   );
 }
 
@@ -67,7 +67,7 @@ function DueCard({ patient }: { patient: PatientDetail }) {
   const dueOn = query.data?.dueOn;
   if (!dueOn) return null;
   return (
-    <Card
+    <ProfileCard
       action={
         canBook && (
           <Button type="button" variant="info" className="px-3 py-1.5 text-[13px]" onClick={() => navigate(bookingHref({ patientName: patient.fullName, phone: patient.phone, doctorId: null, followUpDate: dueOn }, today, 'Khám phụ khoa'))}>
@@ -83,15 +83,16 @@ function DueCard({ patient }: { patient: PatientDetail }) {
   );
 }
 
-function Card({ action, rows, children }: { action: ReactNode; rows: readonly (readonly [string, string])[]; children?: ReactNode }) {
+/** Thẻ nhãn, giá trị ở hồ sơ bệnh nhân. */
+export function ProfileCard({ title = 'Phụ khoa', empty = 'Chưa ghi nhận.', action, rows, children }: { title?: string; empty?: string; action: ReactNode; rows: readonly (readonly [string, string])[]; children?: ReactNode }) {
   return (
-    <section className="rounded-lg border border-slate-200 bg-white shadow-sm" aria-label="Phụ khoa">
+    <section className="rounded-lg border border-slate-200 bg-white shadow-sm" aria-label={title}>
       <div className="flex min-h-[52px] items-center justify-between gap-3 border-b border-slate-100 px-5 py-2.5">
-        <h2 className="text-sm font-semibold text-slate-800">Phụ khoa</h2>
+        <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
         {action}
       </div>
       {rows.length === 0 ? (
-        <p className="px-5 py-3.5 text-sm text-slate-600">Chưa ghi nhận.</p>
+        <p className="px-5 py-3.5 text-sm text-slate-600">{empty}</p>
       ) : (
         <dl className="grid gap-y-1.5 px-5 py-3.5 text-sm">
           {rows.map(([label, value]) => (

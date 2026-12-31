@@ -336,6 +336,8 @@ export class DashboardService {
           sourceVaccinePackId: row.sourceVaccinePackId,
           sourceVaccinePackChangeId: row.sourceVaccinePackChangeId,
           sourceVaccinationOrderItemId: row.sourceVaccinationOrderItemId,
+          sourceMaternityPackId: row.sourceMaternityPackId,
+          sourceMaternityPackChangeId: row.sourceMaternityPackChangeId,
         });
       }
       linesByInvoice.set(row.invoiceId, entry);

@@ -18,7 +18,7 @@ import { InvoiceService } from './invoice.service';
 
 /**
  * Hoá đơn "Gói tiêm" (docs/DECISIONS.md #341 lát 3b) — KHÔNG có lượt khám nên không đi đường `billing/invoices/:encounterId`; định danh bằng id hoá đơn, chỉ nhận
- * hoá đơn loại `VACCINE_PACK` của chi nhánh đang làm (loại khác / chi nhánh khác → 404). Cùng quyền và cùng thao tác với hoá đơn khám (thu, thu bằng ví, huỷ thu,
+ * hoá đơn loại `VACCINE_PACK` hoặc `MATERNITY_PACK` (gói thai sản #369, hoàn tiền làm ở màn Gói thai sản) của chi nhánh đang làm (loại khác / chi nhánh khác → 404). Cùng quyền và cùng thao tác với hoá đơn khám (thu, thu bằng ví, huỷ thu,
  * hoàn, lưu tạm, in); không có chiết khấu (giá gói chốt lúc bán) và không hoàn từng dòng (cả gói là một dòng). Không gắn `entityIdParam`: hoá đơn gói không
  * thuộc lượt khám nào để mở quyền xem khẩn cấp theo hồ sơ.
  */

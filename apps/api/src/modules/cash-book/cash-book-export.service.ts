@@ -20,6 +20,8 @@ const LEDGER_ENTRY_TYPE_LABELS: Record<CashBookLedgerResponse['entries'][number]
   INVOICE_REFUND: 'Hoàn tiền khám',
   VACCINE_PACK_PAYMENT: 'Thu tiền gói tiêm',
   VACCINE_PACK_REFUND: 'Hoàn tiền gói tiêm',
+  MATERNITY_PACK_PAYMENT: 'Thu tiền gói thai sản',
+  MATERNITY_PACK_REFUND: 'Hoàn tiền gói thai sản',
   VOUCHER_INCOME: 'Phiếu thu',
   VOUCHER_EXPENSE: 'Phiếu chi',
   TRANSFER_IN: 'Chuyển quỹ đến',

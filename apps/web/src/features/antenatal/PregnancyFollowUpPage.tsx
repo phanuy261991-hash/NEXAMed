@@ -27,7 +27,7 @@ const ABORTION_TAB = 'kham-lai';
 
 /** Trang "Theo dõi thai kỳ" (gói Sản phụ khoa S3): thai phụ của chi nhánh, ai cần gọi thì ở trên. Lễ tân dùng được nên chỉ có tuổi thai và việc cần hẹn. */
 export function PregnancyFollowUpPage() {
-  useBreadcrumb([{ label: 'Khám bệnh' }, { label: 'Theo dõi thai kỳ' }]);
+  useBreadcrumb([{ label: 'Sản phụ khoa' }, { label: 'Theo dõi thai kỳ' }]);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const canSeeAbortion = useCanSeeAbortionFollowUps();

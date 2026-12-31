@@ -12,6 +12,7 @@ import { PermissionDeniedPage } from '../../shared/ui/PermissionDeniedPage';
 import { DrugInteractionPane } from '../drug-interaction/DrugInteractionPane';
 import { PregnancyDrugPane } from '../pregnancy-drug/PregnancyDrugPane';
 import { ContraceptiveTypePane } from '../gyn-care/ContraceptiveTypePane';
+import { MaternityPackTemplatePane } from '../maternity-pack/MaternityPackTemplatePane';
 import { IngredientDosePane } from '../ingredient-dose/IngredientDosePane';
 import { ModulePackGate } from '../module-pack/ModulePackGate';
 import { useModulePackEnabled } from '../module-pack/module-pack.queries';
@@ -49,12 +50,14 @@ const PILLS: ConfigScreenPill[] = [
   { key: 'antenatal-schedule', label: 'Mốc khám thai', permission: ['antenatal_exam', 'read'] },
   // Gói Sản phụ khoa S7 (#368): cùng điều kiện với "Mốc khám thai".
   { key: 'contraceptive-type', label: 'Loại tránh thai', permission: ['reference_catalog', 'read'] },
+  // Gói thai sản mẫu (#369): cùng điều kiện.
+  { key: 'maternity-pack', label: 'Gói thai sản', permission: ['maternity_pack', 'read'] },
   { key: 'exam-type', label: 'Dịch vụ khám', permission: ['reference_catalog', 'read'] },
   { key: 'advice-template', label: 'Mẫu lời dặn', permission: ['advice_template', 'read'] },
 ];
 
 /** Pill của gói Sản phụ khoa: chỉ hiện khi có chi nhánh bật loại này. */
-const OBSTETRIC_PILLS = new Set(['antenatal-schedule', 'contraceptive-type']);
+const OBSTETRIC_PILLS = new Set(['antenatal-schedule', 'contraceptive-type', 'maternity-pack']);
 /** Pill thuộc gói "Tiêm chủng" — chỉ hiện khi công ty bật gói. */
 const VACCINATION_PILLS = new Set(['vaccine', 'vaccine-pack']);
 
@@ -97,6 +100,7 @@ export function CatalogClinicalPage() {
       )}
       {activePillKey === 'antenatal-schedule' && <AntenatalSchedulePane />}
       {activePillKey === 'contraceptive-type' && <ContraceptiveTypePane />}
+      {activePillKey === 'maternity-pack' && <MaternityPackTemplatePane />}
       {activePillKey === 'exam-type' &&<ReferenceCatalogPane category="EXAM_TYPE" categoryLabel="Dịch vụ khám" />}
       {activePillKey === 'advice-template' && <AdviceTemplatePane />}
     </ConfigScreenShell>

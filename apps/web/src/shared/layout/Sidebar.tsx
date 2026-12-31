@@ -20,6 +20,7 @@ import {
   Baby,
   GenderFemale,
   Notebook,
+  Package,
   GearSix,
   GraduationCap,
   House,
@@ -98,7 +99,10 @@ import { useAutoCollapseSidebarOnNavigate, useSidebar } from './sidebar.context'
 const EXAMINATION_GROUP_PATH = '/reception/doctor-queue';
 const PREGNANCY_FOLLOW_UP_PATH = '/pregnancy-follow-ups';
 const GYN_FOLLOW_UP_PATH = '/gyn-follow-ups';
+const MATERNITY_PACK_PATH = '/maternity-packs';
 const ANTENATAL_REGISTER_PATH = '/antenatal-register';
+/** Nhóm "Sản phụ khoa" (#369). */
+const OBSTETRIC_GROUP_PATHS = [PREGNANCY_FOLLOW_UP_PATH, GYN_FOLLOW_UP_PATH, ANTENATAL_REGISTER_PATH, MATERNITY_PACK_PATH];
 /** Nhóm "Liên thông" (#353, thay chỗ cũ trong "Quản trị"): mỗi mục chỉ hiện khi loại liên thông đó đang bật và người dùng có quyền của route; không mục nào hiện thì ẩn cả nhóm. */
 const INTEROP_SUBMISSIONS_PATH = '/prescription-interop/submissions';
 const VACCINATION_SUBMISSIONS_PATH = '/vaccination-interop/submissions';
@@ -242,8 +246,9 @@ export function Sidebar() {
       !location.pathname.startsWith(EXAMINATION_GROUP_PATH),
   );
   const [examinationGroupOpen, setExaminationGroupOpen] = useState(
-    [EXAMINATION_GROUP_PATH, PREGNANCY_FOLLOW_UP_PATH, ANTENATAL_REGISTER_PATH, GYN_FOLLOW_UP_PATH].some((path) => location.pathname.startsWith(path)),
+    location.pathname.startsWith(EXAMINATION_GROUP_PATH),
   );
+  const [obstetricGroupOpen, setObstetricGroupOpen] = useState(OBSTETRIC_GROUP_PATHS.some((path) => location.pathname.startsWith(path)));
   const [paraclinicalGroupOpen, setParaclinicalGroupOpen] = useState(location.pathname.startsWith(PARACLINICAL_GROUP_PATH));
   const [vaccinationGroupOpen, setVaccinationGroupOpen] = useState(location.pathname.startsWith(`${VACCINATION_GROUP_PATH}/`));
   const [patientRecordsGroupOpen, setPatientRecordsGroupOpen] = useState(
@@ -378,7 +383,9 @@ export function Sidebar() {
   const hasObstetric = useBranchSpecialties().includes('obstetric');
   const canSeePregnancyFollowUp = useHasPermission('pregnancy_follow_up', 'read') && hasObstetric;
   const canSeeGynFollowUp = useHasPermission('gyn_follow_up', 'read') && hasObstetric;
+  const canSeeMaternityPack = useHasPermission('maternity_pack', 'read') && hasObstetric;
   const canSeeAntenatalRegister = useHasPermission('antenatal_register', 'read') && hasObstetric;
+  const canSeeObstetricGroup = canSeePregnancyFollowUp || canSeeGynFollowUp || canSeeAntenatalRegister || canSeeMaternityPack;
   // Chấm số bệnh nhân có kết quả cận lâm sàng mới chưa xem ở "Hàng đợi khám" (#221).
   const doctorUnseenResultsQuery = useDoctorUnseenResultsQuery(canSeeDoctorQueue);
   const doctorUnseenResultCount = doctorUnseenResultsQuery.data?.patientCount ?? 0;
@@ -425,6 +432,7 @@ export function Sidebar() {
   const staffScheduleBadge = leavePendingCount + submissionPendingCount + swapUnseenCount;
   const receptionGroupExpanded = receptionGroupOpen && !collapsed;
   const examinationGroupExpanded = examinationGroupOpen && !collapsed;
+  const obstetricGroupExpanded = obstetricGroupOpen && !collapsed;
   const paraclinicalGroupExpanded = paraclinicalGroupOpen && !collapsed;
   const vaccinationGroupExpanded = vaccinationGroupOpen && !collapsed;
   const patientRecordsGroupExpanded = patientRecordsGroupOpen && !collapsed;
@@ -495,7 +503,7 @@ export function Sidebar() {
             </li>
           )}
 
-          {(canSeeDoctorQueue || canSeePregnancyFollowUp || canSeeAntenatalRegister || canSeeGynFollowUp) && (
+          {canSeeDoctorQueue && (
             <li>
               <button
                 type="button"
@@ -530,10 +538,7 @@ export function Sidebar() {
               </button>
               {examinationGroupExpanded && (
                 <ul className="mt-0.5 flex flex-col gap-0.5 border-l border-slate-800 pl-3.5">
-                  {canSeeDoctorQueue && <NavItem to={EXAMINATION_GROUP_PATH} label="Hàng đợi khám" icon={ListChecks} collapsed={false} indent badge={doctorUnseenResultCount} badgeTone="emerald" />}
-                  {canSeePregnancyFollowUp && <NavItem to={PREGNANCY_FOLLOW_UP_PATH} label="Theo dõi thai kỳ" icon={Baby} collapsed={false} indent />}
-                  {canSeeGynFollowUp && <NavItem to={GYN_FOLLOW_UP_PATH} label="Theo dõi phụ khoa" icon={GenderFemale} collapsed={false} indent />}
-                  {canSeeAntenatalRegister && <NavItem to={ANTENATAL_REGISTER_PATH} label="Sổ khám thai" icon={Notebook} collapsed={false} indent />}
+                  <NavItem to={EXAMINATION_GROUP_PATH} label="Hàng đợi khám" icon={ListChecks} collapsed={false} indent badge={doctorUnseenResultCount} badgeTone="emerald" />
                 </ul>
               )}
             </li>
@@ -579,6 +584,49 @@ export function Sidebar() {
                   {canSeeClinicalOrderBook && <NavItem to="/paraclinical/orders" label="Phiếu chỉ định" icon={ClipboardText} collapsed={false} indent />}
                   {canSeeResultLookup && <NavItem to="/paraclinical/results" label="Tra cứu kết quả" icon={ListMagnifyingGlass} collapsed={false} indent />}
                   {canSeeLabPartner && <NavItem to="/paraclinical/partner" label="Gửi mẫu đối tác" icon={PaperPlaneTiltIcon} collapsed={false} indent badge={labPartnerAwaitingApproval} badgeTone="emerald" />}
+                </ul>
+              )}
+            </li>
+          )}
+
+          {/* "Sản phụ khoa" (#369): mọi trang của gói Sản phụ khoa ở một nhóm riêng; chi nhánh không bật loại này thì ẩn cả nhóm. */}
+          {canSeeObstetricGroup && (
+            <li>
+              <button
+                type="button"
+                title={collapsed ? 'Sản phụ khoa' : undefined}
+                onClick={() => {
+                  if (collapsed) {
+                    setCollapsed(false);
+                    setObstetricGroupOpen(true);
+                  } else {
+                    setObstetricGroupOpen((v) => !v);
+                  }
+                }}
+                aria-expanded={obstetricGroupExpanded}
+                className={`flex w-full items-center gap-3 rounded-md py-2 text-base font-medium text-slate-100 transition-colors hover:bg-slate-800/60 hover:text-white ${
+                  collapsed ? 'justify-center px-2' : 'px-3'
+                }`}
+              >
+                <GenderFemale size={collapsed ? 20 : 18} weight="regular" aria-hidden="true" className="flex-shrink-0" />
+                {!collapsed && (
+                  <>
+                    <span className="truncate text-left">Sản phụ khoa</span>
+                    <CaretRight
+                      size={13}
+                      weight="bold"
+                      aria-hidden="true"
+                      className={`ml-auto flex-shrink-0 transition-transform ${obstetricGroupExpanded ? 'rotate-90' : ''}`}
+                    />
+                  </>
+                )}
+              </button>
+              {obstetricGroupExpanded && (
+                <ul className="mt-0.5 flex flex-col gap-0.5 border-l border-slate-800 pl-3.5">
+                  {canSeePregnancyFollowUp && <NavItem to={PREGNANCY_FOLLOW_UP_PATH} label="Theo dõi thai kỳ" icon={Baby} collapsed={false} indent />}
+                  {canSeeGynFollowUp && <NavItem to={GYN_FOLLOW_UP_PATH} label="Theo dõi phụ khoa" icon={GenderFemale} collapsed={false} indent />}
+                  {canSeeAntenatalRegister && <NavItem to={ANTENATAL_REGISTER_PATH} label="Sổ khám thai" icon={Notebook} collapsed={false} indent />}
+                  {canSeeMaternityPack && <NavItem to={MATERNITY_PACK_PATH} label="Gói thai sản" icon={Package} collapsed={false} indent />}
                 </ul>
               )}
             </li>

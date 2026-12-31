@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import type { PatientDetail } from '@nexamed/shared';
+import type { PatientAddress } from '@nexamed/shared';
 import { useAllWardsQuery, useProvincesQuery } from '../geo/geo.queries';
 import { formatAddressLine } from './patient-form.utils';
 
 /** Địa chỉ một dòng để điền sẵn vào giấy in. Danh mục tỉnh, phường tải lỗi thì phần đó hiện mã, không chặn việc in. */
-export function usePatientAddressLine(patient: PatientDetail | undefined): { line: string; isLoading: boolean } {
+export function usePatientAddressLine(patient: { address: PatientAddress | null } | undefined): { line: string; isLoading: boolean } {
   const provinces = useProvincesQuery();
   const wards = useAllWardsQuery();
   const line = useMemo(() => {

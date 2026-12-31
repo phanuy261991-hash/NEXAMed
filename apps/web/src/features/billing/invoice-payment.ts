@@ -15,6 +15,8 @@ export function invoiceKindLabel(invoice: InvoiceKind): string {
       return 'Tiêm chủng';
     case 'VACCINE_PACK':
       return invoice.packTopUp ? 'Thu thêm khi đổi sản phẩm' : 'Gói tiêm đã chốt';
+    case 'MATERNITY_PACK':
+      return invoice.packTopUp ? 'Thu thêm khi đổi gói' : 'Gói thai sản';
     default:
       return 'Khám bệnh';
   }
@@ -91,6 +93,8 @@ function sourceOf(line: InvoiceLine): { key: string; label: string } {
       return { key: 'SERVICE', label: 'Dịch vụ khám' };
     case 'VACCINE_PACK':
       return { key: 'VACCINE_PACK', label: 'Gói tiêm' };
+    case 'MATERNITY_PACK':
+      return { key: 'MATERNITY_PACK', label: 'Gói thai sản' };
     case 'PARACLINICAL':
       return { key: `CLS:${line.clinicalOrderNo ?? ''}`, label: `Cận lâm sàng · Phiếu chỉ định ${line.clinicalOrderNo ?? ''}` };
     case 'VACCINATION':
@@ -113,7 +117,10 @@ export function groupInvoiceLines(lines: InvoiceLine[]): InvoiceLineGroup[] {
   return [...groups.values()];
 }
 
+/** Phiếu của một gói trả trước: không có lượt khám, mở và thu theo id của phiếu. */
+export const isPackInvoice = (invoiceType: Invoice['invoiceType']): boolean => invoiceType === 'VACCINE_PACK' || invoiceType === 'MATERNITY_PACK';
+
 /** Đường dẫn mở một phiếu anh em: phiếu gói mở theo id, phiếu của lượt khám mở bằng `?invoiceId=`. */
 export function invoicePath(encounterId: string, invoice: Pick<InvoiceSibling, 'invoiceId' | 'invoiceType'>): string {
-  return invoice.invoiceType === 'VACCINE_PACK' ? `/billing/pack/${invoice.invoiceId}` : `/billing/${encounterId}?invoiceId=${invoice.invoiceId}`;
+  return isPackInvoice(invoice.invoiceType) ? `/billing/pack/${invoice.invoiceId}` : `/billing/${encounterId}?invoiceId=${invoice.invoiceId}`;
 }

@@ -20,6 +20,7 @@ import { PatientClinicalKpiRow } from './PatientClinicalKpiRow';
 import { PatientAdministrativeInfoCard } from './PatientAdministrativeInfoCard';
 import { PatientAbortionCard } from '../abortion-record/PatientAbortionCard';
 import { GynCareProfileCard } from '../gyn-care/GynCareProfileCard';
+import { MaternityPackProfileCard } from '../maternity-pack/MaternityPackBlock';
 import { ObgynHistoryCard } from '../obgyn-history/ObgynHistoryCard';
 import { BirthHistoryProfileCard } from '../birth-history/BirthHistoryCard';
 import { ImmunizationProfileCard } from '../vaccination-interop/ImmunizationProfileCard';
@@ -218,6 +219,7 @@ export function PatientDetailPage() {
           <PatientAdministrativeInfoCard patient={patient} onEdit={canEdit ? () => setEditing(true) : undefined} />
           <BirthHistoryProfileCard patientId={patient.id} patientName={patient.fullName} locked={merged} />
           {patient.gender !== 'male' && <ObgynHistoryCard patient={patient} variant="profile" showEmpty locked={merged} />}
+          {patient.gender !== 'male' && <MaternityPackProfileCard patient={patient} />}
           {patient.gender === 'female' && <GynCareProfileCard patient={patient} />}
           {patient.gender !== 'male' && <PatientAbortionCard patient={patient} />}
           <ImmunizationProfileCard patientId={patient.id} patientName={patient.fullName} locked={merged} />

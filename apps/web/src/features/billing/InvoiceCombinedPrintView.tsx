@@ -3,6 +3,7 @@ import { formatPrintDate } from '../../shared/format/print-date';
 import { formatVnd } from '../../shared/format/currency';
 import { PrintDocument } from '../../shared/print/PrintDocument';
 import { formatInsurancePrintValue } from '../insurance-card/insurance-print';
+import { CoveredLinesPrint } from './CoveredLinesPrint';
 
 // Trình duyệt mặc định BỎ nền khi in — nhãn "CHƯA THU" nền đen chữ trắng sẽ biến mất nếu không ép.
 const KEEP_BACKGROUND = '[print-color-adjust:exact] [-webkit-print-color-adjust:exact]';
@@ -62,6 +63,7 @@ function InvoiceGroup({ invoice }: { invoice: Invoice }) {
           ))}
         </tbody>
       </table>
+      <CoveredLinesPrint lines={invoice.coveredLines} />
       <div className="flex flex-col items-end gap-0.5 px-2 pt-1 text-[13px]">
         {invoice.discountAmount > 0 && (
           <>

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { invoiceStatusSchema, invoiceTypeSchema } from './billing';
+import { maternityPackCoveredLineSchema, maternityPackOptOutReasonSchema } from './maternity-pack';
 import { pregnancyPrintSchema } from './pregnancy-episode';
 import { technicalServiceKindSchema } from './technical-service';
 
@@ -35,6 +36,8 @@ export const clinicalOrderItemInputSchema = z
     quantity: z.number().int().min(1).max(999).default(1),
     /** "Lưu ý cho người bệnh" — in trên phiếu, dùng cho chỉ định ra ngoài. */
     note: z.string().trim().max(500).optional(),
+    /** Dịch vụ có trong gói thai sản nhưng chọn thu lẻ (#369): bắt buộc lý do, không trừ lượt. */
+    packOptOutReason: maternityPackOptOutReasonSchema.optional(),
   })
   .superRefine((v, ctx) => {
     if ((v.technicalServiceId === undefined) === (v.freeTextName === undefined)) {
@@ -74,6 +77,8 @@ export const clinicalOrderItemViewSchema = z.object({
   lineTotal: z.number().int().nonnegative().nullable(),
   /** Gói chứa dòng này (không tính tiền riêng) — `null` nếu lẻ. */
   packageId: z.string().uuid().nullable(),
+  /** Đã trừ lượt gói thai sản (#369): không phải thu, không tính vào tạm tính; `null` nếu thu tiền bình thường. */
+  maternityPack: maternityPackCoveredLineSchema.nullable(),
   /** Tên Khoa/Phòng thực hiện (Nơi thực hiện) của dịch vụ; `null` nếu chưa khai/ra ngoài. */
   placeName: z.string().nullable(),
   /** Loại dịch vụ kỹ thuật (xét nghiệm / CĐHA / thăm dò chức năng) — khối "Kết quả đã có" dùng để mở đúng nhóm kết quả; dòng tự do/dịch vụ khám = `null`. */

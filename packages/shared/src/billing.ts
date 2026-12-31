@@ -28,7 +28,8 @@ export type InvoiceStatus = z.infer<typeof invoiceStatusSchema>;
 // `PARACLINICAL` (Cận lâm sàng GĐ3, #212) — hoá đơn tiền chỉ định cận lâm sàng RIÊNG; cũng là nguồn của dòng (`lineSource`).
 // `VACCINE_PACK` (#341 lát 3b) — hoá đơn "Gói tiêm": gắn bệnh nhân + chi nhánh bán, KHÔNG lượt khám (mọi trường lượt khám bên dưới là `null`).
 // `VACCINATION` (#341 lát 4a) — hoá đơn tiền mũi tiêm lẻ của lượt khám khi hoá đơn khám đã thu; cũng là nguồn của dòng tiêm lẻ (`lineSource`).
-export const invoiceTypeSchema = z.enum(['SERVICE', 'DRUG', 'PARACLINICAL', 'VACCINE_PACK', 'VACCINATION']);
+// `MATERNITY_PACK` (#369) — hoá đơn "Gói thai sản" trả trước: như `VACCINE_PACK`, gắn bệnh nhân + chi nhánh bán, KHÔNG lượt khám.
+export const invoiceTypeSchema = z.enum(['SERVICE', 'DRUG', 'PARACLINICAL', 'VACCINE_PACK', 'VACCINATION', 'MATERNITY_PACK']);
 export type InvoiceType = z.infer<typeof invoiceTypeSchema>;
 
 /**
@@ -137,6 +138,14 @@ export type InvoiceSibling = z.infer<typeof invoiceSiblingSchema>;
 export const invoiceVaccinePackSchema = z.object({ id: z.string().uuid(), packNo: z.string(), name: z.string() });
 export type InvoiceVaccinePack = z.infer<typeof invoiceVaccinePackSchema>;
 
+/** Gói thai sản của hoá đơn "Gói thai sản" (#369). `summary` = "29 lượt, dùng đến 6 tuần sau sinh" hoặc nội dung lần đổi. */
+export const invoiceMaternityPackSchema = z.object({ id: z.string().uuid(), packNo: z.string(), name: z.string(), summary: z.string() });
+export type InvoiceMaternityPack = z.infer<typeof invoiceMaternityPackSchema>;
+
+/** Dịch vụ của lượt khám đã trả bằng gói thai sản (#369): hiện và in 0 đ, không cộng vào tiền của hoá đơn nào. */
+export const invoiceCoveredLineSchema = z.object({ sourceId: z.string().uuid(), name: z.string(), quantity: z.number().int(), listAmount: z.number().int().nullable(), packNo: z.string() });
+export type InvoiceCoveredLine = z.infer<typeof invoiceCoveredLineSchema>;
+
 export const invoiceSchema = z.object({
   id: z.string().uuid(),
   /** `null` với hoá đơn "Gói tiêm" (không có lượt khám) — kéo theo `encounterNo`/`checkedInAt`/`departmentName`/`encounterVersion` cũng `null`. */
@@ -169,6 +178,8 @@ export const invoiceSchema = z.object({
    * thu) khi màn Chi tiết thanh toán cho phép "Khách bỏ về/Huỷ lượt khám" ngay tại đây. */
   encounterVersion: z.number().int().nullable(),
   vaccinePack: invoiceVaccinePackSchema.nullable(),
+  maternityPack: invoiceMaternityPackSchema.nullable(),
+  coveredLines: z.array(invoiceCoveredLineSchema),
   /** Hoá đơn "thu thêm đổi sản phẩm" của gói tiêm (#341 mục 5c) — loại vẫn `VACCINE_PACK`, `vaccinePack` là gói được đổi. */
   packTopUp: z.boolean(),
   /** Lúc tạo phiếu (ISO) — phiếu thu thêm hiện "Đổi sản phẩm ngày …". */
@@ -492,6 +503,8 @@ export const billingListItemSchema = z.object({
   listedAt: z.string(),
   /** Số phiếu gói (GT-…) — chỉ hoá đơn "Gói tiêm". */
   vaccinePackNo: z.string().nullable(),
+  /** Số phiếu gói (GS-…) — chỉ hoá đơn "Gói thai sản" (#369). */
+  maternityPackNo: z.string().nullable(),
   /** Phiếu "thu thêm đổi sản phẩm" của gói tiêm (#341 mục 5c). */
   packTopUp: z.boolean(),
   patientId: z.string().uuid(),

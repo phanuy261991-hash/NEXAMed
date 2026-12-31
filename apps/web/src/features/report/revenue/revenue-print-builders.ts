@@ -27,12 +27,13 @@ export function buildRevenueByPeriodPrintSpec(report: RevenueByPeriodReport, ctx
   const t = report.totals;
   const label = REVENUE_GROUP_BY_LABEL[report.groupBy];
   const groups = presentRevenueGroups(t.byGroup);
+  const byPaidDate = [groups.includes('VACCINE_PACK') && 'gói tiêm', groups.includes('MATERNITY_PACK') && 'gói thai sản'].filter(Boolean).join(', ');
   return {
     title: 'Doanh thu theo kỳ',
     subtitleLines: [...subtitle(ctx), `Gom theo: ${label}`],
     infoLines: [
       `Tổng ghi nhận: ${n(t.recognized)} · Thực thu: ${n(t.net)} · Chênh lệch: ${n(t.recognized - t.net)} · Chiết khấu đã cho: ${n(t.discount)} · Hoàn tiền: ${n(t.refunded)}`,
-      `Ghi nhận: theo ngày khám${groups.includes('VACCINE_PACK') ? ' (gói tiêm: theo ngày thu)' : ''}, đã trừ chiết khấu. Thực thu: theo ngày thu, thu trừ hoàn tiền.`,
+      `Ghi nhận: theo ngày khám${byPaidDate ? ` (${byPaidDate}: theo ngày thu)` : ''}, đã trừ chiết khấu. Thực thu: theo ngày thu, thu trừ hoàn tiền.`,
     ],
     sections: [
       {

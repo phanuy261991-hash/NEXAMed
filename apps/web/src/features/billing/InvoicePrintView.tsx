@@ -3,6 +3,7 @@ import { formatPrintDate } from '../../shared/format/print-date';
 import { formatVnd } from '../../shared/format/currency';
 import { PrintDocument } from '../../shared/print/PrintDocument';
 import { formatInsurancePrintValue } from '../insurance-card/insurance-print';
+import { CoveredLinesPrint } from './CoveredLinesPrint';
 
 /**
  * Bản in phiếu thu (BIL-02) — khung/đầu trang/chữ ký/khổ giấy do `PrintDocument` lo theo bản mẫu `INVOICE` ("Quản lý
@@ -49,6 +50,10 @@ export function InvoicePrintView({
               // Hoá đơn gói tiêm (#341) không có lượt khám — in số phiếu gói thay cho Mã lượt khám/Khoa.
               <p className={compact ? '' : 'col-span-2'}>
                 Gói tiêm: <strong>{invoice.vaccinePack.packNo} · {invoice.vaccinePack.name}</strong>
+              </p>
+            ) : invoice.maternityPack ? (
+              <p className={compact ? '' : 'col-span-2'}>
+                Gói thai sản: <strong>{invoice.maternityPack.packNo}</strong>, {invoice.maternityPack.summary}
               </p>
             ) : (
               <>
@@ -110,6 +115,7 @@ export function InvoicePrintView({
             </table>
           )}
 
+          <CoveredLinesPrint lines={invoice.coveredLines} />
           <div className={`mt-3 flex flex-col items-end gap-1 pt-2 ${compact ? 'border-t border-dashed border-slate-500' : 'border-t-2 border-slate-800'}`}>
             <span>Tạm tính: {formatVnd(invoice.totalAmount)}</span>
             {invoice.discountAmount > 0 && (

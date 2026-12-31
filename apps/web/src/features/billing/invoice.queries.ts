@@ -35,7 +35,7 @@ import {
   topUpAndPayInvoiceWithWallet,
   type BillingScope,
 } from './invoice.api';
-import type { CollectPlan } from './invoice-payment';
+import { isPackInvoice, type CollectPlan } from './invoice-payment';
 
 /** "Thu ngân" (danh sách trong ngày) + tổng kết cuối ngày (BIL-04) — 1 ngày/tenant nhỏ, không cursor. */
 /** Số dòng mỗi lô của "Thu ngân" (mockup đã duyệt, docs/DECISIONS.md #251) — cố định, danh sách cuộn tải tiếp. */
@@ -87,7 +87,7 @@ export function useSiblingInvoiceQueries(encounterId: string, siblings: Invoice[
   const { tenantId } = useAppConfig();
   return useQueries({
     queries: siblings.map((s) => {
-      const scope: BillingScope = s.invoiceType === 'VACCINE_PACK' ? { packInvoiceId: s.invoiceId } : { encounterId };
+      const scope: BillingScope = isPackInvoice(s.invoiceType) ? { packInvoiceId: s.invoiceId } : { encounterId };
       return { queryKey: invoiceDetailKey(tenantId, scope, s.invoiceId), queryFn: () => getBillingInvoice(scope, s.invoiceId) };
     }),
   });
@@ -96,7 +96,8 @@ export function useSiblingInvoiceQueries(encounterId: string, siblings: Invoice[
 function useInvalidateInvoice() {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'invoice') });
+  // Thu, huỷ thu làm gói thai sản đổi trạng thái (chờ thu, đang dùng) nên làm mới cùng lúc.
+  return () => Promise.all(['invoice', 'maternity-pack'].map((k) => queryClient.invalidateQueries({ queryKey: queryKey(tenantId, k) })));
 }
 
 export interface CollectedPayment {

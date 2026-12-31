@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
-import { MagnifyingGlass, Plus, Warning, X } from '@phosphor-icons/react';
-import type { PatientGender, PatientSummary, VaccinePackCatalogVaccine, VaccinePackDetail, VaccinePackTemplate } from '@nexamed/shared';
+import { Plus, Warning } from '@phosphor-icons/react';
+import type { PatientGender, VaccinePackCatalogVaccine, VaccinePackDetail, VaccinePackTemplate } from '@nexamed/shared';
 import { formatAgeLabel } from '../../shared/format/age';
 import { formatVnd } from '../../shared/format/currency';
 import { formatDobDisplay } from '../../shared/format/date';
 import { formatShortDateTimeVn } from '../../shared/format/time';
 import { formatWeightKg } from '../../shared/format/weight';
-import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { BoxedSection } from '../../shared/ui/BoxedSection';
 import { Button } from '../../shared/ui/Button';
@@ -21,7 +20,7 @@ import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { useAuthStore } from '../auth/auth.store';
 import { useBranchCapabilities } from '../branch/specialty-capabilities';
 import { GENDER_LABEL } from '../patient/patient-form.utils';
-import { usePatientSearchQuery } from '../patient/patient.queries';
+import { PatientSearchField } from '../patient/PatientSearchField';
 import { PackStockNotice } from '../vaccine-plan/PackStockNotice';
 import type { ProductNameLookup } from './useProductNameLookup';
 import { productLabel } from './vaccine-pack-form';
@@ -246,7 +245,13 @@ export function VaccinePackConsultTab({
                 <span className={LABEL} id="sale-patient-label">
                   Chọn bệnh nhân trong danh sách <span className="text-rose-500">*</span>
                 </span>
-                <PatientPicker value={form.patient} onChange={(patient) => setForm({ patient })} />
+                <PatientSearchField
+                  value={form.patient}
+                  onPick={(p) => setForm({ patient: { id: p.id, fullName: p.fullName, patientCode: p.patientCode, dob: p.dob, gender: p.gender } })}
+                  onClear={() => setForm({ patient: null })}
+                  labelledBy="sale-patient-label"
+                  emptyText='Không có hồ sơ khớp. Chọn "Khách mới" để nhập nhanh.'
+                />
                 {form.patient && (
                   <p className={HINT}>
                     {[
@@ -582,49 +587,6 @@ function NewBuyerFields({ form, onChange, issueOf }: { form: SaleForm; onChange:
           <FieldIssue message={issueOf('phone')} />
         </div>
       </div>
-    </div>
-  );
-}
-
-/** Tìm + chọn hồ sơ bệnh nhân (tên, mã, số điện thoại). */
-function PatientPicker({ value, onChange }: { value: SaleForm['patient']; onChange: (v: SaleForm['patient']) => void }) {
-  const [q, setQ] = useState('');
-  const debouncedQ = useDebouncedValue(q.trim(), 300);
-  const search = usePatientSearchQuery(debouncedQ);
-
-  if (value) {
-    return (
-      <div className="flex min-h-[42px] items-center justify-between gap-2 rounded-md border border-blue-200 bg-blue-50 px-3">
-        <span className="text-[15px] text-slate-900">
-          <span className="font-semibold">{value.fullName}</span> · {value.patientCode}
-        </span>
-        <button type="button" onClick={() => onChange(null)} aria-label="Chọn bệnh nhân khác" className="text-slate-500 hover:text-slate-700">
-          <X size={15} weight="bold" />
-        </button>
-      </div>
-    );
-  }
-
-  const pick = (p: PatientSummary) => {
-    onChange({ id: p.id, fullName: p.fullName, patientCode: p.patientCode, dob: p.dob, gender: p.gender });
-    setQ('');
-  };
-  return (
-    <div className="relative">
-      <MagnifyingGlass size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-labelledby="sale-patient-label" placeholder="Tên, mã bệnh nhân hoặc số điện thoại" className={`${vaccineInputClassName} pl-9`} />
-      {debouncedQ !== '' && (search.isSuccess || search.isError) && (
-        <div className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
-          {search.isError && <p className="px-3 py-2 text-sm text-rose-600">Không tìm được bệnh nhân. Thử lại sau ít phút.</p>}
-          {search.isSuccess && search.data.items.length === 0 && <p className="px-3 py-2 text-sm text-slate-500">Không có hồ sơ khớp. Chọn &quot;Khách mới&quot; để nhập nhanh.</p>}
-          {search.isSuccess &&
-            search.data.items.map((p) => (
-              <button key={p.id} type="button" onClick={() => pick(p)} className="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50">
-                <span className="font-medium text-slate-900">{p.fullName}</span> <span className="text-slate-500">· {p.patientCode} · {formatDobDisplay(p.dob)} · {p.phone}</span>
-              </button>
-            ))}
-        </div>
-      )}
     </div>
   );
 }

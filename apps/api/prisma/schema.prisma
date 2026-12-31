@@ -243,6 +243,12 @@ model Tenant {
   gynecologicalContacts GynecologicalContact[]
   contraceptiveTypes ContraceptiveType[]
   procedureObservations ProcedureObservation[]
+  maternityPackTemplates MaternityPackTemplate[]
+  maternityPackTemplateItems MaternityPackTemplateItem[]
+  maternityPacks MaternityPack[]
+  maternityPackItems MaternityPackItem[]
+  maternityPackUsages MaternityPackUsage[]
+  maternityPackChanges MaternityPackChange[]
 
   @@map("tenant")
 }
@@ -1511,6 +1517,7 @@ model Patient {
   contraceptiveUses ContraceptiveUse[]
   procedureRecords ProcedureRecord[]
   gynecologicalContacts GynecologicalContact[]
+  maternityPacks MaternityPack[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, patientCode])
@@ -1791,6 +1798,7 @@ model Encounter {
   cervicalScreenings CervicalScreening[]
   contraceptiveUses ContraceptiveUse[]
   procedureRecords ProcedureRecord[]
+  maternityPackUsages MaternityPackUsage[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, encounterNo])
@@ -1833,6 +1841,7 @@ model EncounterServiceItem {
   encounter    Encounter     @relation(fields: [tenantId, encounterId], references: [tenantId, id])
   // Thu ngân cơ bản — InvoiceLine.sourceServiceItem trỏ ngược lại đây (biết nguồn gốc dòng tiền).
   invoiceLines InvoiceLine[]
+  maternityPackUsages MaternityPackUsage[]
 
   @@unique([tenantId, id])
   @@map("encounter_service_item")
@@ -3671,6 +3680,8 @@ enum InvoiceType {
   PARACLINICAL
   // #341 lát 3b — hoá đơn "Gói tiêm": gắn bệnh nhân + chi nhánh bán, KHÔNG lượt khám (loại DUY NHẤT có encounter_id NULL, CHECK ở migration).
   VACCINE_PACK
+  // #369 — hoá đơn "Gói thai sản" trả trước: như VACCINE_PACK, gắn bệnh nhân + chi nhánh bán, KHÔNG lượt khám.
+  MATERNITY_PACK
   // #341 lát 4a — hoá đơn tiền mũi tiêm lẻ của lượt khám khi hoá đơn khám đã thu (N hoá đơn/lượt khám như PARACLINICAL).
   VACCINATION
 
@@ -3802,6 +3813,9 @@ model InvoiceLine {
   sourceVaccinePackId          String? @map("source_vaccine_pack_id") @db.Uuid
   // #341 mục 5c — dòng "thu thêm đổi sản phẩm" (một dòng mỗi mũi đổi); đúng-1-trong-6 nguồn, một phiếu đổi chỉ một dòng còn hiệu lực.
   sourceVaccinePackChangeId    String? @map("source_vaccine_pack_change_id") @db.Uuid
+  // Gói thai sản (#369): cả gói một dòng; phiếu thu thêm khi đổi trỏ về lần đổi.
+  sourceMaternityPackId        String? @map("source_maternity_pack_id") @db.Uuid
+  sourceMaternityPackChangeId  String? @map("source_maternity_pack_change_id") @db.Uuid
   // #341 lát 4a — dòng tiền mũi tiêm lẻ (chốt giá lúc ký chỉ định); đúng-1-trong-7 nguồn, một dòng chỉ định chỉ một dòng hoá đơn còn hiệu lực.
   sourceVaccinationOrderItemId String? @map("source_vaccination_order_item_id") @db.Uuid
   // examTypeCode/examTypeName GIỮ NGUYÊN bắt buộc cho MỌI dòng (kể cả nguồn tiền thuốc — snapshot
@@ -3844,6 +3858,8 @@ model InvoiceLine {
   sourceOrderPackage         ClinicalOrderPackage? @relation(fields: [tenantId, sourceOrderPackageId], references: [tenantId, id])
   sourceVaccinePack          VaccinePack?          @relation(fields: [tenantId, sourceVaccinePackId], references: [tenantId, id])
   sourceVaccinePackChange    VaccinePackChange?    @relation(fields: [tenantId, sourceVaccinePackChangeId], references: [tenantId, id])
+  sourceMaternityPack        MaternityPack?        @relation(fields: [tenantId, sourceMaternityPackId], references: [tenantId, id])
+  sourceMaternityPackChange  MaternityPackChange?  @relation(fields: [tenantId, sourceMaternityPackChangeId], references: [tenantId, id])
   sourceVaccinationOrderItem VaccinationOrderItem? @relation(fields: [tenantId, sourceVaccinationOrderItemId], references: [tenantId, id])
   // Hoàn tiền MỘT PHẦN (#203) — các lần hoàn đã áp lên dòng này (tổng quantity = số đã hoàn).
   refundLines                InvoiceRefundLine[]
@@ -5193,6 +5209,7 @@ model CareEpisode {
   contacts     CareEpisodeContact[]
   pregnancies  PatientPregnancy[]
   abortionRecords AbortionRecord[]
+  maternityPacks MaternityPack[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, patientId, id])
@@ -5800,6 +5817,8 @@ model TechnicalService {
   packageItems   ServicePackageItem[]
   priceListItems PriceListItem[]
   orderItems     ClinicalOrderItem[]
+  maternityPackTemplateItems MaternityPackTemplateItem[]
+  maternityPackItems MaternityPackItem[]
 
   @@unique([tenantId, id])
   @@map("technical_service")
@@ -6412,6 +6431,7 @@ model ClinicalOrderItem {
   contraceptiveUses ContraceptiveUse[]
   procedureRecords ProcedureRecord[]
   procedureObservations ProcedureObservation[]
+  maternityPackUsages MaternityPackUsage[]
 
   @@unique([tenantId, id])
   @@map("clinical_order_item")
@@ -6702,6 +6722,7 @@ model Branch {
   contraceptiveUses ContraceptiveUse[]
   procedureRecords ProcedureRecord[]
   gynecologicalContacts GynecologicalContact[]
+  maternityPacks MaternityPack[]
 
   @@unique([tenantId, id])
   @@unique([tenantId, code])
@@ -7842,4 +7863,230 @@ model GynecologicalContact {
 
   @@unique([tenantId, id])
   @@map("gynecological_contact")
+}
+
+// Gói thai sản MẪU (#369) — chung cả công ty. Giá không lưu (lấy giá lẻ lúc xem/bán); is_preset = bản kèm phần mềm, chưa bật, dòng có thể chưa gắn dịch vụ.
+model MaternityPackTemplate {
+  id       String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  name                    String
+  pricingMode             String  @default("SUM_MINUS_DISCOUNT") @map("pricing_mode")
+  discountPercent         Int     @default(0) @map("discount_percent") @db.SmallInt
+  fixedPrice              BigInt? @map("fixed_price")
+  maxExtraDiscountPercent Int     @default(0) @map("max_extra_discount_percent") @db.SmallInt
+  isActive                Boolean @default(false) @map("is_active")
+  isPreset                Boolean @default(false) @map("is_preset")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  items  MaternityPackTemplateItem[]
+  packs  MaternityPack[]
+
+  @@unique([tenantId, id])
+  @@map("maternity_pack_template")
+}
+
+// Một dòng dịch vụ của gói mẫu: khoảng tuần thai (hoặc sau sinh) + số lượt. Lưu kiểu thay cả danh sách cùng lần lưu gói.
+model MaternityPackTemplateItem {
+  id       String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  templateId String @map("template_id") @db.Uuid
+  itemKind           String  @map("item_kind")
+  examTypeCode       String? @map("exam_type_code")
+  technicalServiceId String? @map("technical_service_id") @db.Uuid
+  label        String
+  fromWeek     Int?    @map("from_week") @db.SmallInt
+  toWeek       Int?    @map("to_week") @db.SmallInt
+  isPostpartum Boolean @default(false) @map("is_postpartum")
+  quantity     Int     @db.SmallInt
+  sortOrder    Int     @map("sort_order") @db.SmallInt
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  template         MaternityPackTemplate @relation(fields: [tenantId, templateId], references: [tenantId, id])
+  technicalService TechnicalService?     @relation(fields: [tenantId, technicalServiceId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("maternity_pack_template_item")
+}
+
+// Gói thai sản ĐÃ BÁN (#369) — tiền theo chi nhánh bán, lượt dùng ở mọi chi nhánh, gắn đúng một thai kỳ. "Hết hạn"/"cần hoàn tiền" suy ra từ care_episode, không lưu.
+// total_amount = base_price − extra_discount + adjustment = số người mua phải trả / đã trả.
+model MaternityPack {
+  id       String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  branchId              String    @map("branch_id") @db.Uuid
+  packNo                String    @map("pack_no")
+  status                String    @default("DRAFT")
+  patientId             String    @map("patient_id") @db.Uuid
+  careEpisodeId         String?   @map("care_episode_id") @db.Uuid
+  templateId            String    @map("template_id") @db.Uuid
+  name                  String
+  isCustomized          Boolean   @default(false) @map("is_customized")
+  pricingMode           String    @map("pricing_mode")
+  discountPercent       Int       @default(0) @map("discount_percent") @db.SmallInt
+  extraDiscountPercent  Int       @default(0) @map("extra_discount_percent") @db.SmallInt
+  subtotalAmount        BigInt    @default(0) @map("subtotal_amount")
+  basePriceAmount       BigInt    @default(0) @map("base_price_amount")
+  extraDiscountAmount   BigInt    @default(0) @map("extra_discount_amount")
+  adjustmentAmount      BigInt    @default(0) @map("adjustment_amount")
+  totalAmount           BigInt    @default(0) @map("total_amount")
+  confirmedAt           DateTime? @map("confirmed_at") @db.Timestamptz(6)
+  confirmedBy           String?   @map("confirmed_by") @db.Uuid
+  paidAt                DateTime? @map("paid_at") @db.Timestamptz(6)
+  cancelledAt           DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelledBy           String?   @map("cancelled_by") @db.Uuid
+  cancelSource          String?   @map("cancel_source")
+  cancelReason          String?   @map("cancel_reason")
+  refundedAt            DateTime? @map("refunded_at") @db.Timestamptz(6)
+  refundedBy            String?   @map("refunded_by") @db.Uuid
+  usedAmount            BigInt?   @map("used_amount")
+  refundAmount          BigInt?   @map("refund_amount")
+  refundMethod          String?   @map("refund_method")
+  refundReason          String?   @map("refund_reason")
+  refundNote            String?   @map("refund_note")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  branch       Branch                @relation(fields: [tenantId, branchId], references: [tenantId, id])
+  patient      Patient               @relation(fields: [tenantId, patientId], references: [tenantId, id])
+  careEpisode  CareEpisode?          @relation(fields: [tenantId, patientId, careEpisodeId], references: [tenantId, patientId, id])
+  template     MaternityPackTemplate @relation(fields: [tenantId, templateId], references: [tenantId, id])
+  items        MaternityPackItem[]
+  usages       MaternityPackUsage[]
+  changes      MaternityPackChange[]
+  invoiceLines InvoiceLine[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, packNo])
+  @@map("maternity_pack")
+}
+
+// Một dòng lượt của gói đã bán. list_price/pack_price = giá lẻ và giá trong gói của MỘT lượt, chụp lại lúc lưu.
+model MaternityPackItem {
+  id       String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  packId String @map("pack_id") @db.Uuid
+  itemKind           String  @map("item_kind")
+  examTypeCode       String? @map("exam_type_code")
+  technicalServiceId String? @map("technical_service_id") @db.Uuid
+  code         String?
+  name         String
+  fromWeek     Int?    @map("from_week") @db.SmallInt
+  toWeek       Int?    @map("to_week") @db.SmallInt
+  isPostpartum Boolean @default(false) @map("is_postpartum")
+  quantity     Int     @db.SmallInt
+  sortOrder    Int     @map("sort_order") @db.SmallInt
+  listPrice    BigInt? @map("list_price")
+  packPrice    BigInt? @map("pack_price")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  pack             MaternityPack        @relation(fields: [tenantId, packId], references: [tenantId, id])
+  technicalService TechnicalService?    @relation(fields: [tenantId, technicalServiceId], references: [tenantId, id])
+  usages           MaternityPackUsage[]
+
+  @@unique([tenantId, id])
+  @@map("maternity_pack_item")
+}
+
+// Lượt đã dùng, mỗi lượt một dòng: gắn đúng một dịch vụ khám hoặc một dòng chỉ định (dòng đó không lên hoá đơn). Trả lượt/chuyển thu lẻ thì đánh dấu released_*. Chi nhánh dùng = chi nhánh của lượt khám.
+model MaternityPackUsage {
+  id       String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  packId              String    @map("pack_id") @db.Uuid
+  itemId              String    @map("item_id") @db.Uuid
+  encounterId         String    @map("encounter_id") @db.Uuid
+  sourceServiceItemId String?   @map("source_service_item_id") @db.Uuid
+  sourceOrderItemId   String?   @map("source_order_item_id") @db.Uuid
+  listPrice           BigInt?   @map("list_price")
+  releasedAt          DateTime? @map("released_at") @db.Timestamptz(6)
+  releasedBy          String?   @map("released_by") @db.Uuid
+  releaseKind         String?   @map("release_kind")
+  releaseReason       String?   @map("release_reason")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  pack        MaternityPack         @relation(fields: [tenantId, packId], references: [tenantId, id])
+  item        MaternityPackItem     @relation(fields: [tenantId, itemId], references: [tenantId, id])
+  encounter   Encounter             @relation(fields: [tenantId, encounterId], references: [tenantId, id])
+  serviceItem EncounterServiceItem? @relation(fields: [tenantId, sourceServiceItemId], references: [tenantId, id])
+  orderItem   ClinicalOrderItem?    @relation(fields: [tenantId, sourceOrderItemId], references: [tenantId, id])
+
+  @@unique([tenantId, id])
+  @@map("maternity_pack_usage")
+}
+
+// Đổi gói (PACK) / đổi dịch vụ của lượt chưa dùng (ITEM). Có tiền chênh thì chờ thu xong mới áp; before_json để trả gói về như cũ khi huỷ thu.
+model MaternityPackChange {
+  id       String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  packId       String    @map("pack_id") @db.Uuid
+  kind         String
+  status       String
+  summary      String
+  chargeAmount BigInt    @map("charge_amount")
+  planJson     Json      @map("plan_json")
+  beforeJson   Json?     @map("before_json")
+  reason       String
+  appliedAt    DateTime? @map("applied_at") @db.Timestamptz(6)
+  cancelledAt  DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  cancelledBy  String?   @map("cancelled_by") @db.Uuid
+  cancelSource String?   @map("cancel_source")
+
+  // 8 cột bắt buộc
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedReason String?   @map("deleted_reason")
+  version       Int       @default(1)
+  createdBy     String    @map("created_by") @db.Uuid
+  updatedBy     String    @map("updated_by") @db.Uuid
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  pack         MaternityPack @relation(fields: [tenantId, packId], references: [tenantId, id])
+  invoiceLines InvoiceLine[]
+
+  @@unique([tenantId, id])
+  @@map("maternity_pack_change")
 }

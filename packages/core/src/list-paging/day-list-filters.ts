@@ -99,6 +99,8 @@ export interface BillingFilterable {
   encounterNo: string | null;
   /** Số phiếu gói (GT-…) của hoá đơn "Gói tiêm"; tìm được như mã lượt khám. */
   vaccinePackNo?: string | null;
+  /** Số phiếu gói thai sản (GS-…, #369). */
+  maternityPackNo?: string | null;
   fullName: string;
   patientCode: string;
   status: string;
@@ -113,7 +115,7 @@ export function matchesBillingTab(item: BillingFilterable, tab: BillingListTab):
 export function matchesBillingSearch(item: BillingFilterable, query: string | undefined): boolean {
   const q = (query ?? '').trim().toLowerCase();
   if (q === '') return true;
-  return [item.invoiceNo, item.encounterNo, item.vaccinePackNo, item.fullName, item.patientCode].some((value) => value?.toLowerCase().includes(q) ?? false);
+  return [item.invoiceNo, item.encounterNo, item.vaccinePackNo, item.maternityPackNo, item.fullName, item.patientCode].some((value) => value?.toLowerCase().includes(q) ?? false);
 }
 
 export interface BillingTabCounts {

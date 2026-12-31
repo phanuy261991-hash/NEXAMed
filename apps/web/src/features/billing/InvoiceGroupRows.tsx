@@ -160,7 +160,7 @@ export function InvoiceGroupRows({
             {invoice.status === 'PAID' && invoice.refundedAmount > 0 && <span className="text-[13px] text-violet-700">Đã hoàn {formatVnd(invoice.refundedAmount)}</span>}
             {invoice.packTopUp && (
               <span className="text-[13px] text-slate-600">
-                Đổi sản phẩm ngày {splitDateTimeVn(invoice.createdAt).date}
+                {invoice.maternityPack ? 'Đổi gói' : 'Đổi sản phẩm'} ngày {splitDateTimeVn(invoice.createdAt).date}
                 {originalInvoiceNo ? ` · phiếu gốc ${originalInvoiceNo}` : ''}
               </span>
             )}
@@ -236,8 +236,15 @@ export function InvoiceGroupRows({
                       )}
                     </div>
                   )}
+                  {invoice.coveredLines.length > 0 && (
+                    <div className="mt-1">
+                      <StatusBadge tone="neutral">Ngoài gói</StatusBadge>
+                    </div>
+                  )}
                   <div className="text-[13px] text-slate-600">
-                    {line.vaccinePackChange
+                    {invoice.maternityPack
+                      ? invoice.maternityPack.summary
+                      : line.vaccinePackChange
                       ? `Giá lúc bán ${formatVnd(line.vaccinePackChange.fromUnitPrice)} · giá hiện tại ${formatVnd(line.vaccinePackChange.toUnitPrice)}`
                       : line.examTypeCode}
                   </div>
@@ -266,6 +273,20 @@ export function InvoiceGroupRows({
             );
           })}
         </Fragment>
+      ))}
+      {invoice.coveredLines.map((line) => (
+        <tr key={line.sourceId} className={`border-b border-slate-200 ${TABLE_BODY_ROW_HOVER_CLASS} ${dim}`}>
+          <td className={bodyCellClass('left')}>
+            <div className="font-semibold text-slate-900">{line.name}</div>
+            <div className="mt-1">
+              <StatusBadge tone="success">Trong gói</StatusBadge>
+            </div>
+            <div className="text-[13px] text-slate-600">Gói {line.packNo}, không thu</div>
+          </td>
+          <td className={bodyCellClass('right', 'text-slate-900')}>{line.quantity}</td>
+          <td className={bodyCellClass('right', 'whitespace-nowrap text-slate-900')}>{line.listAmount !== null && formatVnd(Math.round(line.listAmount / line.quantity))}</td>
+          <td className={bodyCellClass('right', 'whitespace-nowrap font-semibold text-slate-900')}>{formatVnd(0)}</td>
+        </tr>
       ))}
     </tbody>
   );

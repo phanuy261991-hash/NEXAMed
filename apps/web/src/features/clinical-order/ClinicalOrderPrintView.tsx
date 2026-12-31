@@ -102,7 +102,7 @@ export function ClinicalOrderPrintView({
                   <td className="py-1.5">{item.name}</td>
                   <td className="py-1.5">{item.placeName ?? ''}</td>
                   <td className="py-1.5 text-center">{item.quantity}</td>
-                  <td className="py-1.5 text-right">{item.lineTotal === null ? '' : formatVnd(item.lineTotal)}</td>
+                  <td className="py-1.5 text-right">{item.maternityPack ? 'Trong gói' : item.lineTotal === null ? '' : formatVnd(item.lineTotal)}</td>
                 </tr>
               ))}
               {order.packages.map((pkg, index) => (

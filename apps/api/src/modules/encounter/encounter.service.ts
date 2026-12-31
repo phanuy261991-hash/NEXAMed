@@ -27,6 +27,8 @@ import {
   EncounterPaymentRequiredError,
   FollowUpDateInvalidError,
   CLINICAL_ORDER_CANCELLATION_PORT,
+  MATERNITY_PACK_PORT,
+  type MaternityPackPort,
   VACCINATION_ORDER_ENCOUNTER_PORT,
   ENCOUNTER_BILLING_READER_PORT,
   PARACLINICAL_PROGRESS_READER_PORT,
@@ -351,6 +353,7 @@ export class EncounterService {
     @Inject(ENCOUNTER_BILLING_READER_PORT) private readonly encounterBillingReader: EncounterBillingReaderPort,
     @Inject(CLINICAL_ORDER_CANCELLATION_PORT) private readonly clinicalOrderCancellation: ClinicalOrderCancellationPort,
     @Inject(VACCINATION_ORDER_ENCOUNTER_PORT) private readonly vaccinationOrders: VaccinationOrderEncounterPort,
+    @Inject(MATERNITY_PACK_PORT) private readonly maternityPacks: MaternityPackPort,
     private readonly pregnancyCheckService: PregnancyDrugCheckService,
     private readonly diagnosisSuggestionService: DiagnosisSuggestionService,
     private readonly printTemplateService: PrintTemplateService,
@@ -506,6 +509,8 @@ export class EncounterService {
       const cancelledOrderItemCount = await this.clinicalOrderCancellation.cancelNotStartedItems(tx, tenantId, id, actorId);
       // #341 lát 4a — bỏ phiếu chỉ định tiêm nháp, huỷ mũi đã ký mà tiền chưa thu (hoá đơn vừa đóng ở trên); mũi gói trả về gói.
       await this.vaccinationOrders.releaseForCancelledEncounter(tx, { tenantId, branchId, encounterId: id, actorId });
+      // #369 — dịch vụ chưa làm thì lượt về lại gói thai sản.
+      await this.maternityPacks.releaseCancelledEncounter(tx, tenantId, id, actorId);
 
       await writeAuditLog(tx, tenantId, {
         actorId,

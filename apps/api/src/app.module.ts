@@ -38,6 +38,8 @@ import { VaccinePackBillingModule } from './modules/vaccine/vaccine-pack-billing
 import { VaccinationBookReaderModule } from './modules/vaccine/vaccination-book-reader.module';
 import { VaccineAppointmentSyncModule } from './modules/vaccine/vaccine-appointment-sync.module';
 import { VaccineAppointmentBookingModule } from './modules/appointment/vaccine-appointment-booking.module';
+import { MaternityPackCoreModule } from './modules/maternity-pack/maternity-pack-core.module';
+import { MaternityPackModule } from './modules/maternity-pack/maternity-pack.module';
 import { VaccinePackSaleModule } from './modules/vaccine/vaccine-pack-sale.module';
 import { VaccinationOrderEncounterModule, VaccinationOrderModule } from './modules/vaccine/vaccination-order.module';
 import { VaccinationInteropModule } from './modules/vaccination-interop/vaccination-interop.module';
@@ -128,6 +130,8 @@ import { TenantContextMiddleware } from './common/tenant-context.middleware';
     ParaclinicalResultsReaderModule,
     // Huỷ lượt khám → đóng dòng chỉ định chưa bắt đầu (#219) — `@Global()`, cùng khuôn trên.
     ClinicalOrderCancellationModule,
+    // Gói thai sản (#369): lõi `@Global()` cho Thu ngân, Tiếp nhận, Chỉ định, Lượt khám.
+    MaternityPackCoreModule,
     VaccinePackBillingModule,
     // Số mũi đã tiêm cho bản in bệnh án (#348) — `@Global()` bind `VACCINATION_BOOK_READER_PORT`.
     VaccinationBookReaderModule,
@@ -151,6 +155,7 @@ import { TenantContextMiddleware } from './common/tenant-context.middleware';
     // Kế hoạch vắc-xin (#345).
     VaccinePlanModule,
     ClinicalOrderModule,
+    MaternityPackModule,
     ParaclinicalResultModule,
     LabPartnerModule,
     ReceptionModule,

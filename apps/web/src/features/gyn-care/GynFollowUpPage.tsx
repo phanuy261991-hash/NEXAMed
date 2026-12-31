@@ -33,7 +33,7 @@ const TOPIC_TABS = (Object.keys(GYN_TOPIC_LABELS) as GynTopic[]).map((id) => ({ 
 
 /** Trang "Theo dõi phụ khoa" (gói Sản phụ khoa S7): ai tới hạn tầm soát lại, tới hạn thay vòng, que hay tiêm mũi tiếp. Người chỉ hẹn lịch thấy một danh sách chung, không thấy vì việc gì. */
 export function GynFollowUpPage() {
-  useBreadcrumb([{ label: 'Khám bệnh' }, { label: 'Theo dõi phụ khoa' }]);
+  useBreadcrumb([{ label: 'Sản phụ khoa' }, { label: 'Theo dõi phụ khoa' }]);
   const [searchParams, setSearchParams] = useSearchParams();
   const topic: GynTopic = searchParams.get('tab') === 'tranh-thai' ? 'CONTRACEPTION' : 'SCREENING';
   const [tab, setTab] = useState<GynFollowUpTab>('overdue');

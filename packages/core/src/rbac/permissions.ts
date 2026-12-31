@@ -165,6 +165,9 @@ export const PERMISSIONS: readonly PermissionDefinition[] = [
   { module: 'vaccine_pack', action: 'sell', description: 'Bán gói tiêm (tư vấn, chốt gói, sửa và huỷ gói chưa thu tiền)' },
   // "Gói tiêm đã mua" ở hồ sơ bệnh nhân (#341 lát 3b mục 5b, chủ dự án chốt 16/12/2026): XEM gói (mũi, lịch, giá); đổi ngày mũi vẫn cần `vaccine_pack.sell`.
   { module: 'vaccine_pack', action: 'read', description: 'Xem gói tiêm đã mua trong hồ sơ bệnh nhân' },
+  // Gói thai sản trả trước (#369): `read` xem gói và số lượt còn lại; `sell` tư vấn, bán, đổi gói, chuyển một lượt sang thu lẻ. Thu tiền là `invoice.*`, huỷ và hoàn là `invoice.refund`.
+  { module: 'maternity_pack', action: 'read', description: 'Xem gói thai sản và số lượt còn lại' },
+  { module: 'maternity_pack', action: 'sell', description: 'Bán và đổi gói thai sản, chuyển lượt trong gói sang thu lẻ' },
   // "Thực hiện tiêm" (#341 lát 4b, chủ dự án chốt 17/12/2026): chọn phòng/bàn tiêm, xem Hàng đợi tiêm, nhận ca, ghi mũi (chọn lô, trừ kho), "Không tiêm được".
   { module: 'vaccination', action: 'administer', description: 'Thực hiện tiêm (hàng đợi tiêm, ghi mũi tiêm, không tiêm được)' },
   // "Ghi sổ tiêm" (#341 lát 4c, chủ dự án chốt 18/12/2026): ghi mũi đã tiêm nơi khác và đính chính sổ tiêm (có lý do). Xem sổ chỉ cần `patient.read`.
@@ -481,8 +484,10 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'patient_wallet.topup': 'global',
     // "Bán gói tiêm" (#341): mặc định Lễ tân, Bác sĩ, Quản trị phòng khám — KHÔNG cấp Điều dưỡng (chủ dự án chốt 14/12/2026).
     'vaccine_pack.sell': 'global',
+    'maternity_pack.sell': 'global',
     // "Gói tiêm đã mua" (#341 mục 5b): mặc định Lễ tân, Bác sĩ, Điều dưỡng, Quản trị phòng khám.
     'vaccine_pack.read': 'global',
+    'maternity_pack.read': 'global',
     // Kho Thuốc GĐ3 — lễ tân CHỈ xem (biết đã phát gì để giải thích hoá đơn), không tự phát thuốc.
     'stock_issue.read': 'global',
   },
@@ -550,6 +555,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'drug_interaction.read': 'global',
     'vaccine_catalog.read': 'global',
     'vaccine_pack.read': 'global',
+    'maternity_pack.read': 'global',
     'supplier.read': 'global',
     'technical_service.read': 'global',
     'service_package.read': 'global',
@@ -657,7 +663,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'vaccine_catalog.read': 'global',
     // "Bán gói tiêm" (#341): bác sĩ tư vấn và bán gói ngay khi khám; gói không gắn bác sĩ nên phạm vi 'global' (lọc theo chi nhánh ở máy chủ).
     'vaccine_pack.sell': 'global',
+    'maternity_pack.sell': 'global',
     'vaccine_pack.read': 'global',
+    'maternity_pack.read': 'global',
     'vaccination.record': 'global',
     'supplier.read': 'global',
     'technical_service.read': 'global',
@@ -786,7 +794,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'drug_interaction.manage': 'global',
     'vaccine_catalog.manage': 'global',
     'vaccine_pack.sell': 'global',
+    'maternity_pack.sell': 'global',
     'vaccine_pack.read': 'global',
+    'maternity_pack.read': 'global',
     'supplier.read': 'global',
     'technical_service.read': 'global',
     'service_package.read': 'global',

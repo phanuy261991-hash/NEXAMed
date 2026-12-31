@@ -59,6 +59,7 @@ import { GynecologicalExamBlock } from '../gynecological-exam/GynecologicalExamB
 import { AntenatalExamBlock, PreviousAntenatalCard } from '../antenatal/AntenatalExamBlock';
 import { UltrasoundEncounterBlock } from '../ultrasound/UltrasoundEncounterBlock';
 import { MilestoneBlock } from '../antenatal/MilestoneBlock';
+import { MaternityPackBlock } from '../maternity-pack/MaternityPackBlock';
 import { ObgynHistoryCard } from '../obgyn-history/ObgynHistoryCard';
 import { BirthHistoryConsultCard } from '../birth-history/BirthHistoryCard';
 import { capabilitiesOf, useBranchSpecialties } from '../branch/specialty-capabilities';
@@ -1339,6 +1340,10 @@ export function EncounterConsultationPage() {
                   </div>
                 </div>
 
+                {encounterCaps.pregnancyEpisode && !isCancelled && patient.gender !== 'male' && (
+                  <MaternityPackBlock encounterId={encounter.id} patient={patient} pregnant={encounter.careEpisodeId !== null} open={!isCompleted} />
+                )}
+
                 {encounterCaps.pregnancyEpisode && encounter.careEpisodeId !== null && !isCompleted && !isCancelled && (
                   <MilestoneBlock patient={patient} careEpisodeId={encounter.careEpisodeId} encounterId={encounter.id} editable={encounter.status === 'IN_CONSULTATION'} />
                 )}
@@ -1549,6 +1554,7 @@ export function EncounterConsultationPage() {
                 encounterId={encounterId}
                 isEditableEncounter={!isCompleted && !isCancelled}
                 encounterNo={encounter.encounterNo}
+                packPatient={patient}
                 patientFullName={patient.fullName}
                 patientCode={patient.patientCode}
                 patientDob={formatDobDisplay(patient.dob)}

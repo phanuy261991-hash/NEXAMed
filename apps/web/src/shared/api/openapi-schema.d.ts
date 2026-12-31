@@ -3994,6 +3994,8 @@ export interface paths {
                                 vaccineObservationMinutes: number;
                                 vaccinePostAdvice: string;
                                 vaccineStockHoldDays: number;
+                                maternityPackHoldDays: number;
+                                maternityPackRemindDays: number;
                             };
                             meta: Record<string, never>;
                         };
@@ -5063,6 +5065,7 @@ export interface paths {
                             examTypePrice?: number;
                             /** @default 1 */
                             quantity?: number;
+                            packOptOutReason?: string;
                         }[];
                         /** Format: uuid */
                         doctorId?: string;
@@ -5234,6 +5237,7 @@ export interface paths {
                             examTypePrice?: number;
                             /** @default 1 */
                             quantity?: number;
+                            packOptOutReason?: string;
                         }[];
                         /** Format: uuid */
                         doctorId?: string;
@@ -11001,13 +11005,14 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** Format: uuid */
                                     encounterId: string | null;
                                     encounterNo: string | null;
                                     checkedInAt: string | null;
                                     listedAt: string;
                                     vaccinePackNo: string | null;
+                                    maternityPackNo: string | null;
                                     packTopUp: boolean;
                                     /** Format: uuid */
                                     patientId: string;
@@ -11120,7 +11125,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -11139,7 +11144,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -11176,6 +11181,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -11197,7 +11217,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -11310,7 +11330,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -11329,7 +11349,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -11366,6 +11386,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -11387,7 +11422,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -11528,7 +11563,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -11547,7 +11582,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -11584,6 +11619,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -11605,7 +11655,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -11761,7 +11811,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -11780,7 +11830,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -11817,6 +11867,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -11838,7 +11903,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -12000,7 +12065,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -12019,7 +12084,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -12056,6 +12121,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -12077,7 +12157,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -12364,7 +12444,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -12383,7 +12463,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -12420,6 +12500,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -12441,7 +12536,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -12849,7 +12944,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -12868,7 +12963,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -12905,6 +13000,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -12926,7 +13036,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -13098,7 +13208,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -13117,7 +13227,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -13154,6 +13264,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -13175,7 +13300,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -13314,7 +13439,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -13333,7 +13458,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -13370,6 +13495,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -13391,7 +13531,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -13509,7 +13649,7 @@ export interface paths {
                                     encounterId: string | null;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     totalAmount: number;
@@ -13528,7 +13668,7 @@ export interface paths {
                                         discountValue: number | null;
                                         discountAmount: number;
                                         /** @enum {string} */
-                                        lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                        lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                         stockIssueNo: string | null;
                                         clinicalOrderNo: string | null;
                                         vaccinationOrderNo: string | null;
@@ -13565,6 +13705,21 @@ export interface paths {
                                         packNo: string;
                                         name: string;
                                     } | null;
+                                    maternityPack: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        packNo: string;
+                                        name: string;
+                                        summary: string;
+                                    } | null;
+                                    coveredLines: {
+                                        /** Format: uuid */
+                                        sourceId: string;
+                                        name: string;
+                                        quantity: number;
+                                        listAmount: number | null;
+                                        packNo: string;
+                                    }[];
                                     packTopUp: boolean;
                                     createdAt: string;
                                     printedAt: string | null;
@@ -13586,7 +13741,7 @@ export interface paths {
                                         invoiceId: string;
                                         invoiceNo: string;
                                         /** @enum {string} */
-                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                         /** @enum {string} */
                                         status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                         dueAmount: number;
@@ -13725,7 +13880,7 @@ export interface paths {
                                     encounterId: string | null;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     totalAmount: number;
@@ -13744,7 +13899,7 @@ export interface paths {
                                         discountValue: number | null;
                                         discountAmount: number;
                                         /** @enum {string} */
-                                        lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                        lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                         stockIssueNo: string | null;
                                         clinicalOrderNo: string | null;
                                         vaccinationOrderNo: string | null;
@@ -13781,6 +13936,21 @@ export interface paths {
                                         packNo: string;
                                         name: string;
                                     } | null;
+                                    maternityPack: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        packNo: string;
+                                        name: string;
+                                        summary: string;
+                                    } | null;
+                                    coveredLines: {
+                                        /** Format: uuid */
+                                        sourceId: string;
+                                        name: string;
+                                        quantity: number;
+                                        listAmount: number | null;
+                                        packNo: string;
+                                    }[];
                                     packTopUp: boolean;
                                     createdAt: string;
                                     printedAt: string | null;
@@ -13802,7 +13972,7 @@ export interface paths {
                                         invoiceId: string;
                                         invoiceNo: string;
                                         /** @enum {string} */
-                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                         /** @enum {string} */
                                         status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                         dueAmount: number;
@@ -13974,7 +14144,7 @@ export interface paths {
                                     encounterId: string | null;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     totalAmount: number;
@@ -13993,7 +14163,7 @@ export interface paths {
                                         discountValue: number | null;
                                         discountAmount: number;
                                         /** @enum {string} */
-                                        lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                        lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                         stockIssueNo: string | null;
                                         clinicalOrderNo: string | null;
                                         vaccinationOrderNo: string | null;
@@ -14030,6 +14200,21 @@ export interface paths {
                                         packNo: string;
                                         name: string;
                                     } | null;
+                                    maternityPack: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        packNo: string;
+                                        name: string;
+                                        summary: string;
+                                    } | null;
+                                    coveredLines: {
+                                        /** Format: uuid */
+                                        sourceId: string;
+                                        name: string;
+                                        quantity: number;
+                                        listAmount: number | null;
+                                        packNo: string;
+                                    }[];
                                     packTopUp: boolean;
                                     createdAt: string;
                                     printedAt: string | null;
@@ -14051,7 +14236,7 @@ export interface paths {
                                         invoiceId: string;
                                         invoiceNo: string;
                                         /** @enum {string} */
-                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                         /** @enum {string} */
                                         status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                         dueAmount: number;
@@ -14216,7 +14401,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -14235,7 +14420,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -14272,6 +14457,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -14293,7 +14493,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -14453,7 +14653,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -14472,7 +14672,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -14509,6 +14709,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -14530,7 +14745,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -14712,7 +14927,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -14731,7 +14946,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -14768,6 +14983,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -14789,7 +15019,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -14934,7 +15164,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -14953,7 +15183,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -14990,6 +15220,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -15011,7 +15256,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -15139,7 +15384,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -15158,7 +15403,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -15195,6 +15440,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -15216,7 +15476,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -15357,7 +15617,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -15376,7 +15636,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -15413,6 +15673,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -15434,7 +15709,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -15579,7 +15854,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -15598,7 +15873,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -15635,6 +15910,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -15656,7 +15946,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -15797,7 +16087,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -15816,7 +16106,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -15853,6 +16143,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -15874,7 +16179,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -16015,7 +16320,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -16034,7 +16339,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -16071,6 +16376,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -16092,7 +16412,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -16234,7 +16554,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -16253,7 +16573,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -16290,6 +16610,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -16311,7 +16646,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -16450,7 +16785,7 @@ export interface paths {
                                 encounterId: string | null;
                                 invoiceNo: string;
                                 /** @enum {string} */
-                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 /** @enum {string} */
                                 status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                 totalAmount: number;
@@ -16469,7 +16804,7 @@ export interface paths {
                                     discountValue: number | null;
                                     discountAmount: number;
                                     /** @enum {string} */
-                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    lineSource: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     stockIssueNo: string | null;
                                     clinicalOrderNo: string | null;
                                     vaccinationOrderNo: string | null;
@@ -16506,6 +16841,21 @@ export interface paths {
                                     packNo: string;
                                     name: string;
                                 } | null;
+                                maternityPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    name: string;
+                                    summary: string;
+                                } | null;
+                                coveredLines: {
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    packNo: string;
+                                }[];
                                 packTopUp: boolean;
                                 createdAt: string;
                                 printedAt: string | null;
@@ -16527,7 +16877,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     /** @enum {string} */
                                     status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     dueAmount: number;
@@ -22742,6 +23092,3602 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-pack-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Gói thai sản": Gói mẫu kèm giá hôm nay, và dịch vụ chọn được */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                    discountPercent: number;
+                                    fixedPrice: number | null;
+                                    maxExtraDiscountPercent: number;
+                                    isActive: boolean;
+                                    isPreset: boolean;
+                                    items: {
+                                        fromWeek: number | null;
+                                        toWeek: number | null;
+                                        postpartum: boolean;
+                                        /** @enum {string} */
+                                        kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                        ref: string | null;
+                                        label: string;
+                                        quantity: number;
+                                        service: {
+                                            /** @enum {string} */
+                                            kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                            ref: string;
+                                            code: string | null;
+                                            name: string;
+                                            listPrice: number | null;
+                                            isActive: boolean;
+                                        } | null;
+                                    }[];
+                                    useCount: number;
+                                    packPrice: number | null;
+                                    unpricedCount: number;
+                                    version: number;
+                                }[];
+                                services: {
+                                    /** @enum {string} */
+                                    kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                    ref: string;
+                                    code: string | null;
+                                    name: string;
+                                    listPrice: number | null;
+                                    isActive: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** "Gói thai sản": Thêm gói mẫu */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @enum {string} */
+                        pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                        discountPercent: number;
+                        fixedPrice: number | null;
+                        maxExtraDiscountPercent: number;
+                        isActive: boolean;
+                        items: {
+                            /** @enum {string} */
+                            kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                            ref: string | null;
+                            fromWeek: number | null;
+                            toWeek: number | null;
+                            postpartum: boolean;
+                            quantity: number;
+                            label: string;
+                        }[];
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                discountPercent: number;
+                                fixedPrice: number | null;
+                                maxExtraDiscountPercent: number;
+                                isActive: boolean;
+                                isPreset: boolean;
+                                items: {
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    postpartum: boolean;
+                                    /** @enum {string} */
+                                    kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                    ref: string | null;
+                                    label: string;
+                                    quantity: number;
+                                    service: {
+                                        /** @enum {string} */
+                                        kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                        ref: string;
+                                        code: string | null;
+                                        name: string;
+                                        listPrice: number | null;
+                                        isActive: boolean;
+                                    } | null;
+                                }[];
+                                useCount: number;
+                                packPrice: number | null;
+                                unpricedCount: number;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền reference_catalog.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Tên trùng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-pack-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** "Gói thai sản": Sửa gói mẫu, thay cả danh sách dịch vụ */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        name: string;
+                        /** @enum {string} */
+                        pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                        discountPercent: number;
+                        fixedPrice: number | null;
+                        maxExtraDiscountPercent: number;
+                        isActive: boolean;
+                        items: {
+                            /** @enum {string} */
+                            kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                            ref: string | null;
+                            fromWeek: number | null;
+                            toWeek: number | null;
+                            postpartum: boolean;
+                            quantity: number;
+                            label: string;
+                        }[];
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                discountPercent: number;
+                                fixedPrice: number | null;
+                                maxExtraDiscountPercent: number;
+                                isActive: boolean;
+                                isPreset: boolean;
+                                items: {
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    postpartum: boolean;
+                                    /** @enum {string} */
+                                    kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                    ref: string | null;
+                                    label: string;
+                                    quantity: number;
+                                    service: {
+                                        /** @enum {string} */
+                                        kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                        ref: string;
+                                        code: string | null;
+                                        name: string;
+                                        listPrice: number | null;
+                                        isActive: boolean;
+                                    } | null;
+                                }[];
+                                useCount: number;
+                                packPrice: number | null;
+                                unpricedCount: number;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền reference_catalog.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Version không khớp hoặc tên trùng */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** "Gói thai sản": Xoá gói mẫu, gói đã bán giữ nguyên */
+        delete: {
+            parameters: {
+                query: {
+                    version: number;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                ok: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền reference_catalog.manage */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Version không khớp */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Gói thai sản": Danh sách gói của chi nhánh bán theo thẻ */
+        get: {
+            parameters: {
+                query: {
+                    tab: "PENDING" | "ACTIVE" | "ENDED";
+                    ended?: "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "ALL";
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                items: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    /** @enum {string} */
+                                    status: "DRAFT" | "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    /** @enum {string} */
+                                    stage: "DRAFT" | "PENDING_PAYMENT" | "ACTIVE" | "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "CANCELLED";
+                                    buyer: {
+                                        /** Format: uuid */
+                                        patientId: string;
+                                        patientCode: string;
+                                        fullName: string;
+                                        dob: string;
+                                        /** @enum {string} */
+                                        gender: "male" | "female" | "other";
+                                        phone: string | null;
+                                        address: {
+                                            street?: string;
+                                            ward?: string;
+                                            neighborhood?: string;
+                                            district?: string;
+                                            province?: string;
+                                            /** @enum {string} */
+                                            residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
+                                        } | null;
+                                    };
+                                    episode: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        dueDate: string | null;
+                                        gestationalDays: number | null;
+                                        closedOn: string | null;
+                                        delivered: boolean;
+                                    } | null;
+                                    name: string;
+                                    isCustomized: boolean;
+                                    totalAmount: number | null;
+                                    refundAmount: number | null;
+                                    refundedOn: string | null;
+                                    sellerName: string;
+                                    savedAt: string;
+                                    confirmedAt: string | null;
+                                    usableUntil: string | null;
+                                    autoCancelOn: string | null;
+                                    /** Format: uuid */
+                                    invoiceId: string | null;
+                                    useCount: number;
+                                    usedCount: number;
+                                    upcoming: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        name: string;
+                                        fromWeek: number | null;
+                                        toWeek: number | null;
+                                        dueBy: string | null;
+                                        soon: boolean;
+                                    } | null;
+                                    version: number;
+                                }[];
+                                counts: {
+                                    pending: number;
+                                    active: number;
+                                    needRefund: number;
+                                };
+                                truncated: boolean;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** "Gói thai sản": Lưu nháp hoặc chốt gói và chuyển Thu ngân */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        patientId: string;
+                        /** Format: uuid */
+                        templateId: string;
+                        extraDiscountPercent: number;
+                        items: {
+                            /** @enum {string} */
+                            kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                            ref: string;
+                            fromWeek: number | null;
+                            toWeek: number | null;
+                            postpartum: boolean;
+                            quantity: number;
+                        }[];
+                        confirm: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                packNo: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "REFUNDED";
+                                /** @enum {string} */
+                                stage: "DRAFT" | "PENDING_PAYMENT" | "ACTIVE" | "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "CANCELLED";
+                                /** Format: uuid */
+                                branchId: string;
+                                branchName: string;
+                                atSellingBranch: boolean;
+                                amountHidden: boolean;
+                                buyer: {
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientCode: string;
+                                    fullName: string;
+                                    dob: string;
+                                    /** @enum {string} */
+                                    gender: "male" | "female" | "other";
+                                    phone: string | null;
+                                    address: {
+                                        street?: string;
+                                        ward?: string;
+                                        neighborhood?: string;
+                                        district?: string;
+                                        province?: string;
+                                        /** @enum {string} */
+                                        residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
+                                    } | null;
+                                };
+                                episode: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    dueDate: string | null;
+                                    gestationalDays: number | null;
+                                    closedOn: string | null;
+                                    delivered: boolean;
+                                } | null;
+                                /** Format: uuid */
+                                templateId: string;
+                                name: string;
+                                isCustomized: boolean;
+                                /** @enum {string} */
+                                pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                discountPercent: number;
+                                extraDiscountPercent: number;
+                                maxExtraDiscountPercent: number;
+                                subtotalAmount: number | null;
+                                basePriceAmount: number | null;
+                                extraDiscountAmount: number | null;
+                                totalAmount: number | null;
+                                usedAmount: number | null;
+                                refundAmount: number | null;
+                                refundedOn: string | null;
+                                sellerName: string;
+                                savedAt: string;
+                                confirmedAt: string | null;
+                                paidOn: string | null;
+                                usableUntil: string | null;
+                                autoCancelOn: string | null;
+                                cancelReason: string | null;
+                                /** Format: uuid */
+                                invoiceId: string | null;
+                                invoiceNo: string | null;
+                                items: {
+                                    /** @enum {string} */
+                                    kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                    ref: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string | null;
+                                    name: string;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    postpartum: boolean;
+                                    quantity: number;
+                                    used: number;
+                                    listPrice: number | null;
+                                    packPrice: number | null;
+                                    lastUsedOn: string | null;
+                                }[];
+                                useCount: number;
+                                usedCount: number;
+                                upcoming: {
+                                    /** Format: uuid */
+                                    itemId: string;
+                                    name: string;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    dueBy: string | null;
+                                    soon: boolean;
+                                } | null;
+                                pendingChange: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "ITEM" | "PACK";
+                                    summary: string;
+                                    chargeAmount: number | null;
+                                    /** Format: uuid */
+                                    invoiceId: string | null;
+                                    invoiceNo: string | null;
+                                    autoCancelOn: string;
+                                } | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thai kỳ đã có gói */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-packs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Gói thai sản": Xuất Excel danh sách gói */
+        get: {
+            parameters: {
+                query: {
+                    tab: "PENDING" | "ACTIVE" | "ENDED";
+                    ended?: "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "ALL";
+                    q?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp Excel */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-packs/context/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Gói thai sản": Hồ sơ thai kỳ và gói hiện có của người mua */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                buyer: {
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientCode: string;
+                                    fullName: string;
+                                    dob: string;
+                                    /** @enum {string} */
+                                    gender: "male" | "female" | "other";
+                                    phone: string | null;
+                                    address: {
+                                        street?: string;
+                                        ward?: string;
+                                        neighborhood?: string;
+                                        district?: string;
+                                        province?: string;
+                                        /** @enum {string} */
+                                        residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
+                                    } | null;
+                                };
+                                episode: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    dueDate: string | null;
+                                    gestationalDays: number | null;
+                                    closedOn: string | null;
+                                    delivered: boolean;
+                                } | null;
+                                currentPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    stage: "DRAFT" | "PENDING_PAYMENT" | "ACTIVE" | "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "CANCELLED";
+                                    remaining: number;
+                                    atSellingBranch: boolean;
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-packs/context/{patientId}/episode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Gói thai sản": Mở hồ sơ thai kỳ theo ngày đầu kỳ kinh cuối */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: date */
+                        lastPeriodOn: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                buyer: {
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientCode: string;
+                                    fullName: string;
+                                    dob: string;
+                                    /** @enum {string} */
+                                    gender: "male" | "female" | "other";
+                                    phone: string | null;
+                                    address: {
+                                        street?: string;
+                                        ward?: string;
+                                        neighborhood?: string;
+                                        district?: string;
+                                        province?: string;
+                                        /** @enum {string} */
+                                        residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
+                                    } | null;
+                                };
+                                episode: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    dueDate: string | null;
+                                    gestationalDays: number | null;
+                                    closedOn: string | null;
+                                    delivered: boolean;
+                                } | null;
+                                currentPack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    name: string;
+                                    /** @enum {string} */
+                                    stage: "DRAFT" | "PENDING_PAYMENT" | "ACTIVE" | "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "CANCELLED";
+                                    remaining: number;
+                                    atSellingBranch: boolean;
+                                } | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Đã có hồ sơ thai kỳ đang mở */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-packs/patient/{patientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Gói thai sản": Gói đang dùng của người bệnh và dịch vụ của lượt khám đã tính vào gói */
+        get: {
+            parameters: {
+                query?: {
+                    encounterId?: string;
+                };
+                header?: never;
+                path: {
+                    patientId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                pack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    /** @enum {string} */
+                                    status: "DRAFT" | "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    /** @enum {string} */
+                                    stage: "DRAFT" | "PENDING_PAYMENT" | "ACTIVE" | "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "CANCELLED";
+                                    /** Format: uuid */
+                                    branchId: string;
+                                    branchName: string;
+                                    atSellingBranch: boolean;
+                                    amountHidden: boolean;
+                                    buyer: {
+                                        /** Format: uuid */
+                                        patientId: string;
+                                        patientCode: string;
+                                        fullName: string;
+                                        dob: string;
+                                        /** @enum {string} */
+                                        gender: "male" | "female" | "other";
+                                        phone: string | null;
+                                        address: {
+                                            street?: string;
+                                            ward?: string;
+                                            neighborhood?: string;
+                                            district?: string;
+                                            province?: string;
+                                            /** @enum {string} */
+                                            residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
+                                        } | null;
+                                    };
+                                    episode: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        dueDate: string | null;
+                                        gestationalDays: number | null;
+                                        closedOn: string | null;
+                                        delivered: boolean;
+                                    } | null;
+                                    /** Format: uuid */
+                                    templateId: string;
+                                    name: string;
+                                    isCustomized: boolean;
+                                    /** @enum {string} */
+                                    pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                    discountPercent: number;
+                                    extraDiscountPercent: number;
+                                    maxExtraDiscountPercent: number;
+                                    subtotalAmount: number | null;
+                                    basePriceAmount: number | null;
+                                    extraDiscountAmount: number | null;
+                                    totalAmount: number | null;
+                                    usedAmount: number | null;
+                                    refundAmount: number | null;
+                                    refundedOn: string | null;
+                                    sellerName: string;
+                                    savedAt: string;
+                                    confirmedAt: string | null;
+                                    paidOn: string | null;
+                                    usableUntil: string | null;
+                                    autoCancelOn: string | null;
+                                    cancelReason: string | null;
+                                    /** Format: uuid */
+                                    invoiceId: string | null;
+                                    invoiceNo: string | null;
+                                    items: {
+                                        /** @enum {string} */
+                                        kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                        ref: string;
+                                        /** Format: uuid */
+                                        id: string;
+                                        code: string | null;
+                                        name: string;
+                                        fromWeek: number | null;
+                                        toWeek: number | null;
+                                        postpartum: boolean;
+                                        quantity: number;
+                                        used: number;
+                                        listPrice: number | null;
+                                        packPrice: number | null;
+                                        lastUsedOn: string | null;
+                                    }[];
+                                    useCount: number;
+                                    usedCount: number;
+                                    upcoming: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        name: string;
+                                        fromWeek: number | null;
+                                        toWeek: number | null;
+                                        dueBy: string | null;
+                                        soon: boolean;
+                                    } | null;
+                                    pendingChange: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "ITEM" | "PACK";
+                                        summary: string;
+                                        chargeAmount: number | null;
+                                        /** Format: uuid */
+                                        invoiceId: string | null;
+                                        invoiceNo: string | null;
+                                        autoCancelOn: string;
+                                    } | null;
+                                    version: number;
+                                } | null;
+                                covered: {
+                                    /** Format: uuid */
+                                    usageId: string;
+                                    /** @enum {string} */
+                                    source: "SERVICE_ITEM" | "ORDER_ITEM";
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    /** Format: uuid */
+                                    packId: string;
+                                    packNo: string;
+                                    packName: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    ordinal: number;
+                                    total: number;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    postpartum: boolean;
+                                    releasable: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-packs/usages/{usageId}/charge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Gói thai sản": Chuyển dịch vụ trong gói sang thu lẻ, bắt buộc lý do */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    usageId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                pack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    /** @enum {string} */
+                                    status: "DRAFT" | "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    /** @enum {string} */
+                                    stage: "DRAFT" | "PENDING_PAYMENT" | "ACTIVE" | "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "CANCELLED";
+                                    /** Format: uuid */
+                                    branchId: string;
+                                    branchName: string;
+                                    atSellingBranch: boolean;
+                                    amountHidden: boolean;
+                                    buyer: {
+                                        /** Format: uuid */
+                                        patientId: string;
+                                        patientCode: string;
+                                        fullName: string;
+                                        dob: string;
+                                        /** @enum {string} */
+                                        gender: "male" | "female" | "other";
+                                        phone: string | null;
+                                        address: {
+                                            street?: string;
+                                            ward?: string;
+                                            neighborhood?: string;
+                                            district?: string;
+                                            province?: string;
+                                            /** @enum {string} */
+                                            residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
+                                        } | null;
+                                    };
+                                    episode: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        dueDate: string | null;
+                                        gestationalDays: number | null;
+                                        closedOn: string | null;
+                                        delivered: boolean;
+                                    } | null;
+                                    /** Format: uuid */
+                                    templateId: string;
+                                    name: string;
+                                    isCustomized: boolean;
+                                    /** @enum {string} */
+                                    pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                    discountPercent: number;
+                                    extraDiscountPercent: number;
+                                    maxExtraDiscountPercent: number;
+                                    subtotalAmount: number | null;
+                                    basePriceAmount: number | null;
+                                    extraDiscountAmount: number | null;
+                                    totalAmount: number | null;
+                                    usedAmount: number | null;
+                                    refundAmount: number | null;
+                                    refundedOn: string | null;
+                                    sellerName: string;
+                                    savedAt: string;
+                                    confirmedAt: string | null;
+                                    paidOn: string | null;
+                                    usableUntil: string | null;
+                                    autoCancelOn: string | null;
+                                    cancelReason: string | null;
+                                    /** Format: uuid */
+                                    invoiceId: string | null;
+                                    invoiceNo: string | null;
+                                    items: {
+                                        /** @enum {string} */
+                                        kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                        ref: string;
+                                        /** Format: uuid */
+                                        id: string;
+                                        code: string | null;
+                                        name: string;
+                                        fromWeek: number | null;
+                                        toWeek: number | null;
+                                        postpartum: boolean;
+                                        quantity: number;
+                                        used: number;
+                                        listPrice: number | null;
+                                        packPrice: number | null;
+                                        lastUsedOn: string | null;
+                                    }[];
+                                    useCount: number;
+                                    usedCount: number;
+                                    upcoming: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        name: string;
+                                        fromWeek: number | null;
+                                        toWeek: number | null;
+                                        dueBy: string | null;
+                                        soon: boolean;
+                                    } | null;
+                                    pendingChange: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "ITEM" | "PACK";
+                                        summary: string;
+                                        chargeAmount: number | null;
+                                        /** Format: uuid */
+                                        invoiceId: string | null;
+                                        invoiceNo: string | null;
+                                        autoCancelOn: string;
+                                    } | null;
+                                    version: number;
+                                } | null;
+                                covered: {
+                                    /** Format: uuid */
+                                    usageId: string;
+                                    /** @enum {string} */
+                                    source: "SERVICE_ITEM" | "ORDER_ITEM";
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    /** Format: uuid */
+                                    packId: string;
+                                    packNo: string;
+                                    packName: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    ordinal: number;
+                                    total: number;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    postpartum: boolean;
+                                    releasable: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Lượt đã trả hoặc gói đã đổi trạng thái (MATERNITY_PACK_STATE) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-packs/usages/{usageId}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Gói thai sản": Trả lượt khi người bệnh không làm dịch vụ */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    usageId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                pack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    /** @enum {string} */
+                                    status: "DRAFT" | "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    /** @enum {string} */
+                                    stage: "DRAFT" | "PENDING_PAYMENT" | "ACTIVE" | "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "CANCELLED";
+                                    /** Format: uuid */
+                                    branchId: string;
+                                    branchName: string;
+                                    atSellingBranch: boolean;
+                                    amountHidden: boolean;
+                                    buyer: {
+                                        /** Format: uuid */
+                                        patientId: string;
+                                        patientCode: string;
+                                        fullName: string;
+                                        dob: string;
+                                        /** @enum {string} */
+                                        gender: "male" | "female" | "other";
+                                        phone: string | null;
+                                        address: {
+                                            street?: string;
+                                            ward?: string;
+                                            neighborhood?: string;
+                                            district?: string;
+                                            province?: string;
+                                            /** @enum {string} */
+                                            residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
+                                        } | null;
+                                    };
+                                    episode: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        dueDate: string | null;
+                                        gestationalDays: number | null;
+                                        closedOn: string | null;
+                                        delivered: boolean;
+                                    } | null;
+                                    /** Format: uuid */
+                                    templateId: string;
+                                    name: string;
+                                    isCustomized: boolean;
+                                    /** @enum {string} */
+                                    pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                    discountPercent: number;
+                                    extraDiscountPercent: number;
+                                    maxExtraDiscountPercent: number;
+                                    subtotalAmount: number | null;
+                                    basePriceAmount: number | null;
+                                    extraDiscountAmount: number | null;
+                                    totalAmount: number | null;
+                                    usedAmount: number | null;
+                                    refundAmount: number | null;
+                                    refundedOn: string | null;
+                                    sellerName: string;
+                                    savedAt: string;
+                                    confirmedAt: string | null;
+                                    paidOn: string | null;
+                                    usableUntil: string | null;
+                                    autoCancelOn: string | null;
+                                    cancelReason: string | null;
+                                    /** Format: uuid */
+                                    invoiceId: string | null;
+                                    invoiceNo: string | null;
+                                    items: {
+                                        /** @enum {string} */
+                                        kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                        ref: string;
+                                        /** Format: uuid */
+                                        id: string;
+                                        code: string | null;
+                                        name: string;
+                                        fromWeek: number | null;
+                                        toWeek: number | null;
+                                        postpartum: boolean;
+                                        quantity: number;
+                                        used: number;
+                                        listPrice: number | null;
+                                        packPrice: number | null;
+                                        lastUsedOn: string | null;
+                                    }[];
+                                    useCount: number;
+                                    usedCount: number;
+                                    upcoming: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        name: string;
+                                        fromWeek: number | null;
+                                        toWeek: number | null;
+                                        dueBy: string | null;
+                                        soon: boolean;
+                                    } | null;
+                                    pendingChange: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "ITEM" | "PACK";
+                                        summary: string;
+                                        chargeAmount: number | null;
+                                        /** Format: uuid */
+                                        invoiceId: string | null;
+                                        invoiceNo: string | null;
+                                        autoCancelOn: string;
+                                    } | null;
+                                    version: number;
+                                } | null;
+                                covered: {
+                                    /** Format: uuid */
+                                    usageId: string;
+                                    /** @enum {string} */
+                                    source: "SERVICE_ITEM" | "ORDER_ITEM";
+                                    /** Format: uuid */
+                                    sourceId: string;
+                                    /** Format: uuid */
+                                    packId: string;
+                                    packNo: string;
+                                    packName: string;
+                                    name: string;
+                                    quantity: number;
+                                    listAmount: number | null;
+                                    ordinal: number;
+                                    total: number;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    postpartum: boolean;
+                                    releasable: boolean;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Dịch vụ đã làm hoặc lượt đã trả */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-packs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Gói thai sản": Chi tiết gói; chi nhánh khác không thấy tiền */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                packNo: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "REFUNDED";
+                                /** @enum {string} */
+                                stage: "DRAFT" | "PENDING_PAYMENT" | "ACTIVE" | "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "CANCELLED";
+                                /** Format: uuid */
+                                branchId: string;
+                                branchName: string;
+                                atSellingBranch: boolean;
+                                amountHidden: boolean;
+                                buyer: {
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientCode: string;
+                                    fullName: string;
+                                    dob: string;
+                                    /** @enum {string} */
+                                    gender: "male" | "female" | "other";
+                                    phone: string | null;
+                                    address: {
+                                        street?: string;
+                                        ward?: string;
+                                        neighborhood?: string;
+                                        district?: string;
+                                        province?: string;
+                                        /** @enum {string} */
+                                        residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
+                                    } | null;
+                                };
+                                episode: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    dueDate: string | null;
+                                    gestationalDays: number | null;
+                                    closedOn: string | null;
+                                    delivered: boolean;
+                                } | null;
+                                /** Format: uuid */
+                                templateId: string;
+                                name: string;
+                                isCustomized: boolean;
+                                /** @enum {string} */
+                                pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                discountPercent: number;
+                                extraDiscountPercent: number;
+                                maxExtraDiscountPercent: number;
+                                subtotalAmount: number | null;
+                                basePriceAmount: number | null;
+                                extraDiscountAmount: number | null;
+                                totalAmount: number | null;
+                                usedAmount: number | null;
+                                refundAmount: number | null;
+                                refundedOn: string | null;
+                                sellerName: string;
+                                savedAt: string;
+                                confirmedAt: string | null;
+                                paidOn: string | null;
+                                usableUntil: string | null;
+                                autoCancelOn: string | null;
+                                cancelReason: string | null;
+                                /** Format: uuid */
+                                invoiceId: string | null;
+                                invoiceNo: string | null;
+                                items: {
+                                    /** @enum {string} */
+                                    kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                    ref: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string | null;
+                                    name: string;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    postpartum: boolean;
+                                    quantity: number;
+                                    used: number;
+                                    listPrice: number | null;
+                                    packPrice: number | null;
+                                    lastUsedOn: string | null;
+                                }[];
+                                useCount: number;
+                                usedCount: number;
+                                upcoming: {
+                                    /** Format: uuid */
+                                    itemId: string;
+                                    name: string;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    dueBy: string | null;
+                                    soon: boolean;
+                                } | null;
+                                pendingChange: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "ITEM" | "PACK";
+                                    summary: string;
+                                    chargeAmount: number | null;
+                                    /** Format: uuid */
+                                    invoiceId: string | null;
+                                    invoiceNo: string | null;
+                                    autoCancelOn: string;
+                                } | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.read */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        /** "Gói thai sản": Sửa gói chưa thu tiền */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        patientId: string;
+                        /** Format: uuid */
+                        templateId: string;
+                        extraDiscountPercent: number;
+                        items: {
+                            /** @enum {string} */
+                            kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                            ref: string;
+                            fromWeek: number | null;
+                            toWeek: number | null;
+                            postpartum: boolean;
+                            quantity: number;
+                        }[];
+                        confirm: boolean;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                packNo: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "REFUNDED";
+                                /** @enum {string} */
+                                stage: "DRAFT" | "PENDING_PAYMENT" | "ACTIVE" | "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "CANCELLED";
+                                /** Format: uuid */
+                                branchId: string;
+                                branchName: string;
+                                atSellingBranch: boolean;
+                                amountHidden: boolean;
+                                buyer: {
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientCode: string;
+                                    fullName: string;
+                                    dob: string;
+                                    /** @enum {string} */
+                                    gender: "male" | "female" | "other";
+                                    phone: string | null;
+                                    address: {
+                                        street?: string;
+                                        ward?: string;
+                                        neighborhood?: string;
+                                        district?: string;
+                                        province?: string;
+                                        /** @enum {string} */
+                                        residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
+                                    } | null;
+                                };
+                                episode: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    dueDate: string | null;
+                                    gestationalDays: number | null;
+                                    closedOn: string | null;
+                                    delivered: boolean;
+                                } | null;
+                                /** Format: uuid */
+                                templateId: string;
+                                name: string;
+                                isCustomized: boolean;
+                                /** @enum {string} */
+                                pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                discountPercent: number;
+                                extraDiscountPercent: number;
+                                maxExtraDiscountPercent: number;
+                                subtotalAmount: number | null;
+                                basePriceAmount: number | null;
+                                extraDiscountAmount: number | null;
+                                totalAmount: number | null;
+                                usedAmount: number | null;
+                                refundAmount: number | null;
+                                refundedOn: string | null;
+                                sellerName: string;
+                                savedAt: string;
+                                confirmedAt: string | null;
+                                paidOn: string | null;
+                                usableUntil: string | null;
+                                autoCancelOn: string | null;
+                                cancelReason: string | null;
+                                /** Format: uuid */
+                                invoiceId: string | null;
+                                invoiceNo: string | null;
+                                items: {
+                                    /** @enum {string} */
+                                    kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                    ref: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string | null;
+                                    name: string;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    postpartum: boolean;
+                                    quantity: number;
+                                    used: number;
+                                    listPrice: number | null;
+                                    packPrice: number | null;
+                                    lastUsedOn: string | null;
+                                }[];
+                                useCount: number;
+                                usedCount: number;
+                                upcoming: {
+                                    /** Format: uuid */
+                                    itemId: string;
+                                    name: string;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    dueBy: string | null;
+                                    soon: boolean;
+                                } | null;
+                                pendingChange: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "ITEM" | "PACK";
+                                    summary: string;
+                                    chargeAmount: number | null;
+                                    /** Format: uuid */
+                                    invoiceId: string | null;
+                                    invoiceNo: string | null;
+                                    autoCancelOn: string;
+                                } | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Version không khớp hoặc gói đã đổi trạng thái */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-packs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Gói thai sản": Huỷ gói chưa thu tiền */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                packNo: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "REFUNDED";
+                                /** @enum {string} */
+                                stage: "DRAFT" | "PENDING_PAYMENT" | "ACTIVE" | "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "CANCELLED";
+                                /** Format: uuid */
+                                branchId: string;
+                                branchName: string;
+                                atSellingBranch: boolean;
+                                amountHidden: boolean;
+                                buyer: {
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientCode: string;
+                                    fullName: string;
+                                    dob: string;
+                                    /** @enum {string} */
+                                    gender: "male" | "female" | "other";
+                                    phone: string | null;
+                                    address: {
+                                        street?: string;
+                                        ward?: string;
+                                        neighborhood?: string;
+                                        district?: string;
+                                        province?: string;
+                                        /** @enum {string} */
+                                        residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
+                                    } | null;
+                                };
+                                episode: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    dueDate: string | null;
+                                    gestationalDays: number | null;
+                                    closedOn: string | null;
+                                    delivered: boolean;
+                                } | null;
+                                /** Format: uuid */
+                                templateId: string;
+                                name: string;
+                                isCustomized: boolean;
+                                /** @enum {string} */
+                                pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                discountPercent: number;
+                                extraDiscountPercent: number;
+                                maxExtraDiscountPercent: number;
+                                subtotalAmount: number | null;
+                                basePriceAmount: number | null;
+                                extraDiscountAmount: number | null;
+                                totalAmount: number | null;
+                                usedAmount: number | null;
+                                refundAmount: number | null;
+                                refundedOn: string | null;
+                                sellerName: string;
+                                savedAt: string;
+                                confirmedAt: string | null;
+                                paidOn: string | null;
+                                usableUntil: string | null;
+                                autoCancelOn: string | null;
+                                cancelReason: string | null;
+                                /** Format: uuid */
+                                invoiceId: string | null;
+                                invoiceNo: string | null;
+                                items: {
+                                    /** @enum {string} */
+                                    kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                    ref: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string | null;
+                                    name: string;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    postpartum: boolean;
+                                    quantity: number;
+                                    used: number;
+                                    listPrice: number | null;
+                                    packPrice: number | null;
+                                    lastUsedOn: string | null;
+                                }[];
+                                useCount: number;
+                                usedCount: number;
+                                upcoming: {
+                                    /** Format: uuid */
+                                    itemId: string;
+                                    name: string;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    dueBy: string | null;
+                                    soon: boolean;
+                                } | null;
+                                pendingChange: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "ITEM" | "PACK";
+                                    summary: string;
+                                    chargeAmount: number | null;
+                                    /** Format: uuid */
+                                    invoiceId: string | null;
+                                    invoiceNo: string | null;
+                                    autoCancelOn: string;
+                                } | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Version không khớp hoặc gói đã đổi trạng thái */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-packs/{id}/change-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Gói thai sản": Xem trước tiền thu thêm khi đổi dịch vụ hoặc đổi gói */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "ITEM";
+                        /** Format: uuid */
+                        itemId: string;
+                        quantity: number;
+                        to: {
+                            /** @enum {string} */
+                            kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                            ref: string;
+                        };
+                    } | {
+                        /** @enum {string} */
+                        kind: "PACK";
+                        /** Format: uuid */
+                        templateId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                blockedReason: string | null;
+                                newAmount: number;
+                                oldAmount: number;
+                                chargeAmount: number;
+                                rows: {
+                                    name: string;
+                                    used: number;
+                                    before: number;
+                                    after: number;
+                                    remaining: number;
+                                }[];
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-packs/{id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Gói thai sản": Đổi dịch vụ của lượt chưa dùng hoặc đổi gói */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        kind: "ITEM";
+                        /** Format: uuid */
+                        itemId: string;
+                        quantity: number;
+                        to: {
+                            /** @enum {string} */
+                            kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                            ref: string;
+                        };
+                        reason: string;
+                        version: number;
+                    } | {
+                        /** @enum {string} */
+                        kind: "PACK";
+                        /** Format: uuid */
+                        templateId: string;
+                        reason: string;
+                        version: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                pack: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    packNo: string;
+                                    /** @enum {string} */
+                                    status: "DRAFT" | "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "REFUNDED";
+                                    /** @enum {string} */
+                                    stage: "DRAFT" | "PENDING_PAYMENT" | "ACTIVE" | "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "CANCELLED";
+                                    /** Format: uuid */
+                                    branchId: string;
+                                    branchName: string;
+                                    atSellingBranch: boolean;
+                                    amountHidden: boolean;
+                                    buyer: {
+                                        /** Format: uuid */
+                                        patientId: string;
+                                        patientCode: string;
+                                        fullName: string;
+                                        dob: string;
+                                        /** @enum {string} */
+                                        gender: "male" | "female" | "other";
+                                        phone: string | null;
+                                        address: {
+                                            street?: string;
+                                            ward?: string;
+                                            neighborhood?: string;
+                                            district?: string;
+                                            province?: string;
+                                            /** @enum {string} */
+                                            residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
+                                        } | null;
+                                    };
+                                    episode: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        dueDate: string | null;
+                                        gestationalDays: number | null;
+                                        closedOn: string | null;
+                                        delivered: boolean;
+                                    } | null;
+                                    /** Format: uuid */
+                                    templateId: string;
+                                    name: string;
+                                    isCustomized: boolean;
+                                    /** @enum {string} */
+                                    pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                    discountPercent: number;
+                                    extraDiscountPercent: number;
+                                    maxExtraDiscountPercent: number;
+                                    subtotalAmount: number | null;
+                                    basePriceAmount: number | null;
+                                    extraDiscountAmount: number | null;
+                                    totalAmount: number | null;
+                                    usedAmount: number | null;
+                                    refundAmount: number | null;
+                                    refundedOn: string | null;
+                                    sellerName: string;
+                                    savedAt: string;
+                                    confirmedAt: string | null;
+                                    paidOn: string | null;
+                                    usableUntil: string | null;
+                                    autoCancelOn: string | null;
+                                    cancelReason: string | null;
+                                    /** Format: uuid */
+                                    invoiceId: string | null;
+                                    invoiceNo: string | null;
+                                    items: {
+                                        /** @enum {string} */
+                                        kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                        ref: string;
+                                        /** Format: uuid */
+                                        id: string;
+                                        code: string | null;
+                                        name: string;
+                                        fromWeek: number | null;
+                                        toWeek: number | null;
+                                        postpartum: boolean;
+                                        quantity: number;
+                                        used: number;
+                                        listPrice: number | null;
+                                        packPrice: number | null;
+                                        lastUsedOn: string | null;
+                                    }[];
+                                    useCount: number;
+                                    usedCount: number;
+                                    upcoming: {
+                                        /** Format: uuid */
+                                        itemId: string;
+                                        name: string;
+                                        fromWeek: number | null;
+                                        toWeek: number | null;
+                                        dueBy: string | null;
+                                        soon: boolean;
+                                    } | null;
+                                    pendingChange: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @enum {string} */
+                                        kind: "ITEM" | "PACK";
+                                        summary: string;
+                                        chargeAmount: number | null;
+                                        /** Format: uuid */
+                                        invoiceId: string | null;
+                                        invoiceNo: string | null;
+                                        autoCancelOn: string;
+                                    } | null;
+                                    version: number;
+                                };
+                                /** Format: uuid */
+                                invoiceId: string | null;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Version không khớp hoặc gói đang có lần đổi chờ thu */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-packs/{id}/changes/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Gói thai sản": Huỷ lần đổi đang chờ thu thêm */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        reason: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                packNo: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "REFUNDED";
+                                /** @enum {string} */
+                                stage: "DRAFT" | "PENDING_PAYMENT" | "ACTIVE" | "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "CANCELLED";
+                                /** Format: uuid */
+                                branchId: string;
+                                branchName: string;
+                                atSellingBranch: boolean;
+                                amountHidden: boolean;
+                                buyer: {
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientCode: string;
+                                    fullName: string;
+                                    dob: string;
+                                    /** @enum {string} */
+                                    gender: "male" | "female" | "other";
+                                    phone: string | null;
+                                    address: {
+                                        street?: string;
+                                        ward?: string;
+                                        neighborhood?: string;
+                                        district?: string;
+                                        province?: string;
+                                        /** @enum {string} */
+                                        residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
+                                    } | null;
+                                };
+                                episode: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    dueDate: string | null;
+                                    gestationalDays: number | null;
+                                    closedOn: string | null;
+                                    delivered: boolean;
+                                } | null;
+                                /** Format: uuid */
+                                templateId: string;
+                                name: string;
+                                isCustomized: boolean;
+                                /** @enum {string} */
+                                pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                discountPercent: number;
+                                extraDiscountPercent: number;
+                                maxExtraDiscountPercent: number;
+                                subtotalAmount: number | null;
+                                basePriceAmount: number | null;
+                                extraDiscountAmount: number | null;
+                                totalAmount: number | null;
+                                usedAmount: number | null;
+                                refundAmount: number | null;
+                                refundedOn: string | null;
+                                sellerName: string;
+                                savedAt: string;
+                                confirmedAt: string | null;
+                                paidOn: string | null;
+                                usableUntil: string | null;
+                                autoCancelOn: string | null;
+                                cancelReason: string | null;
+                                /** Format: uuid */
+                                invoiceId: string | null;
+                                invoiceNo: string | null;
+                                items: {
+                                    /** @enum {string} */
+                                    kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                    ref: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string | null;
+                                    name: string;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    postpartum: boolean;
+                                    quantity: number;
+                                    used: number;
+                                    listPrice: number | null;
+                                    packPrice: number | null;
+                                    lastUsedOn: string | null;
+                                }[];
+                                useCount: number;
+                                usedCount: number;
+                                upcoming: {
+                                    /** Format: uuid */
+                                    itemId: string;
+                                    name: string;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    dueBy: string | null;
+                                    soon: boolean;
+                                } | null;
+                                pendingChange: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "ITEM" | "PACK";
+                                    summary: string;
+                                    chargeAmount: number | null;
+                                    /** Format: uuid */
+                                    invoiceId: string | null;
+                                    invoiceNo: string | null;
+                                    autoCancelOn: string;
+                                } | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền maternity_pack.sell */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Version không khớp */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-packs/{id}/refund-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** "Gói thai sản": Số tiền hoàn: đã trả trừ phần đã dùng theo giá trong gói */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                lines: {
+                                    name: string;
+                                    used: number;
+                                    listPrice: number;
+                                    packPrice: number;
+                                    amount: number;
+                                }[];
+                                paidAmount: number;
+                                usedAmount: number;
+                                refundAmount: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền invoice.refund */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/maternity-packs/{id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** "Gói thai sản": Huỷ gói và hoàn tiền */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        expectedAmount: number;
+                        method: string;
+                        /** @enum {string} */
+                        reason: "Kết thúc thai kỳ" | "Chuyển nơi khác" | "Người bệnh không còn nhu cầu" | "Gói hết hạn" | "Lý do khác";
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                /** Format: uuid */
+                                id: string;
+                                packNo: string;
+                                /** @enum {string} */
+                                status: "DRAFT" | "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "REFUNDED";
+                                /** @enum {string} */
+                                stage: "DRAFT" | "PENDING_PAYMENT" | "ACTIVE" | "NEED_REFUND" | "EXPIRED" | "REFUNDED" | "CANCELLED";
+                                /** Format: uuid */
+                                branchId: string;
+                                branchName: string;
+                                atSellingBranch: boolean;
+                                amountHidden: boolean;
+                                buyer: {
+                                    /** Format: uuid */
+                                    patientId: string;
+                                    patientCode: string;
+                                    fullName: string;
+                                    dob: string;
+                                    /** @enum {string} */
+                                    gender: "male" | "female" | "other";
+                                    phone: string | null;
+                                    address: {
+                                        street?: string;
+                                        ward?: string;
+                                        neighborhood?: string;
+                                        district?: string;
+                                        province?: string;
+                                        /** @enum {string} */
+                                        residenceType?: "PERMANENT" | "TEMPORARY" | "CURRENT";
+                                    } | null;
+                                };
+                                episode: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    dueDate: string | null;
+                                    gestationalDays: number | null;
+                                    closedOn: string | null;
+                                    delivered: boolean;
+                                } | null;
+                                /** Format: uuid */
+                                templateId: string;
+                                name: string;
+                                isCustomized: boolean;
+                                /** @enum {string} */
+                                pricingMode: "SUM_MINUS_DISCOUNT" | "FIXED";
+                                discountPercent: number;
+                                extraDiscountPercent: number;
+                                maxExtraDiscountPercent: number;
+                                subtotalAmount: number | null;
+                                basePriceAmount: number | null;
+                                extraDiscountAmount: number | null;
+                                totalAmount: number | null;
+                                usedAmount: number | null;
+                                refundAmount: number | null;
+                                refundedOn: string | null;
+                                sellerName: string;
+                                savedAt: string;
+                                confirmedAt: string | null;
+                                paidOn: string | null;
+                                usableUntil: string | null;
+                                autoCancelOn: string | null;
+                                cancelReason: string | null;
+                                /** Format: uuid */
+                                invoiceId: string | null;
+                                invoiceNo: string | null;
+                                items: {
+                                    /** @enum {string} */
+                                    kind: "EXAM_TYPE" | "TECHNICAL_SERVICE";
+                                    ref: string;
+                                    /** Format: uuid */
+                                    id: string;
+                                    code: string | null;
+                                    name: string;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    postpartum: boolean;
+                                    quantity: number;
+                                    used: number;
+                                    listPrice: number | null;
+                                    packPrice: number | null;
+                                    lastUsedOn: string | null;
+                                }[];
+                                useCount: number;
+                                usedCount: number;
+                                upcoming: {
+                                    /** Format: uuid */
+                                    itemId: string;
+                                    name: string;
+                                    fromWeek: number | null;
+                                    toWeek: number | null;
+                                    dueBy: string | null;
+                                    soon: boolean;
+                                } | null;
+                                pendingChange: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "ITEM" | "PACK";
+                                    summary: string;
+                                    chargeAmount: number | null;
+                                    /** Format: uuid */
+                                    invoiceId: string | null;
+                                    invoiceNo: string | null;
+                                    autoCancelOn: string;
+                                } | null;
+                                version: number;
+                            };
+                            meta: Record<string, never>;
+                        };
+                    };
+                };
+                /** @description Dữ liệu không hợp lệ */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Thiếu hoặc sai access token */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không có quyền invoice.refund */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Không tìm thấy, hoặc thuộc công ty khác */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+                /** @description Version không khớp hoặc gói đã đổi trạng thái */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -34116,6 +38062,8 @@ export interface paths {
                                 vaccineObservationMinutes: number;
                                 vaccinePostAdvice: string;
                                 vaccineStockHoldDays: number;
+                                maternityPackHoldDays: number;
+                                maternityPackRemindDays: number;
                             };
                             meta: Record<string, never>;
                         };
@@ -34260,6 +38208,8 @@ export interface paths {
                         vaccineObservationMinutes?: number;
                         vaccinePostAdvice?: string;
                         vaccineStockHoldDays?: number;
+                        maternityPackHoldDays?: number;
+                        maternityPackRemindDays?: number;
                     };
                 };
             };
@@ -34363,6 +38313,8 @@ export interface paths {
                                 vaccineObservationMinutes: number;
                                 vaccinePostAdvice: string;
                                 vaccineStockHoldDays: number;
+                                maternityPackHoldDays: number;
+                                maternityPackRemindDays: number;
                             };
                             meta: Record<string, never>;
                         };
@@ -48855,7 +52807,7 @@ export interface paths {
                             data: {
                                 items: {
                                     /** @enum {string} */
-                                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "TECH_SERVICE_PROCEDURE" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
+                                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "TECH_SERVICE_PROCEDURE" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "MATERNITY_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
                                     label: string;
                                     prefix: string;
                                     template: string;
@@ -49403,7 +53355,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "TECH_SERVICE_PROCEDURE" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
+                    codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "TECH_SERVICE_PROCEDURE" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "MATERNITY_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
                 };
                 cookie?: never;
             };
@@ -49428,7 +53380,7 @@ export interface paths {
                         "application/json": {
                             data: {
                                 /** @enum {string} */
-                                codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "TECH_SERVICE_PROCEDURE" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
+                                codeType: "PATIENT" | "DEPARTMENT" | "EMPLOYEE" | "APPOINTMENT_BOOKING" | "ENCOUNTER" | "INVOICE" | "CASHIER_SHIFT" | "CASH_RECEIPT" | "CASH_PAYMENT" | "CASH_TRANSFER" | "WALLET_TOPUP" | "WALLET_SETTLEMENT" | "STOCK_RECEIPT" | "STOCK_ISSUE" | "PRESCRIPTION" | "STOCK_COUNT" | "STOCK_TRANSFER" | "STOCK_REQUEST" | "PURCHASE_ORDER" | "DRUG" | "SUPPLIER_DEBT_ADJUSTMENT" | "SUPPLIER_DEBT_RECONCILIATION" | "INVOICE_REFUND" | "TECH_SERVICE_LAB" | "TECH_SERVICE_IMAGING" | "TECH_SERVICE_FUNCTIONAL" | "TECH_SERVICE_PROCEDURE" | "LAB_INDICATOR" | "SERVICE_PACKAGE" | "PRICE_LIST" | "CLINICAL_ORDER" | "SPECIMEN_TUBE" | "ARCHIVE_NO" | "LAB_PARTNER_DISPATCH" | "VACCINE_PACK" | "MATERNITY_PACK" | "VACCINATION_ORDER" | "VACCINATION_CONFIRM" | "VACCINE_ESTIMATE" | "CONTROLLED_DRUG_RETURN";
                                 label: string;
                                 prefix: string;
                                 template: string;
@@ -49813,7 +53765,7 @@ export interface paths {
                                 }[];
                                 collectedByGroup: {
                                     /** @enum {string} */
-                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK" | "VACCINATION";
+                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     amount: number;
                                     percent: number;
                                 }[];
@@ -50845,6 +54797,7 @@ export interface paths {
                                             PACKAGE: number;
                                             VACCINE_PACK?: number;
                                             VACCINATION?: number;
+                                            MATERNITY_PACK?: number;
                                         };
                                     };
                                     unpaid: {
@@ -50900,6 +54853,7 @@ export interface paths {
                                             PACKAGE: number;
                                             VACCINE_PACK?: number;
                                             VACCINATION?: number;
+                                            MATERNITY_PACK?: number;
                                         };
                                     };
                                     unpaid: {
@@ -52350,6 +56304,7 @@ export interface paths {
                                         PACKAGE: number;
                                         VACCINE_PACK?: number;
                                         VACCINATION?: number;
+                                        MATERNITY_PACK?: number;
                                     };
                                     recognized: number;
                                     discount: number;
@@ -52366,6 +56321,7 @@ export interface paths {
                                         PACKAGE: number;
                                         VACCINE_PACK?: number;
                                         VACCINATION?: number;
+                                        MATERNITY_PACK?: number;
                                     };
                                     recognized: number;
                                     discount: number;
@@ -52557,14 +56513,14 @@ export interface paths {
                                 totalAmount: number;
                                 groups: {
                                     /** @enum {string} */
-                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK" | "VACCINATION";
+                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     quantity: number;
                                     amount: number;
                                     sharePercent: number | null;
                                 }[];
                                 rows: {
                                     /** @enum {string} */
-                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK" | "VACCINATION";
+                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     code: string;
                                     name: string;
                                     quantity: number;
@@ -52963,7 +56919,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     patientCode: string;
                                     patientName: string;
                                     date: string;
@@ -58631,7 +62587,7 @@ export interface paths {
                                 };
                                 groups: {
                                     /** @enum {string} */
-                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK" | "VACCINATION";
+                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     amount: number;
                                     sharePercent: number | null;
                                 }[];
@@ -59119,7 +63075,7 @@ export interface paths {
                                 }[];
                                 groups: {
                                     /** @enum {string} */
-                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK" | "VACCINATION";
+                                    group: "EXAM" | "PARACLINICAL" | "DRUG" | "PACKAGE" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                     amount: number;
                                     sharePercent: number | null;
                                 }[];
@@ -61094,7 +65050,7 @@ export interface paths {
                                         encounterId: string | null;
                                         invoiceNo: string;
                                         /** @enum {string} */
-                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                         patientName: string;
                                         summary: string;
                                         dueAmount: number;
@@ -70196,7 +74152,7 @@ export interface paths {
                                     id: string;
                                     occurredAt: string;
                                     /** @enum {string} */
-                                    entryType: "INVOICE_PAYMENT" | "INVOICE_REFUND" | "VACCINE_PACK_PAYMENT" | "VACCINE_PACK_REFUND" | "VOUCHER_INCOME" | "VOUCHER_EXPENSE" | "TRANSFER_IN" | "TRANSFER_OUT";
+                                    entryType: "INVOICE_PAYMENT" | "INVOICE_REFUND" | "VACCINE_PACK_PAYMENT" | "VACCINE_PACK_REFUND" | "MATERNITY_PACK_PAYMENT" | "MATERNITY_PACK_REFUND" | "VOUCHER_INCOME" | "VOUCHER_EXPENSE" | "TRANSFER_IN" | "TRANSFER_OUT";
                                     description: string;
                                     referenceNo: string;
                                     amountSigned: number;
@@ -73083,7 +77039,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -73526,7 +77482,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -73696,7 +77652,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -74720,7 +78676,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -74926,7 +78882,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -75104,7 +79060,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -75302,7 +79258,7 @@ export interface paths {
                                     invoiceId: string;
                                     invoiceNo: string;
                                     /** @enum {string} */
-                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                    invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                 } | null;
                             };
                             meta: Record<string, never>;
@@ -95053,6 +99009,27 @@ export interface paths {
                                         lineTotal: number | null;
                                         /** Format: uuid */
                                         packageId: string | null;
+                                        maternityPack: {
+                                            /** Format: uuid */
+                                            usageId: string;
+                                            /** @enum {string} */
+                                            source: "SERVICE_ITEM" | "ORDER_ITEM";
+                                            /** Format: uuid */
+                                            sourceId: string;
+                                            /** Format: uuid */
+                                            packId: string;
+                                            packNo: string;
+                                            packName: string;
+                                            name: string;
+                                            quantity: number;
+                                            listAmount: number | null;
+                                            ordinal: number;
+                                            total: number;
+                                            fromWeek: number | null;
+                                            toWeek: number | null;
+                                            postpartum: boolean;
+                                            releasable: boolean;
+                                        } | null;
                                         placeName: string | null;
                                         /** @enum {string|null} */
                                         serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE" | null;
@@ -95084,7 +99061,7 @@ export interface paths {
                                         invoiceId: string;
                                         invoiceNo: string;
                                         /** @enum {string} */
-                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                         /** @enum {string} */
                                         status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     }[];
@@ -95169,6 +99146,7 @@ export interface paths {
                             /** @default 1 */
                             quantity?: number;
                             note?: string;
+                            packOptOutReason?: string;
                         }[];
                         /** @default [] */
                         packages?: {
@@ -95214,6 +99192,27 @@ export interface paths {
                                         lineTotal: number | null;
                                         /** Format: uuid */
                                         packageId: string | null;
+                                        maternityPack: {
+                                            /** Format: uuid */
+                                            usageId: string;
+                                            /** @enum {string} */
+                                            source: "SERVICE_ITEM" | "ORDER_ITEM";
+                                            /** Format: uuid */
+                                            sourceId: string;
+                                            /** Format: uuid */
+                                            packId: string;
+                                            packNo: string;
+                                            packName: string;
+                                            name: string;
+                                            quantity: number;
+                                            listAmount: number | null;
+                                            ordinal: number;
+                                            total: number;
+                                            fromWeek: number | null;
+                                            toWeek: number | null;
+                                            postpartum: boolean;
+                                            releasable: boolean;
+                                        } | null;
                                         placeName: string | null;
                                         /** @enum {string|null} */
                                         serviceKind: "LAB" | "IMAGING" | "FUNCTIONAL" | "PROCEDURE" | null;
@@ -95245,7 +99244,7 @@ export interface paths {
                                         invoiceId: string;
                                         invoiceNo: string;
                                         /** @enum {string} */
-                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION";
+                                        invoiceType: "SERVICE" | "DRUG" | "PARACLINICAL" | "VACCINE_PACK" | "VACCINATION" | "MATERNITY_PACK";
                                         /** @enum {string} */
                                         status: "UNPAID" | "PAID" | "CANCELLED" | "REFUNDED";
                                     }[];

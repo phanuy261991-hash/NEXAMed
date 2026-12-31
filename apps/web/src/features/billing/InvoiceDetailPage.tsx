@@ -37,7 +37,7 @@ import { RefundDrugItemsDialog } from './RefundDrugItemsDialog';
 import { RefundInvoiceDialog } from './RefundInvoiceDialog';
 import { ServiceDeclineDialog } from './ServiceDeclineDialog';
 import { VaccinationRefundDialog } from './VaccinationRefundDialog';
-import { defaultSelectedIds, invoicePath, sortInvoicesForPayment, sumInvoices, walletOption, type CollectPlan } from './invoice-payment';
+import { defaultSelectedIds, invoicePath, isPackInvoice, sortInvoicesForPayment, sumInvoices, walletOption, type CollectPlan } from './invoice-payment';
 import {
   useBillingInvoiceQuery,
   useCollectPaymentMutation,
@@ -82,6 +82,7 @@ function InvoicePaymentScreen({ encounterId, packInvoiceId }: { encounterId: str
   const canRefundDrug = useHasPermission('invoice', 'refund_drug');
   /** Quyền hẹp của quầy: bỏ dịch vụ khách không làm (#280) và hoàn mũi tiêm lẻ "Không tiêm" (#341 lát 4d). */
   const canDeclineService = useHasPermission('invoice', 'cancel_service');
+  const canSeeMaternityPack = useHasPermission('maternity_pack', 'read');
   const canTopUpWallet = useHasPermission('patient_wallet', 'topup');
   const vaccinationEnabled = useModulePackEnabled('vaccination').enabled;
 
@@ -252,6 +253,13 @@ function InvoicePaymentScreen({ encounterId, packInvoiceId }: { encounterId: str
   function closedActions(invoice: Invoice) {
     const isPaid = invoice.status === 'PAID';
     const open = (kind: DialogKind) => () => void requireShift(() => openDialog(kind, invoice));
+    if (invoice.invoiceType === 'MATERNITY_PACK') {
+      // Hoàn gói thai sản phải trừ phần đã dùng nên làm ở màn Gói thai sản, không hoàn trọn phiếu tại đây.
+      return {
+        onRefundAll: canRefund && canSeeMaternityPack && isPaid && !invoice.packTopUp && invoice.maternityPack ? () => navigate(`/maternity-packs?pack=${invoice.maternityPack!.id}`) : undefined,
+        onRevert: canCollect && isPaid && invoice.refundedAmount === 0 ? () => openDialog('revert', invoice) : undefined,
+      };
+    }
     const packRefundable = invoice.invoiceType === 'VACCINE_PACK' && !invoice.packTopUp && isPaid;
     return {
       onRefundAll: canRefund && (invoice.needsRefund || packRefundable) ? open('refund-all') : undefined,
@@ -281,7 +289,7 @@ function InvoicePaymentScreen({ encounterId, packInvoiceId }: { encounterId: str
     ...(encounterOpen ? [{ key: 'cancel', label: 'Hủy lượt khám', icon: <XCircle size={16} aria-hidden="true" />, danger: true, onClick: () => setCancelOpen(true) }] : []),
   ];
 
-  const originalInvoiceNo = invoices.find((i) => i.invoiceType === 'VACCINE_PACK' && !i.packTopUp)?.invoiceNo ?? null;
+  const originalInvoiceNo = invoices.find((i) => isPackInvoice(i.invoiceType) && !i.packTopUp)?.invoiceNo ?? null;
   const job: PrintJob | null = printJob ?? (collected ? (collected.combined ? { combined: collected.combined } : { invoice: collected.invoices[0]! }) : focus ? { invoice: focus } : null);
   // Luôn lấy phiếu MỚI NHẤT theo id: bị báo xung đột thì phiếu tải lại, bấm lại trong hộp thoại là được.
   const dialogInvoice = invoices.find((i) => i.id === dialog?.invoiceId);
@@ -299,7 +307,7 @@ function InvoicePaymentScreen({ encounterId, packInvoiceId }: { encounterId: str
         </div>
       )}
       {focusQuery.isSuccess && focus === null && (
-        <EmptyState icon={Receipt} title="Lượt khám này không có phiếu thu" description="Chưa có dịch vụ nào đã cấu hình đơn giá được chỉ định lúc tiếp nhận." />
+        <EmptyState icon={Receipt} title="Lượt khám này không có phiếu thu" description="Dịch vụ nằm trong gói thai sản, hoặc chưa cấu hình đơn giá." />
       )}
 
       {ready && !focusQuery.isError && (
@@ -312,6 +320,8 @@ function InvoicePaymentScreen({ encounterId, packInvoiceId }: { encounterId: str
                   focus.patientCode,
                   ...(focus.vaccinePack
                     ? [`Gói tiêm ${focus.vaccinePack.packNo}`, focus.vaccinePack.name]
+                    : focus.maternityPack
+                    ? [`Gói thai sản ${focus.maternityPack.packNo}`]
                     : [focus.encounterNo, focus.departmentName, focus.checkedInAt && `Tiếp nhận ${formatShortDateTimeVn(focus.checkedInAt)}`, focus.encounterCancelled && 'Lượt khám đã huỷ']),
                 ]
                   .filter(Boolean)

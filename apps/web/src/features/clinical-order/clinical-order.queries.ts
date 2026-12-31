@@ -44,6 +44,7 @@ export function useSaveClinicalOrderMutation(encounterId: string) {
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'invoice') });
       // Khối Thủ thuật ở màn khám liệt kê các dòng chỉ định.
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'gyn-care') });
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'maternity-pack') });
     },
   });
 }

@@ -34,6 +34,8 @@ export interface CollectedLineRow {
   sourceVaccinePackId: string | null;
   sourceVaccinePackChangeId: string | null;
   sourceVaccinationOrderItemId: string | null;
+  sourceMaternityPackId: string | null;
+  sourceMaternityPackChangeId: string | null;
 }
 
 export interface UnpaidInvoiceRow {
@@ -239,6 +241,8 @@ export class DashboardRepository {
         source_vaccine_pack_id: string | null;
         source_vaccine_pack_change_id: string | null;
         source_vaccination_order_item_id: string | null;
+        source_maternity_pack_id: string | null;
+        source_maternity_pack_change_id: string | null;
       }>
     >`
       WITH net AS (
@@ -250,7 +254,7 @@ export class DashboardRepository {
          GROUP BY pay.invoice_id
       )
       SELECT n.invoice_id, n.net, l.line_total, l.discount_type, l.discount_value,
-             l.source_service_item_id, l.source_stock_issue_line_id, l.source_order_item_id, l.source_order_package_id, l.source_vaccine_pack_id, l.source_vaccine_pack_change_id, l.source_vaccination_order_item_id
+             l.source_service_item_id, l.source_stock_issue_line_id, l.source_order_item_id, l.source_order_package_id, l.source_vaccine_pack_id, l.source_vaccine_pack_change_id, l.source_vaccination_order_item_id, l.source_maternity_pack_id, l.source_maternity_pack_change_id
         FROM net n
         LEFT JOIN invoice_line l ON l.tenant_id = ${tenantId}::uuid AND l.invoice_id = n.invoice_id AND l.deleted_at IS NULL
        WHERE n.net <> 0
@@ -268,6 +272,8 @@ export class DashboardRepository {
       sourceVaccinePackId: r.source_vaccine_pack_id,
       sourceVaccinePackChangeId: r.source_vaccine_pack_change_id,
       sourceVaccinationOrderItemId: r.source_vaccination_order_item_id,
+      sourceMaternityPackId: r.source_maternity_pack_id,
+      sourceMaternityPackChangeId: r.source_maternity_pack_change_id,
     }));
   }
 

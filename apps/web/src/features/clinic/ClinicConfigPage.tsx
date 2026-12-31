@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Buildings, CalendarBlank, CalendarCheck, Clock, CreditCard, Database as DatabaseIcon, MapPinLine, ShieldCheck, SlidersHorizontal, Syringe, TreeStructure, Vault } from '@phosphor-icons/react';
+import { Buildings, CalendarBlank, CalendarCheck, Clock, CreditCard, Database as DatabaseIcon, MapPinLine, Package, ShieldCheck, SlidersHorizontal, Syringe, TreeStructure, Vault } from '@phosphor-icons/react';
 import { useLocation } from 'react-router-dom';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { ConfigScreenShell, type ConfigScreenPill } from '../../shared/ui/ConfigScreenShell';
+import { useAuthStore } from '../auth/auth.store';
 import { useHasPermission } from '../auth/usePermission';
 import { BranchPane } from '../branch/BranchPane';
 import { SoftwareUpdatePane } from '../system/SoftwareUpdatePane';
@@ -22,6 +23,8 @@ import { GeneralConfigPane } from './GeneralConfigPane';
 import { InsuranceConfigPane } from './InsuranceConfigPane';
 import { PaymentConfigPane } from './PaymentConfigPane';
 import { RoomPane } from './RoomPane';
+import { branchesHaveSpecialty } from '../branch/specialty-capabilities';
+import { MaternityPackConfigPane } from '../maternity-pack/MaternityPackConfigPane';
 import { VaccinationConfigPane } from './VaccinationConfigPane';
 import { WorkShiftPane } from './WorkShiftPane';
 
@@ -89,6 +92,9 @@ const BRANCH_ITEM = { key: 'branches', label: 'Chi nhánh', icon: TreeStructure 
 /** Mục "Tiêm chủng" (docs/DECISIONS.md #341 mục 6) — thêm cuối pill "Cấu hình phòng khám" khi công ty bật gói Tiêm chủng. */
 const VACCINATION_ITEM = { key: 'vaccination', label: 'Tiêm chủng', icon: Syringe };
 
+/** Mục "Gói thai sản" (docs/DECISIONS.md #369): khi có chi nhánh bật loại Sản phụ khoa. */
+const MATERNITY_PACK_ITEM = { key: 'maternity-pack', label: 'Gói thai sản', icon: Package };
+
 /** Pill "Liên thông tiêm chủng" (docs/DECISIONS.md #353): ngay sau "Liên thông đơn thuốc", chỉ có khi công ty bật gói Tiêm chủng. */
 const VACCINATION_INTEROP_PILL: ConfigScreenPill = { key: 'vaccination-interop', label: 'Liên thông tiêm chủng' };
 
@@ -128,14 +134,15 @@ export function ClinicConfigPage() {
   // Mục "Chi nhánh" (docs/DECISIONS.md #231) — chỉ hiện với actor có `branch.read` (mặc định clinic_admin). Hiện cả khi công ty mới có 1 chi nhánh: đó là cách thêm chi nhánh thứ hai.
   const canReadBranch = useHasPermission('branch', 'read');
   const vaccinationEnabled = useModulePackEnabled('vaccination').enabled;
+  const hasObstetric = useAuthStore((s) => branchesHaveSpecialty(s.user?.branches ?? [], 'obstetric'));
   const PILLS = useMemo(() => {
     const basePills = BASE_PILLS.map((pill) =>
       pill.key === 'clinic' && pill.items
-        ? { ...pill, items: [pill.items[0]!, ...(canReadBranch ? [BRANCH_ITEM] : []), ...pill.items.slice(1), ...(vaccinationEnabled ? [VACCINATION_ITEM] : [])] }
+        ? { ...pill, items: [pill.items[0]!, ...(canReadBranch ? [BRANCH_ITEM] : []), ...pill.items.slice(1), ...(vaccinationEnabled ? [VACCINATION_ITEM] : []), ...(hasObstetric ? [MATERNITY_PACK_ITEM] : [])] }
         : pill,
     );
     return [...(canConfigureClinic ? [...basePills, ...(vaccinationEnabled ? [VACCINATION_INTEROP_PILL] : [])] : []), ...(showBackupPill ? [BACKUP_PILL] : []), ...(showSoftwareUpdatePill ? [SOFTWARE_UPDATE_PILL] : [])];
-  }, [canConfigureClinic, canReadBranch, vaccinationEnabled, showBackupPill, showSoftwareUpdatePill]);
+  }, [canConfigureClinic, canReadBranch, vaccinationEnabled, hasObstetric, showBackupPill, showSoftwareUpdatePill]);
 
   // Menu người dùng ("Cập nhật phần mềm") mở trang này, kể cả khi đã đang ở đây: chọn đúng pill được yêu cầu MỘT lần cho mỗi lượt điều hướng (không ghim, để người dùng vẫn đổi pill được).
   // Pill dựng động có thể chưa có lúc mới vào — chờ tới khi xuất hiện. Pill đang chọn không còn trong danh sách (ví dụ máy không có dịch vụ sao lưu) thì về pill đầu tiên.
@@ -196,6 +203,7 @@ export function ClinicConfigPage() {
       {activePillKey === 'clinic' && activeItemKey === 'general' && <GeneralConfigPane />}
       {activePillKey === 'clinic' && activeItemKey === 'insurance' && <InsuranceConfigPane />}
       {activePillKey === 'clinic' && activeItemKey === 'vaccination' && vaccinationEnabled && <VaccinationConfigPane />}
+      {activePillKey === 'clinic' && activeItemKey === 'maternity-pack' && hasObstetric && <MaternityPackConfigPane />}
       {activePillKey === 'payment' && activeItemKey === 'config' && <PaymentConfigPane />}
       {activePillKey === 'payment' && activeItemKey === 'cash-accounts' && <CashAccountPane />}
       {activePillKey === 'exam' && <ExamConfigPane />}

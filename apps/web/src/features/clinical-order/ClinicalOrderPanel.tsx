@@ -20,19 +20,22 @@ import { makeDraftId } from '../../shared/make-draft-id';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { useHasPermission } from '../auth/usePermission';
 import { ProcedureDialog } from '../gyn-care/ProcedureDialog';
+import { returnMaternityUsage } from '../maternity-pack/maternity-pack.api';
+import { useMaternityPackAction, usePatientMaternityPackQuery } from '../maternity-pack/maternity-pack.queries';
+import { ChargeSeparatelyDialog, PackPaymentCell } from '../maternity-pack/PackCoverage';
 import { TECHNICAL_SERVICE_KIND_LABELS } from '../paraclinical/paraclinical-labels';
 import { useTechnicalServicesQuery } from '../paraclinical/paraclinical.queries';
 import { getServicePackage, resolvePrices } from '../pricing/pricing.api';
 import { useServicePackagesQuery } from '../pricing/pricing.queries';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { ClinicalOrderPrintView } from './ClinicalOrderPrintView';
-import { fromServer, toSaveRequest, type Draft, type DraftItem, type DraftPackage } from './clinical-order-draft';
+import { draftCoverage, fromServer, toSaveRequest, type Draft, type DraftItem, type DraftPackage } from './clinical-order-draft';
 import { useClinicalOrderQuery, usePrintClinicalOrderMutation, useSaveClinicalOrderMutation } from './clinical-order.queries';
 
 /** Chữ ký nội dung để biết có thay đổi chưa lưu (so với bản server). */
 function signature(draft: Draft): string {
   return JSON.stringify([
-    draft.items.map((i) => [i.id ?? '', i.performance, i.technicalServiceId ?? '', i.freeTextName ?? '', i.quantity, i.performance === 'EXTERNAL' ? i.note.trim() : '']),
+    draft.items.map((i) => [i.id ?? '', i.performance, i.technicalServiceId ?? '', i.freeTextName ?? '', i.quantity, i.performance === 'EXTERNAL' ? i.note.trim() : '', i.packOptOutReason ?? '']),
     draft.packages.map((p) => [p.id ?? '', p.servicePackageId]),
   ]);
 }
@@ -53,6 +56,7 @@ export function ClinicalOrderPanel({
   encounterId,
   isEditableEncounter,
   encounterNo,
+  packPatient,
   patientFullName,
   patientCode,
   patientDob,
@@ -69,6 +73,8 @@ export function ClinicalOrderPanel({
   encounterId: string;
   isEditableEncounter: boolean;
   encounterNo?: string;
+  /** Người bệnh để tra gói thai sản. */
+  packPatient: { id: string; gender: string };
   patientFullName: string;
   patientCode: string;
   patientDob: string;
@@ -95,6 +101,10 @@ export function ClinicalOrderPanel({
   const search = useDebouncedValue(searchText.trim(), 200);
   const [packageMenuOpen, setPackageMenuOpen] = useState(false);
   const [adding, setAdding] = useState(false);
+  /** Dòng đang chuyển sang thu lẻ. */
+  const [chargeKey, setChargeKey] = useState<string | null>(null);
+  const canSellMaternityPack = useHasPermission('maternity_pack', 'sell');
+  const packAction = useMaternityPackAction();
   const [localError, setLocalError] = useState<string | null>(null);
   const [savedFlash, setSavedFlash] = useState(false);
 
@@ -132,7 +142,14 @@ export function ClinicalOrderPanel({
   const declinedItems = (serverOrder?.items ?? []).filter((i) => i.declinedAt !== null);
   const inHouseItems = draft.items.filter((i) => i.performance === 'IN_HOUSE');
   const externalItems = draft.items.filter((i) => i.performance === 'EXTERNAL');
-  const inHouseTotal = inHouseItems.filter((i) => !i.cancelled).reduce((sum, i) => sum + (i.unitPrice ?? 0) * i.quantity, 0) + draft.packages.reduce((sum, p) => sum + p.unitPrice, 0);
+  const maternityPack = usePatientMaternityPackQuery(packPatient, encounterId).data?.pack ?? null;
+  const activePack = maternityPack?.stage === 'ACTIVE' ? maternityPack : null;
+  // Có gói (hoặc phiếu còn dòng trong gói) mới thêm cột Thanh toán; người bệnh khác thấy bảng như cũ.
+  const showCoverage = activePack !== null || draft.items.some((i) => i.maternityPack !== null);
+  const coverage = draftCoverage(draft, serverOrder, activePack);
+  const isCovered = (i: DraftItem) => coverage.get(i.key)?.state === 'covered';
+  const chargeItem = draft.items.find((i) => i.key === chargeKey);
+  const inHouseTotal = inHouseItems.filter((i) => !i.cancelled && !isCovered(i)).reduce((sum, i) => sum + (i.unitPrice ?? 0) * i.quantity, 0) + draft.packages.reduce((sum, p) => sum + p.unitPrice, 0);
   const inHouseCount = inHouseItems.length + draft.packages.reduce((sum, p) => sum + Math.max(1, p.children.length), 0);
 
   async function addService(service: TechnicalServiceItem) {
@@ -160,7 +177,7 @@ export function ClinicalOrderPanel({
       ...prev,
       items: [
         ...prev.items,
-        { key: makeDraftId(), performance, technicalServiceId: service.id, code: service.code, name: service.name, placeName: performance === 'IN_HOUSE' ? service.departmentName : null, quantity: 1, note: '', unitPrice, locked: false, cancelled: false },
+        { key: makeDraftId(), performance, technicalServiceId: service.id, code: service.code, name: service.name, placeName: performance === 'IN_HOUSE' ? service.departmentName : null, quantity: 1, note: '', unitPrice, locked: false, cancelled: false, maternityPack: null },
       ],
     }));
     setSearchText('');
@@ -171,7 +188,7 @@ export function ClinicalOrderPanel({
     if (name === '') return;
     setDraft((prev) => ({
       ...prev,
-      items: [...prev.items, { key: makeDraftId(), performance: 'EXTERNAL', freeTextName: name, code: null, name, placeName: null, quantity: 1, note: '', unitPrice: null, locked: false, cancelled: false }],
+      items: [...prev.items, { key: makeDraftId(), performance: 'EXTERNAL', freeTextName: name, code: null, name, placeName: null, quantity: 1, note: '', unitPrice: null, locked: false, cancelled: false, maternityPack: null }],
     }));
     setSearchText('');
   }
@@ -379,9 +396,10 @@ export function ClinicalOrderPanel({
                 <th scope="col" className={entryCellClass('left')}>Tên dịch vụ</th>
                 <th scope="col" className={entryCellClass('left', 'w-36')}>Nơi thực hiện</th>
                 <th scope="col" className={entryCellClass('center', 'w-20')}>SL</th>
-                <th scope="col" className={entryCellClass('right', 'w-28')}>Đơn giá</th>
-                <th scope="col" className={entryCellClass('right', 'w-28')}>Thành tiền</th>
-                <th className={entryCellClass('center', 'w-12')} />
+                {showCoverage && <th scope="col" className={entryCellClass('left', 'w-52')}>Thanh toán</th>}
+                <th scope="col" className={entryCellClass('right', 'w-28')}>{showCoverage ? 'Giá lẻ' : 'Đơn giá'}</th>
+                <th scope="col" className={entryCellClass('right', 'w-28')}>{showCoverage ? 'Phải thu' : 'Thành tiền'}</th>
+                <th className={entryCellClass('center', showCoverage ? 'w-44' : 'w-12')} />
               </tr>
             </thead>
             <tbody>
@@ -416,9 +434,19 @@ export function ClinicalOrderPanel({
                       <span className="font-medium text-slate-700">{item.quantity}</span>
                     )}
                   </td>
+                  {showCoverage && (
+                    <td className={entryCellClass('left')}>
+                      <PackPaymentCell coverage={coverage.get(item.key) ?? { state: 'none' }} />
+                    </td>
+                  )}
                   <td className={entryCellClass('right', 'font-medium text-slate-700')}>{item.unitPrice === null ? '—' : formatVnd(item.unitPrice)}</td>
-                  <td className={entryCellClass('right', 'font-semibold text-slate-900')}>{item.unitPrice === null ? '—' : formatVnd(item.unitPrice * item.quantity)}</td>
-                  <td className={entryCellClass('center')}>
+                  <td className={entryCellClass('right', 'font-semibold text-slate-900')}>{isCovered(item) ? formatVnd(0) : item.unitPrice === null ? '—' : formatVnd(item.unitPrice * item.quantity)}</td>
+                  <td className={entryCellClass('center', 'whitespace-nowrap')}>
+                    {canEdit && canSellMaternityPack && isCovered(item) && !item.cancelled && (
+                      <Button type="button" variant="secondary" className="mr-2 px-3 py-1 text-[13px]" aria-label={`Chuyển thu lẻ ${item.name}`} onClick={() => setChargeKey(item.key)}>
+                        Chuyển thu lẻ
+                      </Button>
+                    )}
                     <RowTail locked={item.locked} canEdit={canEdit} label={item.name} onRemove={() => setDraft((p) => ({ ...p, items: p.items.filter((i) => i.key !== item.key) }))} />
                   </td>
                 </tr>
@@ -427,6 +455,7 @@ export function ClinicalOrderPanel({
                 <PackageRowsView
                   key={pkg.key}
                   pkg={pkg}
+                  showCoverage={showCoverage}
                   canEdit={canEdit}
                   onRemove={() => setDraft((p) => ({ ...p, packages: p.packages.filter((x) => x.key !== pkg.key) }))}
                 />
@@ -563,6 +592,21 @@ export function ClinicalOrderPanel({
         </div>
       </div>
 
+      {chargeItem && (
+        <ChargeSeparatelyDialog
+          service={chargeItem.name}
+          price={formatVnd((chargeItem.unitPrice ?? 0) * chargeItem.quantity)}
+          // Dòng đã lưu thì đổi ngay ở máy chủ; dòng mới thì gửi lý do cùng lúc lưu phiếu.
+          onConfirm={async (reason) => {
+            const covered = chargeItem.maternityPack;
+            if (covered && coverage.get(chargeItem.key)?.state === 'covered' && serverOrder?.items.some((i) => i.id === chargeItem.id && i.quantity === chargeItem.quantity)) {
+              await packAction.mutateAsync(() => returnMaternityUsage(covered.usageId, 'charge', reason));
+              updateItem(chargeItem.key, { maternityPack: null });
+            } else updateItem(chargeItem.key, { packOptOutReason: reason });
+          }}
+          onClose={() => setChargeKey(null)}
+        />
+      )}
       {procedureItemId && <ProcedureDialog itemId={procedureItemId} onClose={() => setProcedureItemId(null)} />}
 
       {serverOrder && (
@@ -601,7 +645,7 @@ function RowTail({ locked, canEdit, label, onRemove }: { locked: boolean; canEdi
 }
 
 /** 1 dòng "gói" (giá gói) + các dịch vụ con thụt lề "Thuộc gói: ..." không có giá riêng. */
-function PackageRowsView({ pkg, canEdit, onRemove }: { pkg: DraftPackage; canEdit: boolean; onRemove: () => void }) {
+function PackageRowsView({ pkg, showCoverage, canEdit, onRemove }: { pkg: DraftPackage; showCoverage: boolean; canEdit: boolean; onRemove: () => void }) {
   return (
     <>
       <tr className="border-b border-slate-200 last:border-0 bg-violet-50/40">
@@ -614,6 +658,11 @@ function PackageRowsView({ pkg, canEdit, onRemove }: { pkg: DraftPackage; canEdi
         </td>
         <td className={entryCellClass('left')} />
         <td className={entryCellClass('center', 'font-medium text-slate-700')}>1</td>
+        {showCoverage && (
+          <td className={entryCellClass('left')}>
+            <PackPaymentCell coverage={{ state: 'none' }} />
+          </td>
+        )}
         <td className={entryCellClass('right', 'font-medium text-slate-700')}>{formatVnd(pkg.unitPrice)}</td>
         <td className={entryCellClass('right', 'font-semibold text-slate-900')}>{formatVnd(pkg.unitPrice)}</td>
         <td className={entryCellClass('center')}>
@@ -630,7 +679,7 @@ function PackageRowsView({ pkg, canEdit, onRemove }: { pkg: DraftPackage; canEdi
           </td>
           <td className={entryCellClass('left', 'text-[13px]')}>{child.placeName ?? '—'}</td>
           <td className={entryCellClass('center', 'text-[13px]')}>{child.quantity}</td>
-          <td colSpan={3} className={entryCellClass('center', 'text-[13px] text-slate-600')}>
+          <td colSpan={showCoverage ? 4 : 3} className={entryCellClass('center', 'text-[13px] text-slate-600')}>
             trong giá gói
           </td>
         </tr>

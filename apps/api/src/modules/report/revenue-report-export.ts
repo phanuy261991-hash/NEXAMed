@@ -14,8 +14,13 @@ import { REVENUE_SERVICE_ROW_LIMIT } from './revenue-report.service';
 export type RevenueExcelContext = OperationsExcelContext;
 
 const PERIOD_LABEL: Record<RevenueGroupByCode, string> = { day: 'Ngày', week: 'Tuần', month: 'Tháng', quarter: 'Quý' };
-const INVOICE_TYPE_LABEL: Record<string, string> = { SERVICE: 'Dịch vụ khám', DRUG: 'Thuốc', PARACLINICAL: 'Cận lâm sàng', VACCINE_PACK: 'Gói tiêm', VACCINATION: 'Tiêm chủng' };
+const INVOICE_TYPE_LABEL: Record<string, string> = { SERVICE: 'Dịch vụ khám', DRUG: 'Thuốc', PARACLINICAL: 'Cận lâm sàng', VACCINE_PACK: 'Gói tiêm', VACCINATION: 'Tiêm chủng', MATERNITY_PACK: 'Gói thai sản' };
 const pct = (value: number | null): string => (value === null ? '—' : `${String(value).replace('.', ',')}%`);
+/** Gói trả trước không có ngày khám nên ghi nhận theo ngày thu. */
+const packDateNote = (groups: readonly RevenueGroup[]): string => {
+  const packs = [...(groups.includes('VACCINE_PACK') ? ['gói tiêm'] : []), ...(groups.includes('MATERNITY_PACK') ? ['gói thai sản'] : [])];
+  return packs.length === 0 ? '' : ` (${packs.join(', ')}: theo ngày thu)`;
+};
 const money = (value: number): string => value.toLocaleString('vi-VN');
 
 function header(ctx: RevenueExcelContext, title: string, from: string, to: string): ReportExcelHeader {
@@ -32,7 +37,7 @@ export function buildRevenueByPeriodExcel(report: RevenueByPeriodReport, ctx: Re
       header: header(ctx, 'Doanh thu theo kỳ', report.from, report.to),
       infoLines: [
         `Gom theo: ${PERIOD_LABEL[report.groupBy]}`,
-        `Ghi nhận: theo ngày khám${groups.includes('VACCINE_PACK') ? ' (gói tiêm: theo ngày thu)' : ''}, đã trừ chiết khấu. Thực thu: theo ngày thu, thu trừ hoàn tiền.`,
+        `Ghi nhận: theo ngày khám${packDateNote(groups)}, đã trừ chiết khấu. Thực thu: theo ngày thu, thu trừ hoàn tiền.`,
         `Tổng ghi nhận: ${money(t.recognized)} · Thực thu: ${money(t.net)} · Chênh lệch: ${money(t.recognized - t.net)} · Chiết khấu: ${money(t.discount)} · Hoàn tiền: ${money(t.refunded)}`,
       ],
       sections: [

@@ -31,6 +31,7 @@ import { useHasPermission } from '../auth/usePermission';
 import { CashVoucherFormDialog, type CashVoucherSubmitDto } from '../cash-book/CashVoucherFormDialog';
 import { MyShiftVouchersDialog } from '../cash-book/MyShiftVouchersDialog';
 import { useCreateCashVoucherMutation } from '../cash-book/cash-voucher.queries';
+import { isPackInvoice } from './invoice-payment';
 import { useBillingInvoiceListInfiniteQuery } from './invoice.queries';
 import { INVOICE_STATUS_META } from './invoice-status';
 
@@ -308,10 +309,10 @@ export function InvoiceListPage() {
               truncate: true,
               // Hoá đơn "Gói tiêm" (#341) không có lượt khám: hiện số phiếu gói + nhãn loại.
               cell: (item) =>
-                item.invoiceType === 'VACCINE_PACK' ? (
+                isPackInvoice(item.invoiceType) ? (
                   <span className="flex min-w-0 flex-col items-start gap-1">
-                    <span className="max-w-full truncate font-semibold">{item.vaccinePackNo}</span>
-                    <StatusBadge tone={item.packTopUp ? 'info' : 'accent'}>{item.packTopUp ? 'Thu thêm' : 'Gói tiêm'}</StatusBadge>
+                    <span className="max-w-full truncate font-semibold">{item.vaccinePackNo ?? item.maternityPackNo}</span>
+                    <StatusBadge tone={item.packTopUp ? 'info' : 'accent'}>{item.packTopUp ? 'Thu thêm' : item.invoiceType === 'MATERNITY_PACK' ? 'Gói thai sản' : 'Gói tiêm'}</StatusBadge>
                   </span>
                 ) : (
                   <TwoLineCell main={item.encounterNo} sub={item.departmentName} />

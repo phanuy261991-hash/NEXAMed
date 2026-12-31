@@ -519,8 +519,11 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
         noRaw('màn kết quả HPV', await text());
         await fitsAll('màn kết quả');
         await page.getByRole('button', { name: /Duyệt/ }).last().click();
-        await page.waitForTimeout(1500);
-        const yenCare = await mine('GET', `/patients/${yen.id}/gyn-care`);
+        let yenCare = { screenings: [] };
+        for (let i = 0; i < 20 && yenCare.screenings.length === 0; i++) {
+          await page.waitForTimeout(500);
+          yenCare = await mine('GET', `/patients/${yen.id}/gyn-care`);
+        }
         check('duyệt xong: tự lên dòng thời gian', yenCare.screenings.length === 1 && yenCare.screenings[0].outcome === 'NEGATIVE', JSON.stringify(yenCare.screenings));
       },
       catalog: async (page, by) => {

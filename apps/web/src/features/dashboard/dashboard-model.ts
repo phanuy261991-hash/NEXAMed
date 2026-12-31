@@ -76,6 +76,7 @@ export const GROUP_LABEL: Record<OwnerDashboard['collectedByGroup'][number]['gro
   DRUG: 'Thuốc và vật tư',
   PACKAGE: 'Gói dịch vụ',
   VACCINE_PACK: 'Gói tiêm',
+  MATERNITY_PACK: 'Gói thai sản',
   VACCINATION: 'Tiêm lẻ',
 };
 

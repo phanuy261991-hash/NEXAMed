@@ -10,6 +10,8 @@ import { CheckField, Field, InputField, optionsOf } from '../obgyn-history/field
 import { ABORTION_METHOD_LABELS, formatPara, parseWhole, pregnancySummary, resolvePara } from '../obgyn-history/obgyn-history-view';
 import { useObgynHistoryQuery } from '../obgyn-history/obgyn-history.queries';
 import { RestrictedTag } from '../obgyn-history/RestrictedInfo';
+import { usePatientMaternityPackQuery } from '../maternity-pack/maternity-pack.queries';
+import { remainingOf } from '../maternity-pack/maternity-pack-view';
 import { AmberNote, EpisodeDialog, type EpisodePatient } from './EpisodeDialog';
 import {
   EPISODE_OUTCOME_LABELS,
@@ -52,6 +54,8 @@ export function EndPregnancyDialog({ patient, episode, onClose }: { patient: Epi
   const [queue, setQueue] = useState<{ episode: CareEpisode; infants: CareEpisodeInfant[] } | null>(null);
   const deliveryOptions = useDeliveryMethodOptions(deliveryMethod);
   const historyQuery = useObgynHistoryQuery(patient.id);
+  const pack = usePatientMaternityPackQuery({ id: patient.id, gender: 'female' }).data?.pack;
+  const packLeft = pack?.stage === 'ACTIVE' && pack.episode?.id === episode.id ? remainingOf(pack) : 0;
 
   if (queue) {
     const next = () => (queue.infants.length > 1 ? setQueue({ ...queue, infants: queue.infants.slice(1) }) : onClose());
@@ -121,6 +125,7 @@ export function EndPregnancyDialog({ patient, episode, onClose }: { patient: Epi
         {outcome === 'TRANSFERRED' && <InputField id="end-transfer" label="Nơi chuyển đến" className="sm:col-span-3" maxLength={PREGNANCY_EPISODE_LIMITS.shortText} value={transferTo} onChange={setTransferTo} />}
       </div>
       {hint && <AmberNote>{hint}</AmberNote>}
+      {outcome !== '' && !birth && packLeft > 0 && <AmberNote>Gói thai sản còn {packLeft} lượt. Sau khi lưu, gói chuyển sang danh sách cần hoàn tiền.</AmberNote>}
       {outcome === 'ABORTION' && (
         <div>
           <CheckField id="end-restricted" label="Hạn chế xem" checked disabled onChange={() => undefined} />

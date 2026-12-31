@@ -21,7 +21,7 @@ import { registerRangeError, registerSheets } from './register-model';
 
 /** Sổ khám thai của chi nhánh theo mẫu A3/CSYT (gói Sản phụ khoa S3). Máy chủ dựng và che từng ô nên trang, bản in và Excel giống nhau. */
 export function AntenatalRegisterPage() {
-  useBreadcrumb([{ label: 'Khám bệnh' }, { label: 'Sổ khám thai' }]);
+  useBreadcrumb([{ label: 'Sản phụ khoa' }, { label: 'Sổ khám thai' }]);
   const today = getVietnamTodayDateString();
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);

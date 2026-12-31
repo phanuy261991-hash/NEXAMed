@@ -77,7 +77,8 @@ export function useExportReceptionListMutation() {
 function useInvalidateReception() {
   const { tenantId } = useAppConfig();
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'reception') });
+  // Tiếp nhận, huỷ lượt khám trừ hoặc trả lượt của gói thai sản.
+  return () => Promise.all(['reception', 'maternity-pack'].map((k) => queryClient.invalidateQueries({ queryKey: queryKey(tenantId, k) })));
 }
 
 export function useCheckInMutation() {

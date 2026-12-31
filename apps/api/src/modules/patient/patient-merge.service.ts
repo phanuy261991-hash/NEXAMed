@@ -23,6 +23,7 @@ import { CareEpisodeRepository } from '../care-episode/care-episode.repository';
 import { PatientExternalMedicationRepository } from '../encounter/patient-external-medication.repository';
 import { PatientDocumentRepository } from '../patient-document/patient-document.repository';
 import { InvoiceRepository } from '../billing/invoice.repository';
+import { MaternityPackRepository } from '../maternity-pack/maternity-pack.repository';
 import { VaccinePackRepository } from '../vaccine/vaccine-pack.repository';
 import { VaccinationRecordRepository } from '../vaccine/vaccination-record.repository';
 import { PatientWalletRepository } from '../patient-wallet/patient-wallet.repository';
@@ -58,6 +59,7 @@ export class PatientMergeService {
     private readonly documentRepository: PatientDocumentRepository,
     private readonly invoiceRepository: InvoiceRepository,
     private readonly vaccinePackRepository: VaccinePackRepository,
+    private readonly maternityPackRepository: MaternityPackRepository,
     private readonly vaccinationRecordRepository: VaccinationRecordRepository,
     private readonly walletRepository: PatientWalletRepository,
   ) {}
@@ -91,6 +93,8 @@ export class PatientMergeService {
       }
       const movedPackInvoiceCount = await this.invoiceRepository.moveInvoicesWithoutEncounter(tx, tenantId, dto.sourceId, dto.targetId, actorId);
       const movedVaccinePackCount = await this.vaccinePackRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId);
+      // Gói thai sản (#369): gói gắn thai kỳ đã đi theo hồ sơ thai kỳ ở trên, còn gói nháp chưa gắn thì chuyển ở đây.
+      const movedMaternityPackCount = await this.maternityPackRepository.moveAll(tx, tenantId, dto.sourceId, dto.targetId, actorId);
       // Sổ tiêm (#341 lát 4c): mũi tại phòng khám đi theo lượt khám (FK 4 cột); mũi tiêm nơi khác không có lượt khám nên chuyển riêng.
       const movedExternalVaccinationCount = await this.vaccinationRecordRepository.moveExternal(tx, tenantId, dto.sourceId, dto.targetId, actorId);
 
@@ -158,6 +162,7 @@ export class PatientMergeService {
           closedCareEpisodeCount: movedCareEpisodes.closedOnMerge,
           movedPackInvoiceCount,
           movedVaccinePackCount,
+          movedMaternityPackCount,
           movedExternalVaccinationCount,
           wallet: walletOutcome,
           movedInsuranceCardCount,

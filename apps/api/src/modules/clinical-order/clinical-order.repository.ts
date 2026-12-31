@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ClinicalOrder, ClinicalOrderItem, ClinicalOrderItemStatus, ClinicalOrderPackage, Prisma, TechnicalServiceKind } from '@prisma/client';
+import type { ClinicalOrder, ClinicalOrderItem, ClinicalOrderItemStatus, ClinicalOrderPackage, InvoiceStatus, Prisma, TechnicalServiceKind } from '@prisma/client';
 
 export interface CreateOrderItemData {
   itemKind: 'TECHNICAL_SERVICE' | 'EXAM_TYPE' | 'FREE_TEXT';
@@ -50,6 +50,26 @@ const ORDER_INCLUDE = {
 
 const INVOICE_STATUS_SELECT = { where: { deletedAt: null }, select: { invoice: { select: { status: true } } } } as const;
 
+/** Lượt gói thai sản đang giữ cho dòng (#369): dòng này coi như đã thu, không có dòng hoá đơn. */
+const PACK_USAGE_SELECT = { where: { deletedAt: null, releasedAt: null }, select: { id: true }, take: 1 } as const;
+
+/** Trạng thái các hoá đơn đang chứa tiền của một dòng chỉ định: dòng lẻ theo hoá đơn của chính nó, dòng thuộc gói dịch vụ theo hoá đơn của gói, dòng trong gói thai sản là đã thu. */
+export function orderItemInvoiceStatuses(item: {
+  clinicalOrderPackageId: string | null;
+  invoiceLines: { invoice: { status: InvoiceStatus } }[];
+  package: { invoiceLines: { invoice: { status: InvoiceStatus } }[] } | null;
+  maternityPackUsages: unknown[];
+}): InvoiceStatus[] {
+  if (item.maternityPackUsages.length > 0) return ['PAID'];
+  return (item.clinicalOrderPackageId === null ? item.invoiceLines : (item.package?.invoiceLines ?? [])).map((l) => l.invoice.status);
+}
+
+/** Đã thu tiền: có hoá đơn và MỌI hoá đơn đó đã thu. */
+export function isOrderItemPaid(item: Parameters<typeof orderItemInvoiceStatuses>[0]): boolean {
+  const statuses = orderItemInvoiceStatuses(item);
+  return statuses.length > 0 && statuses.every((s) => s === 'PAID');
+}
+
 /** Include dựng hàng đợi cận lâm sàng (GĐ4): phiếu → lượt khám → bệnh nhân, dịch vụ + Khoa/Phòng, và dòng hoá đơn (để biết đã thu tiền chưa). */
 const QUEUE_ITEM_INCLUDE = {
   order: {
@@ -73,6 +93,7 @@ const QUEUE_ITEM_INCLUDE = {
     select: { id: true, code: true, name: true, serviceKind: true, resultType: true, screeningKind: true, sentToPartner: true, specimenTypeCode: true, categoryCode: true, departmentId: true, department: { select: { id: true, name: true } } },
   },
   invoiceLines: INVOICE_STATUS_SELECT,
+  maternityPackUsages: PACK_USAGE_SELECT,
   results: { where: { deletedAt: null }, select: { supersedesId: true, signedAt: true } },
   package: { select: { invoiceLines: INVOICE_STATUS_SELECT } },
   // Ống mẫu đang chứa xét nghiệm này (docs/DECISIONS.md #220) — hàng đợi hiện mã ống / màu nắp.
@@ -88,6 +109,7 @@ const PROCEDURE_ITEM_INCLUDE = {
   order: { select: { orderNo: true, encounter: { select: { id: true, branchId: true, status: true, patient: { select: { id: true, fullName: true, patientCode: true, dob: true, mergedIntoId: true } } } } } },
   technicalService: { select: { procedureForm: true, riskText: true, adviceText: true } },
   invoiceLines: INVOICE_STATUS_SELECT,
+  maternityPackUsages: PACK_USAGE_SELECT,
   package: { select: { invoiceLines: INVOICE_STATUS_SELECT } },
 } satisfies Prisma.ClinicalOrderItemInclude;
 export type ProcedureItemRow = Prisma.ClinicalOrderItemGetPayload<{ include: typeof PROCEDURE_ITEM_INCLUDE }>;
@@ -142,6 +164,7 @@ const BOOK_ORDER_INCLUDE = (group: OrderBookGroup) =>
         status: true,
         clinicalOrderPackageId: true,
         invoiceLines: INVOICE_STATUS_SELECT,
+        maternityPackUsages: PACK_USAGE_SELECT,
         package: { select: { invoiceLines: INVOICE_STATUS_SELECT } },
       },
     },
@@ -192,6 +215,7 @@ const LOOKUP_ORDER_INCLUDE = (itemWhere: Prisma.ClinicalOrderItemWhereInput) =>
         name: true,
         clinicalOrderPackageId: true,
         invoiceLines: INVOICE_STATUS_SELECT,
+        maternityPackUsages: PACK_USAGE_SELECT,
         package: { select: { invoiceLines: INVOICE_STATUS_SELECT } },
         technicalService: { select: { serviceKind: true } },
         results: {
@@ -369,7 +393,7 @@ export class ClinicalOrderRepository {
     tx: Prisma.TransactionClient,
     tenantId: string,
     ids: string[],
-    data: { reasonCode: string; note: string | null; actorId: string; at: Date },
+    data: { reasonCode: string | null; note: string | null; actorId: string; at: Date },
   ): Promise<number> {
     if (ids.length === 0) return 0;
     const r = await tx.clinicalOrderItem.updateMany({

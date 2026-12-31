@@ -1,6 +1,7 @@
 export * from './rbac/permissions';
 export * from './vaccine/byt-schedule';
 export * from './vaccine/vaccine-pack';
+export * from './maternity-pack/maternity-pack';
 export * from './vaccine/vaccination-book';
 export * from './vaccine/vaccination-refund';
 export * from './reference-catalog/data';

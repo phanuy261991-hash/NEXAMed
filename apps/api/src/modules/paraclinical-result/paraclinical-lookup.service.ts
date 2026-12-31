@@ -3,7 +3,7 @@ import { countAbnormalLabValues, resolveRecentDateRange, stripVietnameseDiacriti
 import { calculateAgeYears, formatPatientAge, type ListParaclinicalLookupQuery, type ListParaclinicalLookupResponse, type ParaclinicalLookupRow, type ParaclinicalReference } from '@nexamed/shared';
 import { findAllPermissionsForUser } from '../../infrastructure/persistence/permission-lookup.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
-import { ClinicalOrderRepository, type LookupOrderRow } from '../clinical-order/clinical-order.repository';
+import { ClinicalOrderRepository, isOrderItemPaid, type LookupOrderRow } from '../clinical-order/clinical-order.repository';
 import { UserAccountRepository } from '../iam/user-account.repository';
 import { toGender } from './paraclinical-item.helpers';
 import { toReferenceRow, type ResultAccessScope } from './paraclinical-result.service';
@@ -13,12 +13,6 @@ import { isRestrictedValue } from './restricted-result';
 const MAX_BATCHES = 8;
 
 type LookupItem = LookupOrderRow['items'][number];
-
-/** Dịch vụ đã thu tiền: dòng hoá đơn của chính nó (lẻ) hoặc của gói chứa nó, mọi dòng đều trên hoá đơn đã thu. Cùng quy tắc `isPaid` của hàng đợi. */
-function itemPaid(item: LookupItem): boolean {
-  const lines = item.clinicalOrderPackageId === null ? item.invoiceLines : (item.package?.invoiceLines ?? []);
-  return lines.length > 0 && lines.every((l) => l.invoice.status === 'PAID');
-}
 
 /**
  * Menu "Tra cứu kết quả" (Cận lâm sàng, docs/DECISIONS.md #232) — kết quả ĐÃ DUYỆT theo khoảng ngày, để xem + in lại. Mỗi nhóm menu (Xét nghiệm / CĐHA & Thăm dò chức năng) có quyền
@@ -88,7 +82,7 @@ export class ParaclinicalLookupService {
       // Xét nghiệm: gộp các dịch vụ cùng phiếu + cùng tình trạng thu tiền thành 1 dòng; CĐHA/thăm dò: mỗi dịch vụ 1 dòng.
       const groups = new Map<string, LookupItem[]>();
       for (const item of order.items) {
-        const key = isLab ? `lab|${itemPaid(item) ? 1 : 0}` : item.id;
+        const key = isLab ? `lab|${isOrderItemPaid(item) ? 1 : 0}` : item.id;
         groups.set(key, [...(groups.get(key) ?? []), item]);
       }
       for (const items of groups.values()) {

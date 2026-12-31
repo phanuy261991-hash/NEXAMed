@@ -355,7 +355,7 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
     };
     let r = await findRow(rp, ha);
     check('theo dõi: quá 42 tuần thì hỏi kết quả sinh', has(await r.innerText(), ['Quá 42 tuần', 'Hỏi kết quả sinh', 'Dự sinh đã qua', 'Chưa gọi']), await r.innerText());
-    check('lễ tân: có menu Khám bệnh, không có Hàng đợi khám', (await rp.getByRole('link', { name: 'Theo dõi thai kỳ' }).count()) === 1 && (await rp.getByRole('link', { name: 'Hàng đợi khám' }).count()) === 0);
+    check('lễ tân: có menu Sản phụ khoa, không có menu Khám bệnh', (await rp.getByRole('button', { name: 'Sản phụ khoa', exact: true }).count()) === 1 && (await rp.getByRole('button', { name: 'Khám bệnh', exact: true }).count()) === 0 && (await rp.getByRole('link', { name: 'Theo dõi thai kỳ' }).count()) === 1 && (await rp.getByRole('link', { name: 'Hàng đợi khám' }).count()) === 0);
     await r.getByRole('button', { name: 'Ghi cuộc gọi' }).click();
     const cd = rp.getByRole('dialog', { name: 'Ghi cuộc gọi' });
     await button('Lưu', cd).click();

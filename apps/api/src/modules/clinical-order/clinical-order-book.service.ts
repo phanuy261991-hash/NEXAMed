@@ -12,7 +12,7 @@ import { findAllPermissionsForUser } from '../../infrastructure/persistence/perm
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { DiagnosisRepository } from '../encounter/diagnosis.repository';
 import { UserAccountRepository } from '../iam/user-account.repository';
-import { ClinicalOrderRepository } from './clinical-order.repository';
+import { ClinicalOrderRepository, orderItemInvoiceStatuses } from './clinical-order.repository';
 
 /**
  * Menu "Phiếu chỉ định" (Cận lâm sàng, docs/DECISIONS.md #232) — sổ tra cứu MỌI phiếu chỉ định theo ngày, chia nhóm Xét nghiệm / CĐHA & Thăm dò chức năng / Chỉ định ra ngoài.
@@ -90,8 +90,7 @@ export class ClinicalOrderBookService {
             query.group,
             order.items.map((i) => ({
               status: i.status as OrderListItemStatus,
-              // Dòng lẻ: hoá đơn của chính nó; dòng thuộc gói: hoá đơn của gói chứa nó.
-              invoiceStatuses: (i.clinicalOrderPackageId === null ? i.invoiceLines : (i.package?.invoiceLines ?? [])).map((l) => l.invoice.status),
+              invoiceStatuses: orderItemInvoiceStatuses(i),
             })),
           ),
         };

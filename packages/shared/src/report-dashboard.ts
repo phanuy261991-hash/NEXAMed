@@ -41,7 +41,7 @@ export type DashboardKpi = z.infer<typeof dashboardKpiSchema>;
  * Nhóm doanh thu. "Gói tiêm" (`VACCINE_PACK`, #341) và "Tiêm lẻ" (`VACCINATION`, #341 lát 4a) chỉ có trong các danh sách/bảng khi công ty bật gói Tiêm chủng hoặc kỳ có
  * tiền nhóm đó (máy chủ quyết định).
  */
-export const revenueGroupSchema = z.enum(['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE', 'VACCINE_PACK', 'VACCINATION']);
+export const revenueGroupSchema = z.enum(['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE', 'VACCINE_PACK', 'VACCINATION', 'MATERNITY_PACK']);
 
 /** Số tiền theo nhóm (dạng đối tượng); khoá `VACCINE_PACK`/`VACCINATION` chỉ có khi nhóm được hiện. */
 export const revenueGroupAmountsSchema = z.object({
@@ -51,6 +51,8 @@ export const revenueGroupAmountsSchema = z.object({
   PACKAGE: z.number().int(),
   VACCINE_PACK: z.number().int().optional(),
   VACCINATION: z.number().int().optional(),
+  /** "Gói thai sản" (#369) — chỉ có khi kỳ có tiền nhóm này. */
+  MATERNITY_PACK: z.number().int().optional(),
 });
 export type RevenueGroupAmounts = z.infer<typeof revenueGroupAmountsSchema>;
 

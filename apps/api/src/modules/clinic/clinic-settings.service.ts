@@ -89,6 +89,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         receptionInfantPrioritySuggestionEnabled,
         purchaseOrderSettings,
         vaccinationSettings,
+        maternityPackSettings,
       ] = await Promise.all([
         this.clinicSettingsRepository.getBusinessHours(tx, tenantId),
         this.clinicSettingsRepository.getSlotDurationMinutes(tx, tenantId),
@@ -144,6 +145,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getReceptionInfantPrioritySuggestionEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPurchaseOrderSettings(tx, tenantId),
         this.clinicSettingsRepository.getVaccinationSettings(tx, tenantId),
+        this.clinicSettingsRepository.getMaternityPackSettings(tx, tenantId),
       ]);
       return {
         businessHours,
@@ -200,6 +202,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         receptionInfantPrioritySuggestionEnabled,
         ...purchaseOrderSettings,
         ...vaccinationSettings,
+        ...maternityPackSettings,
       };
     });
   }
@@ -535,6 +538,12 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
       if (dto.vaccineObservationMinutes !== undefined) {
         await this.clinicSettingsRepository.upsertVaccineObservationMinutes(tx, tenantId, actorId, dto.vaccineObservationMinutes);
       }
+      if (dto.maternityPackHoldDays !== undefined) {
+        await this.clinicSettingsRepository.upsertMaternityPackHoldDays(tx, tenantId, actorId, dto.maternityPackHoldDays);
+      }
+      if (dto.maternityPackRemindDays !== undefined) {
+        await this.clinicSettingsRepository.upsertMaternityPackRemindDays(tx, tenantId, actorId, dto.maternityPackRemindDays);
+      }
       if (dto.vaccineStockHoldDays !== undefined) {
         await this.clinicSettingsRepository.upsertVaccineStockHoldDays(tx, tenantId, actorId, dto.vaccineStockHoldDays);
       }
@@ -603,6 +612,8 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         dto.vaccineAutoAppointment !== undefined ||
         dto.vaccineObservationMinutes !== undefined ||
         dto.vaccineStockHoldDays !== undefined ||
+        dto.maternityPackHoldDays !== undefined ||
+        dto.maternityPackRemindDays !== undefined ||
         dto.vaccinePostAdvice !== undefined;
       if (hasChanges) {
         await writeAuditLog(tx, tenantId, {
@@ -671,6 +682,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         receptionInfantPrioritySuggestionEnabled,
         purchaseOrderSettings,
         vaccinationSettings,
+        maternityPackSettings,
       ] = await Promise.all([
         this.clinicSettingsRepository.getBusinessHours(tx, tenantId),
         this.clinicSettingsRepository.getSlotDurationMinutes(tx, tenantId),
@@ -726,6 +738,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         this.clinicSettingsRepository.getReceptionInfantPrioritySuggestionEnabled(tx, tenantId),
         this.clinicSettingsRepository.getPurchaseOrderSettings(tx, tenantId),
         this.clinicSettingsRepository.getVaccinationSettings(tx, tenantId),
+        this.clinicSettingsRepository.getMaternityPackSettings(tx, tenantId),
       ]);
       return {
         businessHours,
@@ -782,6 +795,7 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
         receptionInfantPrioritySuggestionEnabled,
         ...purchaseOrderSettings,
         ...vaccinationSettings,
+        ...maternityPackSettings,
       };
     });
     if (autoAppointmentTurnedOn) {
@@ -960,6 +974,10 @@ export class ClinicSettingsService implements ClinicConfigReaderPort {
   /** `ClinicConfigReaderPort` — mục "Tiêm chủng" (#341 mục 6): module `vaccine` đọc TRƯỚC transaction (ngày tự huỷ, "Sắp đến", job tự huỷ). */
   getVaccineAutoAppointmentInTx(tx: unknown, tenantId: string): Promise<boolean> {
     return this.clinicSettingsRepository.getVaccineAutoAppointment(tx as Prisma.TransactionClient, tenantId);
+  }
+
+  getMaternityPackSettings(tenantId: string): ReturnType<ClinicConfigReaderPort['getMaternityPackSettings']> {
+    return this.unitOfWork.runInTenantScope(tenantId, (tx) => this.clinicSettingsRepository.getMaternityPackSettings(tx, tenantId));
   }
 
   getVaccinationSettings(tenantId: string): ReturnType<ClinicConfigReaderPort['getVaccinationSettings']> {

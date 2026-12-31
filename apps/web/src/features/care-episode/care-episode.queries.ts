@@ -82,6 +82,7 @@ export function useCareEpisodeMutation(patientId: string) {
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'patient', 'obgyn-history', patientId) });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'reception') });
       void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'clinical-order') });
+      void queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'maternity-pack') });
       await queryClient.invalidateQueries({ queryKey: queryKey(tenantId, 'encounter') });
       queryClient.setQueryData(queryKey(tenantId, 'care-episode', patientId, 'list'), list);
     },

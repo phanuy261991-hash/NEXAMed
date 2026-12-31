@@ -389,3 +389,14 @@ Migration `20270110100000_procedure_enums` (loại dịch vụ `PROCEDURE`, hai 
 - **`procedure_observation`**: mạch, huyết áp, mức ra máu theo giờ, gắn dòng chỉ định nên không mất khi đính chính phiếu.
 - **`gynecological_contact`**: cuộc gọi nhắc, theo người bệnh.
 - Cột thêm: `technical_service.procedure_form`, `screening_kind`, `risk_text`, `advice_text`; `paraclinical_result.screening` JSONB, khoá cùng kết quả đã ký.
+
+## Gói thai sản — `maternity_pack_template`, `maternity_pack_template_item`, `maternity_pack`, `maternity_pack_item`, `maternity_pack_usage`, `maternity_pack_change` (v2.40, #369)
+
+Migration `20270112100000_invoice_type_maternity_pack` (giá trị enum) và `20270112100100_maternity_pack`. Sáu bảng có RLS. Gói mẫu chung công ty; `maternity_pack` có `branch_id` (chi nhánh bán), các bảng con kế thừa qua gói.
+
+- **`maternity_pack_template`**, **`_item`**: cách tính giá (`SUM_MINUS_DISCOUNT`, `FIXED`), mức giảm, mức người bán được giảm thêm; dòng là dịch vụ khám hoặc dịch vụ kỹ thuật, khoảng tuần thai, sau sinh, số lượt. `is_preset` là gói kèm sẵn, mỗi công ty một.
+- **`maternity_pack`**: `status` (`DRAFT`, `PENDING_PAYMENT`, `PAID`, `CANCELLED`, `REFUNDED`), `care_episode_id`; mỗi hồ sơ thai kỳ tối đa một gói đang chờ thu hoặc đã thu.
+- **`maternity_pack_item`**: chép tên, số lượt, giá lẻ và giá trong gói lúc bán.
+- **`maternity_pack_usage`**: một lượt đã trừ, trỏ đúng một nguồn (`source_service_item_id` hoặc `source_order_item_id`); trả lượt thì đóng dòng, không xoá.
+- **`maternity_pack_change`**: lần đổi gói hoặc đổi lượt, có lý do; mỗi gói tối đa một lần đổi chờ thu.
+- `invoice`: loại `MATERNITY_PACK` không gắn lượt khám. `invoice_line` thêm `source_maternity_pack_id`, `source_maternity_pack_change_id`.

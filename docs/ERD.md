@@ -1,6 +1,6 @@
 # ERD: NEXAMed v1
 
-**Version**: v2.30 — 26/12/2026 (xem mục 9 để biết 5 phiên bản mới nhất; lịch sử cũ ở `docs/archive/ERD-lich-su-phien-ban-v1.0-v1.77.md`, `docs/archive/ERD-lich-su-phien-ban-v1.75-v1.92.md` và `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md`)
+**Version**: v2.40 — 31/12/2026 (xem mục 9 để biết 5 phiên bản mới nhất; lịch sử cũ ở `docs/archive/ERD-lich-su-phien-ban-v1.0-v1.77.md`, `docs/archive/ERD-lich-su-phien-ban-v1.75-v1.92.md` và `docs/archive/ERD-lich-su-phien-ban-v1.93-v2.13.md`)
 **Cách đọc (chốt 20/10/2026)**: file này giữ sơ đồ tổng thể, nhóm bảng nền (3.1–3.5), ràng buộc, index, thứ tự tạo bảng. Nhóm bảng 3.6 trở đi (Thu ngân, Kho Thuốc & Vật tư, Công nợ NCC, và MỌI nhóm bảng mới) ở **`docs/ERD-2.md`** — mở khi làm việc với các bảng đó.
 **Phạm vi**: các bảng thuộc v1 (Đặt lịch, Tiếp nhận, Khám bệnh, Kê đơn) cộng các mở rộng phạm vi đã chốt (Thu ngân cơ bản, Sổ quỹ & Thu chi, Ví tạm ứng, Kho Thuốc & Vật tư y tế GĐ1→4, Công nợ nhà cung cấp Phần A→D — xem `CLAUDE.md`). Bảng của v2+ (viện phí đầy đủ, BHYT), Kho Thuốc GĐ5, và Công nợ NCC Phần E (chưa có mockup, chưa code) **không** tạo ở giai đoạn này.
 **Căn cứ**: `docs/product/prd.md` v1.0, `docs/product/plan.md` v1.0, `.claude/docs/data-model.md`
@@ -798,6 +798,7 @@ Khi thêm, các bảng này vẫn phải đủ 8 cột bắt buộc và tuân th
 
 | Version | Ngày | Thay đổi |
 |---|---|---|
+| v2.40 | 31/12/2026 | Gói thai sản trả trước, gói Sản phụ khoa S8 (`docs/DECISIONS.md` #369). Migration `20270112100000_invoice_type_maternity_pack`, `20270112100100_maternity_pack`: sáu bảng `maternity_pack*`, hai cột nguồn ở `invoice_line`. Chi tiết ở `docs/ERD-3.md`. |
 | v2.39 | 30/12/2026 | Tầm soát cổ tử cung, tránh thai, thủ thuật, gói Sản phụ khoa S7 (`docs/DECISIONS.md` #368). Migration `20270110100000_procedure_enums`, `20270110100100_gyn_care`: sáu bảng mới, cột ở `technical_service` và `paraclinical_result`. Chi tiết ở `docs/ERD-3.md`. |
 | v2.38 | 30/12/2026 | Phá thai an toàn, gói Sản phụ khoa S6 (`docs/DECISIONS.md` #367). Migration `20270109100000_abortion_record`, `20270109100100_print_abortion_documents`: bảng `abortion_record`, `abortion_record_contact`; cột `branch.abortion_care_enabled`, `reference_catalog.discreet_name`, `patient_document.restricted`. Chi tiết ở `docs/ERD-3.md`. |
 | v2.37 | 30/12/2026 | Liều trẻ em theo hoạt chất (`docs/DECISIONS.md` #366). Migration `20270108100000_ingredient_dose_rule`: bảng `ingredient_dose_rule`. Chi tiết ở `docs/ERD-3.md`. |

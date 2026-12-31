@@ -34,5 +34,6 @@ export * from './encryption-key-guard.port';
 export * from './doctor-shift-closure.port';
 export * from './dose-rules-reader.port';
 export * from './vaccine-pack-billing.port';
+export * from './maternity-pack.port';
 export * from './vaccine-appointment.port';
 export * from './vaccination-order.port';

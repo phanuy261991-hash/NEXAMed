@@ -5,7 +5,7 @@ import { Button } from '../../shared/ui/Button';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { formatVnd } from '../../shared/format/currency';
 import { formatDateTimeVn } from '../../shared/format/time';
-import { invoiceKindLabel } from './invoice-payment';
+import { invoiceKindLabel, isPackInvoice } from './invoice-payment';
 import { INVOICE_STATUS_META } from './invoice-status';
 
 function Row({ label, value, className = 'text-sm text-slate-600' }: { label: string; value: string; className?: string }) {
@@ -133,7 +133,7 @@ export function ClosedInvoicePanel({
       )}
       {(
         [
-          [actions.onRefundAll, invoice.invoiceType === 'VACCINE_PACK' ? 'Hoàn tiền gói' : 'Hoàn tiền'],
+          [actions.onRefundAll, isPackInvoice(invoice.invoiceType) ? 'Hoàn tiền gói' : 'Hoàn tiền'],
           [actions.onRefundDrug, 'Hoàn tiền thuốc'],
           [actions.onRefundVaccination, 'Hoàn tiền tiêm chủng'],
         ] as const

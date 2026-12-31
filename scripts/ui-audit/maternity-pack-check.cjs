@@ -1,0 +1,651 @@
+/* global require, process, console, document, window, fetch, crypto, innerWidth */
+// KIỂM gói thai sản trả trước trên Chrome thật qua IP LAN HTTP (docs/DECISIONS.md #369, mockup S8): tư vấn, chốt, thu tiền, tiếp nhận, chỉ định, màn khám, đổi, huỷ và hoàn, kết thúc
+// thai kỳ, gói mẫu, cấu hình, tờ in, từng vai trò, lỗi 500, nhiều cỡ màn hình. Công ty THỬ: đổi loại phòng khám của chi nhánh mặc định rồi trả lại; ngưng dịch vụ, gói mẫu và khoá tài khoản tạm khi xong.
+//   PLAYWRIGHT_CORE=<tmp>/node_modules/playwright-core UI_AUDIT_WEB=http://<IP LAN>:5174 UI_AUDIT_TENANT=<id công ty thử> UI_AUDIT_OUT=<thư mục tạm> [CASE=sell,reception] node scripts/ui-audit/maternity-pack-check.cjs
+const fs = require('fs');
+const path = require('path');
+const { AsyncLocalStorage } = require('async_hooks');
+const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
+
+const { UI_AUDIT_WEB: WEB, UI_AUDIT_TENANT: TENANT, UI_AUDIT_OUT: OUT } = process.env;
+if (!WEB || !TENANT || !OUT) {
+  console.error('Thiếu UI_AUDIT_WEB, UI_AUDIT_TENANT hoặc UI_AUDIT_OUT');
+  process.exit(2);
+}
+const ONLY = process.env.CASE?.split(',');
+const USER = process.env.UI_AUDIT_USER || 'dev.admin';
+const PASS = process.env.UI_AUDIT_PASS || 'Dev@12345';
+fs.mkdirSync(OUT, { recursive: true });
+
+let failed = 0;
+function check(name, ok, detail) {
+  if (!ok) failed++;
+  console.log(`${ok ? 'ĐẠT ' : 'LỖI '} ${name}${!ok && detail ? '  → ' + detail : ''}`);
+}
+const stamp = Date.now() % 1000000;
+const RAW = /MATERNITY_PACK|EXAM_TYPE|TECHNICAL_SERVICE|PENDING_PAYMENT|NEED_REFUND|SUM_MINUS|INTERNAL|_ERROR|Exception|undefined|\bnull\b|NaN|boom/;
+const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999));
+const money = (n) => `${String(n).replace(/\B(?=(\d{3})+$)/g, '.')} đ`;
+const flat = (s) => s.replace(/[\s ]+/g, ' ');
+
+(async () => {
+  const signIn = async (username, password) => (await (await fetch(`${WEB}/api/v1/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tenantId: TENANT, username, password }) })).json()).data.accessToken;
+  const admin = await signIn(USER, PASS);
+  const raw = (method, url, body, token = admin) => fetch(`${WEB}/api/v1${url}`, { method, headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, 'idempotency-key': crypto.randomUUID() }, body: body ? JSON.stringify(body) : undefined });
+  const api = async (method, url, body, token) => {
+    const res = await raw(method, url, body, token);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(`${method} ${url} → ${res.status} ${JSON.stringify(json).slice(0, 300)}`);
+    return json.data;
+  };
+  const branches = (await api('GET', '/branches?includeInactive=true')).items;
+  const branch = async () => (await api('GET', '/branches?includeInactive=true')).items.find((b) => b.isDefault);
+  const setSpecialties = async (ids) => {
+    const b = await branch();
+    if (b.enabledSpecialties.join() !== ids.join()) await api('PATCH', `/branches/${b.id}`, { enabledSpecialties: ids, version: b.version });
+  };
+  const original = await branch();
+  const settings = await api('GET', '/clinic-settings');
+  const [tempUsers, tempServices, tempTemplates] = [[], [], []];
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const errors = [];
+  const FAR = 'KIEMGS Chi nhánh hai';
+  let tempBranch = null;
+  /** Trang của từng phần kiểm, để chụp lại khi phần đó dừng giữa chừng. */
+  const lane = new AsyncLocalStorage();
+  try {
+    // ------------------------------------------------------------ Dữ liệu
+    await setSpecialties(['general', 'obstetric']);
+    const roles = (await api('GET', '/roles')).items;
+    const temp = async (role, tag = '', branchIds = [original.id]) => {
+      const username = `kiemgs.${role.slice(0, 4)}${tag}.${stamp}`;
+      const user = await api('POST', '/users', { username, password: PASS, fullName: `KIEMGS ${role}`, displayName: `KIEMGS ${role}`, roleIds: [roles.find((r) => r.name === role).id], branchIds });
+      tempUsers.push(user.id);
+      return { username, id: user.id, token: await signIn(username, PASS) };
+    };
+    // Mỗi phần kiểm một tài khoản quản lý: một tài khoản chỉ giữ được vài phiên đăng nhập cùng lúc.
+    const [desk, desk2, doctor, nurse, boss, boss2] = [await temp('receptionist', 'a'), await temp('receptionist', 'b'), await temp('doctor'), await temp('nurse'), await temp('clinic_admin', 'a'), await temp('clinic_admin', 'b')];
+    // Công ty thử thường chỉ có một chi nhánh: dùng lại chi nhánh kiểm của lần trước hoặc tạo mới, xong thì ngưng.
+    let other = branches.find((b) => !b.isDefault && b.isActive);
+    if (!other) {
+      const kept = branches.find((b) => b.name === FAR) ?? (await api('POST', '/branches', { name: FAR }));
+      tempBranch = await api('PATCH', `/branches/${kept.id}`, { isActive: true, enabledSpecialties: ['general', 'obstetric'], version: kept.version });
+      other = tempBranch;
+    }
+    const farDesk = await temp('receptionist', 'x', [other.id]);
+    const first = async (c) => (await api('GET', `/reference-catalog/${c}`)).items[0];
+    const [receptionType, examForm] = [await first('RECEPTION_TYPE'), await first('EXAM_FORM')];
+    const catalog = await api('GET', '/maternity-pack-templates');
+    const unit = await first('UNIT');
+    const examTypes = (await api('GET', '/reference-catalog/EXAM_TYPE')).items;
+    const examService = catalog.services.find((s) => s.kind === 'EXAM_TYPE' && s.isActive && s.listPrice > 0);
+    const examType = examTypes.find((e) => e.code === examService.ref);
+    const EXAM = examService.listPrice;
+    const service = {};
+    const addService = async (key, name, amount, serviceKind = 'LAB') => {
+      const s = await api('POST', '/technical-services', { name: `KIEMGS ${name} ${stamp}`, isPerformedInHouse: true, serviceKind, prices: [{ priceTypeCode: 'THUONG', unitCode: unit.code, amount, effectiveFrom: '2026-01-01' }] });
+      service[key] = { id: s.id, name: `KIEMGS ${name} ${stamp}`, amount };
+      tempServices.push(s.id);
+    };
+    await addService('urine', 'Nước tiểu', 50000);
+    await addService('scan', 'Siêu âm hình thái', 600000, 'IMAGING');
+    await addService('heart', 'Siêu âm tim thai', 900000, 'IMAGING');
+    await addService('iron', 'Sắt huyết thanh', 180000);
+    const exam = (quantity) => ({ kind: 'EXAM_TYPE', ref: examType.code, label: examType.name, fromWeek: 6, toWeek: 40, postpartum: false, quantity });
+    const tech = (key, quantity, fromWeek = 6, toWeek = 40) => ({ kind: 'TECHNICAL_SERVICE', ref: service[key].id, label: service[key].name, fromWeek, toWeek, postpartum: false, quantity });
+    const template = async (name, items) => {
+      const t = await api('POST', '/maternity-pack-templates', { name: `KIEMGS ${name} ${stamp}`, pricingMode: 'SUM_MINUS_DISCOUNT', discountPercent: 20, fixedPrice: null, maxExtraDiscountPercent: 5, isActive: true, items });
+      tempTemplates.push(t.id);
+      return { ...t, items };
+    };
+    const basic = await template('Gói cơ bản', [exam(3), tech('urine', 2), tech('scan', 1, 18, 20)]);
+    const full = await template('Gói trọn kỳ', [exam(5), tech('urine', 4), tech('scan', 2, 18, 20)]);
+    const BASIC = basic.packPrice;
+    const VN_NOW = new Date(Date.now() + 7 * 3600e3);
+    const ago = (days) => new Date(VN_NOW.getTime() - days * 864e5).toISOString().slice(0, 10);
+    const vi = (iso) => iso.split('-').reverse().join('/');
+    const newPatient = (name) =>
+      api('POST', '/patients', { fullName: `KIEMGS ${name} ${stamp}`, dob: `${VN_NOW.getUTCFullYear() - 29}-01-05`, gender: 'female', phone: phone(), nationalId: '079' + String(Math.floor(100000000 + Math.random() * 899999999)), ethnicity: '1', nationality: 'VNM', address: { street: '12', neighborhood: 'Nguyễn Huệ', province: '29' } });
+    const pregnant = async (name, days = 93) => {
+      const p = await newPatient(name);
+      await api('POST', `/maternity-packs/context/${p.id}/episode`, { lastPeriodOn: ago(days) }, desk.token);
+      return p;
+    };
+    const packDetail = (id, token) => api('GET', `/maternity-packs/${id}`, undefined, token);
+    const payPack = async (invoiceId) => {
+      const inv = await api('GET', `/billing/pack-invoices/${invoiceId}`);
+      await api('POST', `/billing/pack-invoices/${invoiceId}/pay`, { method: 'CASH', version: inv.version });
+    };
+    const sell = async (patient, pay = true) => {
+      const pack = await api('POST', '/maternity-packs', { patientId: patient.id, templateId: basic.id, extraDiscountPercent: 0, items: basic.items.map(({ label: _l, ...i }) => i), confirm: true }, desk.token);
+      if (pay) await payPack(pack.invoiceId);
+      return packDetail(pack.id);
+    };
+    const visit = async (patient) => {
+      const rec = await api('POST', '/reception/direct', {
+        isPriority: false, allowsDeferredPayment: true, receptionTypeCode: receptionType.code, examFormCode: examForm.code, specialty: 'obstetric', patientId: patient.id, checkedInAt: new Date().toISOString(), doctorId: doctor.id,
+        services: [{ examTypeCode: examType.code, examTypeName: examType.name, examTypePrice: EXAM, quantity: 1 }],
+      });
+      const id = rec.encounterId ?? rec.id;
+      const mine = (m, u, b) => api(m, u, b, doctor.token);
+      await mine('POST', `/encounters/${id}/start`, { version: (await mine('GET', `/encounters/${id}/consultation`)).encounter.version });
+      return id;
+    };
+    const order = (id, keys) => api('PUT', `/encounters/${id}/clinical-orders`, { items: keys.map((k) => ({ performance: 'IN_HOUSE', technicalServiceId: service[k].id, quantity: 1 })) }, doctor.token);
+
+    // ------------------------------------------------------------ Trình duyệt
+    const open = async (username, width = 1440, height = 900) => {
+      const ctx = await browser.newContext({ viewport: { width, height }, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh', acceptDownloads: true });
+      const p = await ctx.newPage();
+      lane.getStore()?.push(p);
+      p.setDefaultTimeout(20000);
+      p.on('pageerror', (e) => errors.push(e.message));
+      p.on('console', (m) => m.type() === 'error' && /validateDOMNesting|unique "key"|cannot contain a nested/.test(m.text()) && errors.push(m.text().slice(0, 200)));
+      await p.route('**/config.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ apiBaseUrl: '', tenantId: TENANT }) }));
+      await p.goto(`${WEB}/login`);
+      await p.fill('#username', username);
+      await p.fill('#password', PASS);
+      await p.press('#password', 'Enter');
+      await p.waitForURL((u) => !u.pathname.startsWith('/login'));
+      return p;
+    };
+    const has = (all, parts) => parts.every((t) => all.includes(t));
+    const { PDFDocument } = require(path.join(__dirname, '..', '..', 'node_modules', '.pnpm', 'pdf-lib@1.17.1', 'node_modules', 'pdf-lib'));
+    const sizes = [[1280, 720], [1440, 900], [1920, 1080], [2560, 1440]];
+    const tools = (page) => {
+      const shot = (name) => page.screenshot({ path: path.join(OUT, `${name}.png`) });
+      const text = async (scope = page.locator('main').first()) => flat(await scope.innerText());
+      const button = (name, scope = page) => scope.getByRole('button', { name, exact: typeof name === 'string' });
+      const box = (name) => page.getByRole('dialog', { name, exact: typeof name === 'string' });
+      const pick = async (id, name, scope = page) => {
+        await scope.locator(`#${id}`).click();
+        await page.getByRole('option', { name, exact: typeof name === 'string' }).first().click();
+      };
+      const printed = async (name, click) => {
+        await page.evaluate(() => {
+          window.__printed = 0;
+          window.print = () => (window.__printed += 1);
+        });
+        await click();
+        const paper = page.getByRole('dialog', { name: 'Chọn khổ giấy để in' });
+        await Promise.race([paper.waitFor(), page.waitForFunction(() => window.__printed > 0)]).catch(() => undefined);
+        if (await paper.count()) await paper.getByRole('button', { name: 'In', exact: true }).click();
+        await page.waitForFunction(() => window.__printed > 0);
+        const all = flat((await page.locator('.print-area').allTextContents()).join('\n'));
+        await page.emulateMedia({ media: 'print' });
+        const spot = await page.locator('.print-area').first().evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          return [Math.round(r.left + window.scrollX), Math.round(r.top + window.scrollY), Math.round(document.documentElement.clientWidth - r.width)];
+        });
+        await page.emulateMedia({ media: null });
+        const bytes = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+        fs.writeFileSync(path.join(OUT, `${name}.pdf`), bytes);
+        check(`${name}: tờ in đúng góc trang, một trang, không lộ mã`, spot.every((n) => Math.abs(n) <= 1) && (await PDFDocument.load(bytes)).getPageCount() === 1 && !RAW.test(all), `${spot.join()} ${(RAW.exec(all) ?? [''])[0]}`);
+        return all;
+      };
+      const fits = async (name) => {
+        for (const [w, h] of sizes) {
+          await page.setViewportSize({ width: w, height: h });
+          await page.waitForTimeout(150);
+          const wide = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+          const d = page.getByRole('dialog');
+          const ok = (await d.count()) === 0 || (await d.last().locator('> *').first().evaluate((e) => e.getBoundingClientRect().bottom <= window.innerHeight + 1 && e.scrollWidth <= e.clientWidth + 1));
+          check(`${name} vừa màn ${w}`, wide && ok);
+        }
+        await page.setViewportSize({ width: 1440, height: 900 });
+      };
+      const failOnce = (url, method = 'GET') => page.route(url, (r) => (r.request().method() === method ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":{"code":"INTERNAL","message":"boom"}}' }) : r.fallback()));
+      const closeFailure = async () => {
+        const dlg = box(/Hệ thống đang gặp sự cố|Hệ thống tạm thời chưa dùng được|Chưa kết nối được máy chủ/);
+        await page.waitForTimeout(400);
+        if (await dlg.count()) await button('Đóng', dlg).last().click();
+      };
+      const noRaw = async (name) => {
+        const all = await page.locator('body').innerText();
+        check(`${name}: không lộ mã`, !RAW.test(all), (RAW.exec(all) ?? [''])[0]);
+      };
+      return { page, shot, text, button, box, pick, printed, fits, failOnce, closeFailure, noRaw };
+    };
+    const gone = (l) => l.waitFor({ state: 'detached' });
+
+    const cases = {
+      /** Tư vấn: chưa có thai kỳ, mở thai kỳ, tính giá, sửa gói, báo giá, nháp, chốt, thu tiền ở Thu ngân, danh sách, tờ theo dõi. */
+      sell: async () => {
+        const buyer = await newPatient('Mua');
+        const { page, shot, text, button, box, pick, printed, fits, failOnce, closeFailure, noRaw } = tools(await open(desk.username));
+        await page.goto(`${WEB}/maternity-packs?patient=${buyer.id}`);
+        const ask = box('Người mua gói');
+        await ask.waitFor();
+        await shot('01-chua-thai-ky');
+        check('chưa có thai kỳ: hộp nói rõ', has(await text(ask), ['chưa có hồ sơ thai kỳ đang mở', 'Ngày dự sinh', 'Bác sĩ xác nhận lại ngày dự sinh']));
+        await button('Mở hồ sơ thai kỳ', ask).click();
+        check('để trống ngày kinh cuối: báo ngay', (await text(ask)).includes('Nhập ngày đầu kỳ kinh cuối.'));
+        await ask.locator('#pack-lmp').fill(vi(ago(93)));
+        await ask.locator('#pack-lmp').press('Tab');
+        await button('Mở hồ sơ thai kỳ', ask).click();
+        await gone(ask);
+        await pick('pack-template', basic.name);
+        await page.getByText(money(BASIC)).first().waitFor();
+        check('giá gói bằng máy chủ tính', has(await text(), [money(BASIC), 'Giảm']), await text());
+        await page.locator('#pack-extra').fill('6');
+        await button('Chốt gói & chuyển Thu ngân').click();
+        check('giảm quá mức: báo ngay dưới ô', (await text()).includes('Giảm thêm từ 0 đến 5%.'));
+        await page.locator('#pack-extra').fill('0');
+        await button('Thêm dịch vụ').click();
+        const added = page.locator('tbody tr').last();
+        await added.getByRole('combobox').first().click();
+        await page.getByRole('option', { name: service.iron.name }).click();
+        await page.getByText(money(BASIC + 180000 * 0.8)).first().waitFor();
+        check('thêm dịch vụ: giá cộng thêm theo mức giảm của gói', true);
+        await shot('02-tu-van');
+        await fits('Tư vấn');
+        await button('Về đúng gói mẫu').click();
+        check('về đúng mẫu: bỏ dòng thêm', !(await text()).includes(service.iron.name));
+        const quote = await printed('in-bao-gia', () => button(/In báo giá/).click());
+        check('tờ báo giá', has(quote, ['BÁO GIÁ GÓI THAI SẢN', buyer.fullName, basic.name, money(BASIC), service.scan.name]), quote.slice(0, 400));
+        await failOnce(/\/api\/v1\/maternity-packs$/, 'POST');
+        await button('Lưu nháp').click();
+        await closeFailure();
+        check('lưu nháp lỗi 500: giữ nguyên nội dung', has(await text(), [service.scan.name, money(BASIC)]));
+        await noRaw('Tư vấn khi lưu lỗi');
+        await page.unroute(/\/api\/v1\/maternity-packs$/);
+        await button('Lưu nháp').click();
+        await page.getByText(/Đang mở nháp GS-/).waitFor();
+        await button('Chốt gói & chuyển Thu ngân').click();
+        await page.getByRole('status').filter({ hasText: /GS-/ }).first().waitFor();
+        await shot('03-da-chot');
+        await page.goto(`${WEB}/maternity-packs?tab=PENDING`);
+        await page.getByLabel('Tìm số phiếu, tên, số điện thoại').fill(buyer.fullName);
+        const row = page.locator('tbody tr', { hasText: buyer.fullName });
+        await row.waitFor();
+        check('chờ thanh toán: đủ cột', has(flat(await row.innerText()), ['Chờ thu', 'Tự huỷ', money(BASIC), 'Theo mẫu, 6 lượt']), await row.innerText());
+        await shot('04-cho-thu');
+        const pack = (await api('GET', `/maternity-packs?tab=PENDING&ended=ALL&q=${encodeURIComponent(buyer.fullName)}`)).items[0];
+        check('lễ tân không thu tiền gói được', (await raw('POST', `/billing/pack-invoices/${(await packDetail(pack.id)).invoiceId}/pay`, { method: 'CASH', version: 1 }, nurse.token)).status === 403);
+
+        const cashier = tools(await open(USER));
+        const invoiceId = (await packDetail(pack.id)).invoiceId;
+        await cashier.page.goto(`${WEB}/billing/pack/${invoiceId}`);
+        await cashier.page.getByText(`Gói thai sản ${pack.packNo}`).first().waitFor();
+        const bill = await cashier.text();
+        check('Thu ngân: phiếu gói', has(bill, [pack.packNo, money(BASIC), basic.name]), bill.slice(0, 500));
+        await cashier.shot('05-thu-ngan');
+        await cashier.button('Tiền mặt').last().click();
+        const sheet = await cashier.printed('in-hoa-don-goi', () => cashier.button(/^Thu .* và in/).click());
+        check('hoá đơn gói ghi số phiếu gói', has(sheet, [pack.packNo, money(BASIC)]), sheet.slice(0, 400));
+        check('thu xong: gói dùng được', (await packDetail(pack.id)).stage === 'ACTIVE');
+
+        await page.goto(`${WEB}/maternity-packs?tab=ACTIVE`);
+        await page.getByLabel('Tìm số phiếu, tên, số điện thoại').fill(buyer.fullName);
+        await row.getByText('6 trên 6').waitFor();
+        await shot('06-dang-dung');
+        const file = page.waitForEvent('download');
+        await button('Xuất Excel').click();
+        check('xuất Excel gói đang dùng', /\.xlsx$/.test((await file).suggestedFilename()));
+        const list = await printed('in-danh-sach', () => button('In').click());
+        check('in danh sách', has(list, ['Gói thai sản', buyer.fullName, pack.packNo]));
+        await button(`Xem ${pack.packNo}`).click();
+        const view = box(basic.name);
+        await view.getByText('0 trên 3').waitFor();
+        check('hộp gói: lễ tân có Đổi, không có Huỷ gói', (await button('Đổi gói', view).count()) === 1 && (await button('Huỷ gói', view).count()) === 0);
+        await shot('07-goi-da-mua');
+        await fits('Hộp gói');
+        const follow = await printed('in-theo-doi', () => button('In phiếu theo dõi', view).click());
+        check('phiếu theo dõi: có dịch vụ, không ghi tiền', has(follow, ['PHIẾU THEO DÕI GÓI THAI SẢN', buyer.fullName, service.scan.name]) && !/\d đ(?!ến)/.test(follow), follow.slice(0, 400));
+        await button('Đóng', view).last().click();
+        await page.goto(`${WEB}/maternity-packs?patient=${buyer.id}`);
+        await box('Người mua gói').getByText(/đang có .*còn 6 lượt/).waitFor();
+        check('thai kỳ đã có gói: mời xem hoặc đổi', (await button('Đổi gói', box('Người mua gói')).count()) === 1);
+        await shot('08-da-co-goi');
+      },
+      /** Tiếp nhận: dải báo có gói, dòng trong gói 0 đồng, chuyển thu lẻ rồi lưu. */
+      reception: async () => {
+        const buyer = await pregnant('Tiep');
+        const pack = await sell(buyer);
+        const { page, shot, text, button, box, pick, fits } = tools(await open(desk2.username));
+        await page.goto(`${WEB}/reception/new`);
+        await page.fill('#phone', buyer.phone);
+        await page.getByText(buyer.patientCode).first().click();
+        await page.getByText(/Có .*còn 3 lượt/).waitFor();
+        const table = page.getByRole('table', { name: 'Dịch vụ chỉ định' });
+        const examId = await page.locator('label', { hasText: /^Loại khám/ }).first().getAttribute('for');
+        await pick(examId, examType.name);
+        await page.locator('#intake-service-add').click();
+        await table.getByText('Trong gói', { exact: true }).waitFor();
+        const line = flat(await table.innerText());
+        check('dòng trong gói: 0 đồng, ghi lượt', has(line, ['Trong gói', 'Lượt 1 trên 3', money(EXAM), 'Phải thu']) && /Tổng cộng 0 đ/.test(line), line);
+        await shot('10-tiep-nhan');
+        await page.getByText(/Có .*còn 3 lượt/).scrollIntoViewIfNeeded();
+        await fits('Tiếp nhận');
+        await button('Xem gói').click();
+        await box(basic.name).getByText('0 trên 3').waitFor();
+        await button('Đóng', box(basic.name)).last().click();
+        await button('Chuyển thu lẻ').click();
+        const ask = box('Chuyển sang thu lẻ');
+        await ask.locator('textarea').fill('Người bệnh muốn giữ lượt');
+        await shot('11-thu-le');
+        await button('Chuyển thu lẻ', ask).click();
+        await gone(ask);
+        check('chuyển thu lẻ: dòng tính tiền lại', has(flat(await table.innerText()), ['Ngoài gói', `Tổng cộng ${money(EXAM)}`]), flat(await table.innerText()));
+        // Bỏ dòng, thêm lại rồi lưu: trừ một lượt, không có hoá đơn.
+        await page.getByRole('button', { name: `Xoá ${examType.name}` }).click();
+        await pick(examId, examType.name);
+        await page.locator('#intake-service-add').click();
+        await table.getByText('Trong gói', { exact: true }).waitFor();
+        for (const id of ['intake-reception-type', 'intake-exam-form'])
+          if ((await page.locator(`#${id}`).inputValue()) === '') {
+            await page.locator(`#${id}`).click();
+            await page.getByRole('option').first().click();
+          }
+        await page.getByText('KIEMGS doctor', { exact: true }).last().click();
+        await button(/^Lưu tiếp nhận/).click();
+        const outcome = await Promise.race([page.getByText('Tiếp nhận thành công').waitFor().then(() => 'ok'), page.locator('p[role="alert"]').first().waitFor().then(() => page.locator('p[role="alert"]').first().innerText())]);
+        check('lưu tiếp nhận', outcome === 'ok', outcome);
+        if (outcome === 'ok') check('lưu xong: gói trừ một lượt', (await packDetail(pack.id)).usedCount === 1 || (await packDetail(pack.id)).items.reduce((s, i) => s + i.used, 0) === 1);
+        const spare = await pregnant('Dichvu');
+        await sell(spare);
+        await visit(spare);
+        void text;
+      },
+      /** Màn khám và phiếu chỉ định: khối gói, trừ lượt, hết lượt, chuyển thu lẻ, trả lượt, tờ in, hoá đơn. */
+      consult: async () => {
+        const buyer = await pregnant('Kham');
+        const pack = await sell(buyer);
+        const id = await visit(buyer);
+        const { page, shot, text, button, box, printed, fits, noRaw } = tools(await open(doctor.username));
+        await page.goto(`${WEB}/encounters/${id}`);
+        const block = page.getByRole('region', { name: 'Gói thai sản', exact: true });
+        await block.getByText('Lượt 1 trên 3').waitFor();
+        const seen = await text(block);
+        check('khối gói ở màn khám', has(seen, [basic.name, pack.packNo, 'Còn 5 trên 6 lượt', 'Trong gói', 'Đang dùng', service.scan.name]), seen);
+        await block.scrollIntoViewIfNeeded();
+        await shot('20-man-kham');
+        await page.getByRole('tab', { name: /Chỉ định/ }).or(page.getByRole('button', { name: /Chỉ định cận lâm sàng|Chỉ định CLS/ })).first().click();
+        const area = page.getByRole('region', { name: 'Làm tại phòng khám' });
+        const add = async (key) => {
+          await page.getByPlaceholder(/Gõ tên, mã hoặc viết tắt dịch vụ/).fill(service[key].name);
+          await page.getByRole('option', { name: new RegExp(service[key].name) }).first().click();
+          await area.getByText(service[key].name).waitFor();
+        };
+        await add('urine');
+        await add('iron');
+        await area.getByText('Lượt 1 trên 2').waitFor();
+        await area.getByLabel(`Số lượng ${service.urine.name}`).fill('3');
+        await area.getByText('Gói đã dùng hết lượt').waitFor();
+        check('quá số lượt còn: cả dòng thu lẻ', (await text(area)).includes(`Tạm tính ${money(3 * 50000 + 180000)}`), await text(area));
+        await area.getByLabel(`Số lượng ${service.urine.name}`).fill('1');
+        await area.getByText('Lượt 1 trên 2').waitFor();
+        check('trong gói 0 đồng, ngoài gói tính tiền', has(await text(area), ['Trong gói', 'Ngoài gói', `Tạm tính ${money(180000)}`]), await text(area));
+        await button('Lưu chỉ định').click();
+        await page.getByText('Có thay đổi chưa lưu').waitFor({ state: 'detached' });
+        await area.getByText('Lượt 1 trên 2').waitFor();
+        await shot('21-chi-dinh');
+        await fits('Chỉ định');
+        const used = async () => Object.fromEntries((await packDetail(pack.id)).items.map((i) => [i.ref, i.used]));
+        check('lưu chỉ định: máy chủ trừ một lượt', (await used())[service.urine.id] === 1);
+        const slip = await printed('in-chi-dinh', () => button(/^In/).first().click());
+        check('phiếu chỉ định in "Trong gói", tổng chỉ phần thu', has(slip, ['Trong gói', `Tổng cộng${money(180000)}`]) || has(slip, ['Trong gói', `Tổng cộng ${money(180000)}`]), slip.slice(-600));
+        await noRaw('Chỉ định');
+
+        const cashier = tools(await open(USER));
+        await cashier.page.goto(`${WEB}/billing/${id}`);
+        await cashier.page.getByText('Ngoài gói').first().waitFor();
+        const bill = await cashier.text();
+        check('hoá đơn lượt khám: trong gói và ngoài gói', has(bill, ['Trong gói', 'Ngoài gói', service.urine.name, service.iron.name, money(180000)]), bill.slice(0, 700));
+        await cashier.shot('22-hoa-don');
+
+        await button(`Chuyển thu lẻ ${service.urine.name}`, area).click();
+        const ask = box('Chuyển sang thu lẻ');
+        await ask.locator('textarea').fill('Người bệnh yêu cầu');
+        await button('Chuyển thu lẻ', ask).click();
+        await gone(ask);
+        await area.getByText(money(230000)).waitFor();
+        check('dòng đã lưu chuyển thu lẻ: trả lượt, tính tiền', (await used())[service.urine.id] === 0);
+
+        const second = await pregnant('Traluot');
+        const secondPack = await sell(second);
+        const visit2 = await visit(second);
+        await order(visit2, ['urine']);
+        await page.goto(`${WEB}/encounters/${visit2}`);
+        await button(`Trả lượt ${service.urine.name}`, block).click();
+        const back = box('Trả lượt về gói');
+        await back.locator('textarea').fill('Chưa cần làm');
+        await button('Trả lượt', back).click();
+        await gone(back);
+        await block.getByText(service.urine.name).waitFor({ state: 'detached' });
+        check('trả lượt: dịch vụ huỷ, lượt về gói', (await packDetail(secondPack.id)).items.find((i) => i.ref === service.urine.id).used === 0);
+        await page.goto(`${WEB}/patients/${second.id}`);
+        const card = page.getByRole('region', { name: 'Gói thai sản' });
+        await card.getByText('5 trên 6 lượt').waitFor();
+        await card.scrollIntoViewIfNeeded();
+        await shot('23-ho-so');
+        const none = await pregnant('Chuamua');
+        await page.goto(`${WEB}/patients/${none.id}`);
+        await card.getByRole('button', { name: 'Tư vấn gói' }).click();
+        await page.waitForURL(/maternity-packs/);
+        await page.getByText(none.fullName).first().waitFor();
+        check('hồ sơ chưa có gói: mở thẳng màn tư vấn đúng người', true);
+      },
+      /** Đổi dịch vụ, đổi gói, huỷ và hoàn, kết thúc thai kỳ, danh sách cần hoàn. */
+      change: async () => {
+        const buyer = await pregnant('Doi');
+        const pack = await sell(buyer);
+        const { page, shot, text, button, box, pick, fits, noRaw } = tools(await open(boss.username));
+        const openPack = async (p) => {
+          await page.goto(`${WEB}/maternity-packs?pack=${p.id}`);
+          await box(p.name).waitFor();
+        };
+        await openPack(pack);
+        await button(`Đổi ${service.scan.name}`, box(pack.name)).click();
+        const change = box('Đổi dịch vụ trong gói');
+        await pick('pack-change-to', new RegExp(service.heart.name), change);
+        await change.getByText('Thu thêm').waitFor();
+        check('đổi lượt: thu thêm đúng chênh lệch', (await text(change)).includes(money(300000 * 0.8)), await text(change));
+        await change.locator('#pack-change-reason').fill('Bác sĩ đề nghị');
+        await shot('30-doi-luot');
+        await button(/Đổi & chuyển Thu ngân/, change).click();
+        await box(pack.name).getByText(/đang chờ thu thêm/).waitFor();
+        await shot('31-cho-thu-them');
+        const topUp = (await packDetail(pack.id)).pendingChange;
+        await page.goto(`${WEB}/billing/pack/${topUp.invoiceId}`);
+        await page.getByText('Thu thêm khi đổi gói').first().waitFor();
+        await payPack(topUp.invoiceId);
+        check('thu thêm xong: gói có dịch vụ mới', (await packDetail(pack.id)).items.some((i) => i.ref === service.heart.id));
+
+        const b2 = await pregnant('Doigoi');
+        const p2 = await sell(b2);
+        await openPack(p2);
+        await button('Đổi gói', box(p2.name)).click();
+        const swap = box('Đổi gói');
+        await pick('pack-switch-to', new RegExp(full.name), swap);
+        await swap.getByText('Còn sau khi đổi').waitFor();
+        check('đổi gói: so sánh hai gói và tiền thu thêm', has(await text(swap), ['Giá gói mới', 'Đã trả', money(full.packPrice - BASIC)]), await text(swap));
+        await shot('32-doi-goi');
+        await fits('Đổi gói');
+        await button('Đóng', swap).last().click();
+
+        const b3 = await pregnant('Hoan');
+        const p3 = await sell(b3);
+        await visit(b3);
+        await openPack(p3);
+        await button('Huỷ gói', box(p3.name)).click();
+        const refund = box('Huỷ gói và hoàn tiền');
+        const usedMoney = EXAM * 0.8;
+        await button(`Huỷ gói và hoàn ${money(BASIC - usedMoney)}`, refund).click();
+        check('hoàn: bắt chọn cách trả và lý do', has(await text(refund), ['Chọn cách trả tiền.', 'Chọn lý do.', money(BASIC - usedMoney)]), await text(refund));
+        await pick('pack-refund-method', 'Vào ví tạm ứng', refund);
+        await pick('pack-refund-reason', 'Chuyển nơi khác', refund);
+        await shot('33-huy-hoan');
+        await fits('Hoàn tiền');
+        await button(`Huỷ gói và hoàn ${money(BASIC - usedMoney)}`, refund).click();
+        await box(p3.name).getByText('Ngày hoàn').waitFor();
+        check('hoàn xong: gói đã hoàn', (await packDetail(p3.id)).stage === 'REFUNDED');
+
+        // Kết thúc thai kỳ không phải sinh: nhắc, rồi vào danh sách cần hoàn, không ghi lý do.
+        const b4 = await pregnant('Ketthuc');
+        const p4 = await sell(b4);
+        const dp = tools(await open(doctor.username));
+        await dp.page.goto(`${WEB}/encounters/${await visit(b4)}`);
+        await dp.button(/Kết thúc thai kỳ|Đóng thai kỳ/).first().click();
+        const end = dp.page.getByRole('dialog').last();
+        await dp.pick('end-outcome', /^S[aả]y thai|^Sẩy thai/, end);
+        await end.getByText('Gói thai sản còn 5 lượt').waitFor();
+        check('kết thúc thai kỳ: nhắc gói còn lượt', (await dp.text(end)).includes('gói chuyển sang danh sách cần hoàn tiền'));
+        await dp.shot('34-ket-thuc');
+        await dp.button('Kết thúc thai kỳ', end).click();
+        await gone(end);
+        await page.goto(`${WEB}/maternity-packs?tab=ENDED`);
+        await page.getByLabel('Tìm số phiếu, tên, số điện thoại').fill(b4.fullName);
+        const row = page.locator('tbody tr', { hasText: b4.fullName });
+        await row.waitFor();
+        const line = flat(await row.innerText());
+        check('cần hoàn tiền: có trong danh sách, không ghi vì sao thai kỳ kết thúc', has(line, ['Cần hoàn tiền', 'Chưa hoàn', '5 trên 6']) && !/s[aảẩ]y|lưu|phá/i.test(line), line);
+        await shot('35-can-hoan');
+        await button(`Hoàn tiền ${p4.packNo}`).click();
+        await box('Huỷ gói và hoàn tiền').getByText(money(BASIC - usedMoney)).first().waitFor();
+        check('hoàn từ danh sách: điền sẵn lý do', (await page.locator('#pack-refund-reason').inputValue()) === 'Kết thúc thai kỳ', await page.locator('#pack-refund-reason').inputValue());
+        await noRaw('Trang gói');
+      },
+      /** Gói mẫu, cấu hình, lỗi tải, vai trò, chi nhánh khác. */
+      admin: async () => {
+        const { page, shot, text, button, box, pick, fits, failOnce, noRaw } = tools(await open(boss2.username));
+        await page.goto(`${WEB}/admin/catalog-clinical?pill=maternity-pack`);
+        const table = page.getByRole('table', { name: 'Gói thai sản mẫu' });
+        await table.waitFor();
+        const preset = table.locator('tbody tr', { hasText: 'Kèm phần mềm' });
+        check('gói kèm sẵn: chưa bật, chưa đặt giá', has(flat(await preset.first().innerText()), ['Chưa bật', 'Chưa đặt', 'chưa có giá']), await preset.first().innerText());
+        await shot('40-goi-mau');
+        await fits('Danh mục gói mẫu');
+        await button('Thêm gói mẫu').click();
+        const add = box('Thêm gói mẫu');
+        await button('Lưu', add).click();
+        check('thêm gói mẫu: báo ô còn trống', has(await text(add), ['Nhập tên gói.', 'Chọn dịch vụ.']), await text(add));
+        const name = `KIEMGS Gói cố định ${stamp}`;
+        await add.locator('#tpl-name').fill(name);
+        await add.getByRole('combobox').first().click();
+        await page.getByRole('option', { name: service.urine.name }).click();
+        await add.getByRole('radio', { name: 'Giá cố định' }).check();
+        await add.locator('#tpl-fixed').fill('40000');
+        await add.getByLabel('Đang bán').check();
+        await button('Lưu', add).click();
+        await gone(add);
+        const row = table.locator('tbody tr', { hasText: name });
+        check('gói giá cố định', has(flat(await row.innerText()), ['Giá cố định', '40.000 đ', 'Đang bán']), await row.innerText());
+        await button('Sửa', row).click();
+        const edit = box('Sửa gói mẫu');
+        await edit.locator('#tpl-name').waitFor();
+        await shot('41-sua-goi-mau');
+        await fits('Sửa gói mẫu');
+        await button('Xoá gói mẫu', edit).click();
+        await button('Xoá', box('Xoá gói mẫu')).click();
+        await gone(edit);
+        check('xoá gói mẫu', (await row.count()) === 0);
+        await button('Sửa', preset.first()).click();
+        await box('Sửa gói mẫu').locator('#tpl-name').waitFor();
+        check('gói kèm sẵn: hiện tên dịch vụ gợi ý', (await box('Sửa gói mẫu').locator('tbody tr').first().innerText()).trim() !== '' && /Khám thai/.test(await text(box('Sửa gói mẫu'))));
+        await shot('42-goi-kem-san');
+        await button('Đóng', box('Sửa gói mẫu')).last().click();
+        await noRaw('Danh mục gói mẫu');
+
+        await page.goto(`${WEB}/admin/system-config`);
+        await page.getByRole('button', { name: 'Gói thai sản', exact: true }).last().click();
+        const hold = page.locator('#maternity-hold-days');
+        await hold.fill('31');
+        check('cấu hình: ngoài 1 đến 30 thì báo', (await text()).includes('Nhập từ 1 đến 30 ngày.'));
+        await hold.fill(String(settings.maternityPackHoldDays));
+        await hold.press('Enter');
+        await page.getByText('Đã lưu cấu hình gói thai sản.').waitFor();
+        await shot('43-cau-hinh');
+
+        await failOnce(/\/api\/v1\/maternity-packs\?/);
+        await page.goto(`${WEB}/maternity-packs?tab=ACTIVE`);
+        await page.getByRole('button', { name: /Thử lại|Tải lại/ }).first().waitFor({ timeout: 30000 });
+        await noRaw('Danh sách lỗi 500');
+        await shot('44-loi');
+
+        // Vai trò
+        const buyer = await pregnant('Vaitro');
+        const pack = await sell(buyer);
+        const plain = await pregnant('Chuamua');
+        const np = tools(await open(nurse.username));
+        await np.page.goto(`${WEB}/maternity-packs`);
+        await np.page.getByRole('tab', { name: /Gói đang dùng/ }).or(np.page.getByRole('button', { name: /Gói đang dùng/ })).first().waitFor();
+        check('điều dưỡng: không có thẻ Tư vấn', !(await np.text()).includes('Tư vấn gói mới'));
+        await np.page.goto(`${WEB}/maternity-packs?pack=${pack.id}`);
+        await np.box(pack.name).waitFor();
+        check('điều dưỡng: xem được, không đổi, không huỷ', (await np.button('Đổi gói').count()) === 0 && (await np.button('Huỷ gói').count()) === 0 && (await np.button('In phiếu theo dõi').count()) === 1);
+        const codes = [
+          (await raw('POST', '/maternity-packs', { patientId: buyer.id, templateId: basic.id, extraDiscountPercent: 0, items: [], confirm: false }, nurse.token)).status,
+          (await raw('GET', `/maternity-packs/${pack.id}/refund-preview`, undefined, desk.token)).status,
+          (await raw('DELETE', `/maternity-pack-templates/${basic.id}?version=1`, undefined, desk.token)).status,
+        ];
+        check('máy chủ chặn đúng vai trò', codes.join() === '403,403,403', codes.join());
+        {
+          const fp = tools(await open(farDesk.username));
+          await fp.page.goto(`${WEB}/maternity-packs?pack=${pack.id}`);
+          await fp.box(pack.name).waitFor();
+          const far = await fp.text(fp.box(pack.name));
+          check('chi nhánh khác: thấy lượt, không thấy tiền, không đổi', has(far, ['Bán tại', 'Xem tại chi nhánh bán', '0 trên 3', 'Đổi, huỷ và hoàn tiền làm tại chi nhánh bán.']) && !/\d đ(?!ến)/.test(far) && (await fp.button('Đổi gói').count()) === 0, far);
+          await fp.shot('45-chi-nhanh-khac');
+          await fp.page.goto(`${WEB}/maternity-packs?tab=ACTIVE`);
+          await fp.page.getByLabel('Tìm số phiếu, tên, số điện thoại').fill(buyer.fullName);
+          await fp.page.getByText('Không có gói khớp.').waitFor();
+          check('chi nhánh khác: danh sách không có gói này', true);
+          const group = (p) => p.getByRole('button', { name: 'Sản phụ khoa', exact: true }).count();
+          check('bật Sản phụ khoa: có nhóm menu riêng', (await group(fp.page)) === 1);
+          if (tempBranch) {
+            const b = (await api('GET', '/branches')).items.find((x) => x.id === tempBranch.id);
+            await api('PATCH', `/branches/${b.id}`, { enabledSpecialties: ['general'], version: b.version });
+            const op = tools(await open(farDesk.username));
+            await op.page.goto(`${WEB}/patients/${plain.id}`);
+            await op.page.getByText(plain.fullName).first().waitFor();
+            await op.page.getByRole('button', { name: 'Hồ sơ Bệnh nhân', exact: true }).waitFor();
+            await op.page.waitForTimeout(2000);
+            const seen = await op.text();
+            check('tắt Sản phụ khoa: ẩn cả nhóm menu, hồ sơ không mời tư vấn gói', (await group(op.page)) === 0 && !/Gói thai sản|Tư vấn gói|Theo dõi thai kỳ/.test(seen), seen.slice(0, 600));
+            await op.shot('46-tat-san-phu-khoa');
+          } else console.log('LƯU Ý  công ty thử có sẵn chi nhánh khác nên bỏ qua phần tắt Sản phụ khoa');
+        }
+        void pick;
+      },
+    };
+    const guarded = async ([name, run]) => {
+      const pages = [];
+      try {
+        await lane.run(pages, run);
+      } catch (e) {
+        check(`phần ${name} chạy tới cuối`, false, `${e.message.split('\n').slice(0, 4).join(' ')} @${/maternity-pack-check\.cjs:(\d+)/.exec(e.stack)?.[1]}`);
+        for (const [i, p] of pages.entries()) await p.screenshot({ path: path.join(OUT, `dung-${name}-${i}.png`) }).catch(() => undefined);
+      }
+    };
+    await Promise.all(Object.entries(cases).filter(([name]) => !ONLY || ONLY.includes(name)).map(guarded));
+  } finally {
+    await setSpecialties(original.enabledSpecialties);
+    for (const id of tempTemplates) {
+      const t = (await api('GET', '/maternity-pack-templates')).items.find((x) => x.id === id);
+      if (t) await raw('DELETE', `/maternity-pack-templates/${id}?version=${t.version}`);
+    }
+    for (const id of tempServices) {
+      const s = await api('GET', `/technical-services/${id}`).catch(() => null);
+      const res = await raw('PATCH', `/technical-services/${id}`, { isActive: false, version: s?.version ?? s?.item?.version });
+      if (!res.ok) console.log(`LƯU Ý  chưa ngưng được dịch vụ kiểm (${res.status})`);
+    }
+    for (const id of tempUsers) {
+      const u = await api('GET', `/users/${id}`).catch(() => null);
+      const res = await raw('PATCH', `/users/${id}`, { isActive: false, version: (u?.user ?? u)?.version });
+      if (!res.ok) console.log(`LƯU Ý  chưa khoá được tài khoản tạm (${res.status})`);
+    }
+    if (tempBranch) {
+      const b = (await api('GET', '/branches?includeInactive=true')).items.find((x) => x.id === tempBranch.id);
+      const res = await raw('PATCH', `/branches/${b.id}`, { isActive: false, version: b.version });
+      if (!res.ok) console.log(`LƯU Ý  chưa ngưng được chi nhánh kiểm (${res.status})`);
+    }
+    await browser.close();
+  }
+  check('không có lỗi JavaScript', errors.length === 0, errors.slice(0, 3).join(' | '));
+  console.log(failed === 0 ? '\nTẤT CẢ ĐẠT' : `\n${failed} MỤC LỖI`);
+  process.exit(failed === 0 ? 0 : 1);
+})().catch((e) => {
+  console.error('LỖI KỊCH BẢN:', e.message);
+  process.exit(2);
+});

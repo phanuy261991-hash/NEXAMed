@@ -188,6 +188,8 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.patientWallet.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // encounter_service_item (docs/DECISIONS.md #080) — cùng lý do vital_sign, sub-resource của
       // encounter, không có self-reference nên xoá thẳng, không cần vòng lặp theo tầng.
+      // Lượt gói thai sản (#369) trỏ dịch vụ khám, dòng chỉ định, lượt khám và dòng gói — xoá trước tất cả.
+      await prisma.maternityPackUsage.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.encounterServiceItem.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // Cận lâm sàng GĐ3 (#212) — dòng/gói/phiếu chỉ định tham chiếu encounter, technical_service, service_package (FK RESTRICT) nên xoá trước cả ba;
       // invoice_line (đã xoá ở trên) tham chiếu dòng/gói chỉ định. Dòng con trước gói, gói trước phiếu.
@@ -271,6 +273,12 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
       await prisma.careEpisodeMilestone.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.careEpisodeInfant.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.patientPregnancy.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      // Gói thai sản (#369) trỏ hồ sơ thai kỳ, người bệnh, gói mẫu, dịch vụ (dòng hoá đơn trỏ tới đã xoá ở trên).
+      await prisma.maternityPackChange.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.maternityPackItem.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.maternityPack.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.maternityPackTemplateItem.deleteMany({ where: { tenantId: { in: tenantIds } } });
+      await prisma.maternityPackTemplate.deleteMany({ where: { tenantId: { in: tenantIds } } });
       await prisma.careEpisode.deleteMany({ where: { tenantId: { in: tenantIds } } });
       // appointment tham chiếu patient/user_account (FK RESTRICT, S2-05) — phải xoá trước cả hai.
       // Mũi gói tiêm trỏ lịch hẹn tự đặt (#341 lát lịch hẹn) — gỡ liên kết trước khi xoá lịch.

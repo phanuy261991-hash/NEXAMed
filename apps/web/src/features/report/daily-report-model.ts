@@ -12,6 +12,7 @@ export const REVENUE_GROUP_LABEL: Record<RevenueGroupKey, string> = {
   DRUG: 'Thuốc và vật tư',
   PACKAGE: 'Gói dịch vụ',
   VACCINE_PACK: 'Gói tiêm',
+  MATERNITY_PACK: 'Gói thai sản',
   VACCINATION: 'Tiêm lẻ',
 };
 

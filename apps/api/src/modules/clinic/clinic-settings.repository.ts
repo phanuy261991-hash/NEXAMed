@@ -38,6 +38,7 @@ import {
   DEFAULT_ADULT_NATIONAL_ID_REQUIRED,
   DEFAULT_RECEPTION_INFANT_PRIORITY_SUGGESTION_ENABLED,
   DEFAULT_PURCHASE_ORDER_SETTINGS,
+  DEFAULT_MATERNITY_PACK_SETTINGS,
   DEFAULT_VACCINATION_SETTINGS,
   vaccineSettingDaysSchema,
   vaccineObservationMinutesSchema,
@@ -71,6 +72,9 @@ const BUSINESS_HOURS_KEY = 'business_hours';
 // Tiêm chủng (#341 mục 6) — chung cả công ty.
 const VACCINE_PACK_HOLD_DAYS_KEY = 'vaccine_pack_hold_days';
 const VACCINE_DOSE_SOON_DAYS_KEY = 'vaccine_dose_soon_days';
+// Gói thai sản (#369) — chung cả công ty.
+const MATERNITY_PACK_HOLD_DAYS_KEY = 'maternity_pack_hold_days';
+const MATERNITY_PACK_REMIND_DAYS_KEY = 'maternity_pack_remind_days';
 const VACCINE_AUTO_APPOINTMENT_KEY = 'vaccine_auto_appointment';
 const VACCINE_OBSERVATION_MINUTES_KEY = 'vaccine_observation_minutes';
 const VACCINE_POST_ADVICE_KEY = 'vaccine_post_advice';
@@ -910,7 +914,7 @@ export class ClinicSettingsRepository {
     return this.upsert(tx, tenantId, actorId, ALLOW_OVER_RECEIPT_KEY, value);
   }
 
-  private async readVaccineDays(tx: Prisma.TransactionClient, tenantId: string, key: string, fallback: number): Promise<number> {
+  private async readDays(tx: Prisma.TransactionClient, tenantId: string, key: string, fallback: number): Promise<number> {
     const setting = await tx.tenantSetting.findFirst({ where: { tenantId, key } });
     const parsed = setting ? vaccineSettingDaysSchema.safeParse(setting.valueJson) : null;
     return parsed?.success ? parsed.data : fallback;
@@ -922,8 +926,8 @@ export class ClinicSettingsRepository {
    */
   async getVaccinationSettings(tx: Prisma.TransactionClient, tenantId: string): Promise<{ vaccinePackHoldDays: number; vaccineDoseSoonDays: number; vaccineAutoAppointment: boolean; vaccineObservationMinutes: number; vaccinePostAdvice: string; vaccineStockHoldDays: number }> {
     const [vaccinePackHoldDays, vaccineDoseSoonDays, vaccineAutoAppointment, observation, advice, hold] = await Promise.all([
-      this.readVaccineDays(tx, tenantId, VACCINE_PACK_HOLD_DAYS_KEY, DEFAULT_VACCINATION_SETTINGS.vaccinePackHoldDays),
-      this.readVaccineDays(tx, tenantId, VACCINE_DOSE_SOON_DAYS_KEY, DEFAULT_VACCINATION_SETTINGS.vaccineDoseSoonDays),
+      this.readDays(tx, tenantId, VACCINE_PACK_HOLD_DAYS_KEY, DEFAULT_VACCINATION_SETTINGS.vaccinePackHoldDays),
+      this.readDays(tx, tenantId, VACCINE_DOSE_SOON_DAYS_KEY, DEFAULT_VACCINATION_SETTINGS.vaccineDoseSoonDays),
       this.getVaccineAutoAppointment(tx, tenantId),
       tx.tenantSetting.findFirst({ where: { tenantId, key: VACCINE_OBSERVATION_MINUTES_KEY } }),
       tx.tenantSetting.findFirst({ where: { tenantId, key: VACCINE_POST_ADVICE_KEY } }),
@@ -940,6 +944,23 @@ export class ClinicSettingsRepository {
       vaccinePostAdvice: adviceText?.success ? adviceText.data : DEFAULT_VACCINATION_SETTINGS.vaccinePostAdvice,
       vaccineStockHoldDays: holdDays?.success ? holdDays.data : DEFAULT_VACCINATION_SETTINGS.vaccineStockHoldDays,
     };
+  }
+
+  /** Mục "Gói thai sản" (#369): vắng hoặc hỏng thì dùng mặc định 7 / 14 ngày. */
+  async getMaternityPackSettings(tx: Prisma.TransactionClient, tenantId: string): Promise<{ maternityPackHoldDays: number; maternityPackRemindDays: number }> {
+    const [maternityPackHoldDays, maternityPackRemindDays] = await Promise.all([
+      this.readDays(tx, tenantId, MATERNITY_PACK_HOLD_DAYS_KEY, DEFAULT_MATERNITY_PACK_SETTINGS.maternityPackHoldDays),
+      this.readDays(tx, tenantId, MATERNITY_PACK_REMIND_DAYS_KEY, DEFAULT_MATERNITY_PACK_SETTINGS.maternityPackRemindDays),
+    ]);
+    return { maternityPackHoldDays, maternityPackRemindDays };
+  }
+
+  upsertMaternityPackHoldDays(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: number) {
+    return this.upsert(tx, tenantId, actorId, MATERNITY_PACK_HOLD_DAYS_KEY, value);
+  }
+
+  upsertMaternityPackRemindDays(tx: Prisma.TransactionClient, tenantId: string, actorId: string, value: number) {
+    return this.upsert(tx, tenantId, actorId, MATERNITY_PACK_REMIND_DAYS_KEY, value);
   }
 
   async getVaccineAutoAppointment(tx: Prisma.TransactionClient, tenantId: string): Promise<boolean> {

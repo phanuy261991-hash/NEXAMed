@@ -27,11 +27,14 @@ import {
   pageAfterCursor,
   needsRefund as computeNeedsRefund,
   REFERENCE_CATALOG_READER_PORT,
+  MATERNITY_PACK_PORT,
+  MaternityPackConflictError,
   VACCINE_PACK_BILLING_PORT,
   VaccinePackChangeLockedError,
   VaccinePackInvoiceDiscountError,
   vietnamDayRange,
   WalletInsufficientBalanceError,
+  type MaternityPackPort,
   type VaccinePackBillingPort,
   type CashierShiftReaderPort,
   type ClinicConfigReaderPort,
@@ -130,6 +133,7 @@ function lineSourceOf(line: InvoiceWithLines['lines'][number]): InvoiceDto['line
   if (line.sourceStockIssueLineId !== null) return 'DRUG';
   if (line.sourceVaccinePackId !== null || line.sourceVaccinePackChangeId !== null) return 'VACCINE_PACK';
   if (line.sourceVaccinationOrderItemId !== null) return 'VACCINATION';
+  if (line.sourceMaternityPackId !== null || line.sourceMaternityPackChangeId !== null) return 'MATERNITY_PACK';
   return 'PARACLINICAL';
 }
 
@@ -148,8 +152,43 @@ function packChangeIdsOf(row: InvoiceWithLines): string[] {
   return row.invoiceType === 'VACCINE_PACK' ? row.lines.flatMap((l) => (l.sourceVaccinePackChangeId !== null ? [l.sourceVaccinePackChangeId] : [])) : [];
 }
 
+/** Gói của hoá đơn "Gói thai sản" (#369): phiếu gói, hoặc phiếu thu thêm khi đổi (`changeId` có giá trị). */
+function maternityPackOf(row: InvoiceWithLines): { id: string; packNo: string; name: string; summary: string; changeId: string | null } | null {
+  for (const line of row.lines) {
+    if (line.sourceMaternityPack) {
+      const { id, packNo, name, items } = line.sourceMaternityPack;
+      return { id, packNo, name, summary: `${items.reduce((sum, i) => sum + i.quantity, 0)} lượt, dùng đến 6 tuần sau sinh`, changeId: null };
+    }
+    if (line.sourceMaternityPackChange) return { ...line.sourceMaternityPackChange.pack, summary: line.sourceMaternityPackChange.summary, changeId: line.sourceMaternityPackChange.id };
+  }
+  return null;
+}
+
+/** Dịch vụ đã trả bằng gói thai sản, gom theo dòng dịch vụ. Hoá đơn thuốc và tiêm chủng không liên quan nên không hiện. */
+function coveredLinesOf(row: InvoiceWithLines): InvoiceDto['coveredLines'] {
+  if (row.invoiceType !== 'SERVICE' && row.invoiceType !== 'PARACLINICAL') return [];
+  const lines = new Map<string, InvoiceDto['coveredLines'][number]>();
+  for (const usage of row.encounter?.maternityPackUsages ?? []) {
+    const sourceId = (usage.sourceServiceItemId ?? usage.sourceOrderItemId)!;
+    const line = lines.get(sourceId);
+    const price = usage.listPrice === null ? null : Number(usage.listPrice);
+    if (line) {
+      line.quantity += 1;
+      line.listAmount = line.listAmount === null || price === null ? null : line.listAmount + price;
+    } else lines.set(sourceId, { sourceId, name: usage.item.name, quantity: 1, listAmount: price, packNo: usage.pack.packNo });
+  }
+  return [...lines.values()];
+}
+
+/** In gộp nhiều phiếu của một lượt khám: dòng trong gói chỉ ghi ở phiếu đầu có, không lặp lại. */
+function showCoveredOnce(invoices: InvoiceDto[]): InvoiceDto[] {
+  const first = invoices.find((i) => i.coveredLines.length > 0);
+  return invoices.map((i) => (i === first ? i : { ...i, coveredLines: [] }));
+}
+
 export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInvoiceRow[] = [], collectedByName: string | null = null): InvoiceDto {
   const encounterCancelled = row.encounter?.status === 'CANCELLED';
+  const maternityPack = maternityPackOf(row);
   const discount = computeDue(row);
   // Hoàn MỘT PHẦN (#203) — "net" của từng dòng (tổng khớp `dueAmount` từng đồng) + số lượng/tiền đã hoàn
   // cộng theo `invoiceLineId` từ các lần hoàn một phần còn hiệu lực.
@@ -191,7 +230,9 @@ export function toInvoiceResponse(row: InvoiceWithLines, otherInvoices: OtherInv
     fullName: row.patient.fullName,
     departmentName: row.encounter?.department.name ?? null,
     vaccinePack: vaccinePackOf(row),
-    packTopUp: packChangeIdsOf(row).length > 0,
+    maternityPack: maternityPack && { id: maternityPack.id, packNo: maternityPack.packNo, name: maternityPack.name, summary: maternityPack.summary },
+    coveredLines: coveredLinesOf(row),
+    packTopUp: packChangeIdsOf(row).length > 0 || !!maternityPack?.changeId,
     createdAt: row.createdAt.toISOString(),
     lines: row.lines.map((line, index) => ({
       id: line.id,
@@ -278,6 +319,7 @@ export class InvoiceService {
     @Inject(CLINIC_CONFIG_READER_PORT) private readonly clinicConfigReader: ClinicConfigReaderPort,
     private readonly insuranceCardService: PatientInsuranceCardService,
     @Inject(VACCINE_PACK_BILLING_PORT) private readonly vaccinePackBilling: VaccinePackBillingPort,
+    @Inject(MATERNITY_PACK_PORT) private readonly maternityPacks: MaternityPackPort,
     @Inject(DOCTOR_DIRECTORY_PORT) private readonly userDirectory: DoctorDirectoryPort,
   ) {}
 
@@ -299,6 +341,9 @@ export class InvoiceService {
     if (packId) await this.vaccinePackBilling.onPaid(tx, tenantId, packId, paidAt, getVietnamDateString(paidAt), actorId);
     const changeIds = packChangeIdsOf(invoice);
     if (changeIds.length > 0) await this.vaccinePackBilling.onChangesPaid(tx, tenantId, changeIds, paidAt, actorId);
+    const maternity = maternityPackOf(invoice);
+    if (maternity?.changeId) await this.maternityPacks.onChangePaid(tx, tenantId, maternity.changeId, paidAt, actorId);
+    else if (maternity) await this.maternityPacks.onPaid(tx, tenantId, maternity.id, paidAt, actorId);
   }
 
   /**
@@ -370,11 +415,11 @@ export class InvoiceService {
     target: InvoiceTarget,
     invoiceId?: string,
   ): Promise<InvoiceWithLines | null> {
-    // Hoá đơn "Gói tiêm" (#341 lát 3b): chỉ đúng loại VACCINE_PACK của chi nhánh đang làm; `invoiceId` trong body (nếu có) phải trùng id trên URL.
+    // Hoá đơn "Gói tiêm" (#341 lát 3b) và "Gói thai sản" (#369): chỉ đúng hai loại này của chi nhánh đang làm; `invoiceId` trong body (nếu có) phải trùng id trên URL.
     if ('packInvoiceId' in target) {
       if (invoiceId && invoiceId !== target.packInvoiceId) return null;
       const pack = await this.invoiceRepository.findByIdWithLines(tx, tenantId, branchId, target.packInvoiceId);
-      return pack?.invoiceType === 'VACCINE_PACK' ? pack : null;
+      return pack?.invoiceType === 'VACCINE_PACK' || pack?.invoiceType === 'MATERNITY_PACK' ? pack : null;
     }
     if (invoiceId) {
       const specific = await this.invoiceRepository.findByIdWithLines(tx, tenantId, branchId, invoiceId);
@@ -387,7 +432,7 @@ export class InvoiceService {
   async getPackInvoice(tenantId: string, branchId: string, invoiceId: string): Promise<InvoiceDto> {
     const { row, others } = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
       const row = await this.resolveTargetInvoice(tx, tenantId, branchId, { packInvoiceId: invoiceId });
-      const packId = row ? vaccinePackOf(row)?.id : undefined;
+      const packId = row ? (vaccinePackOf(row) ?? maternityPackOf(row))?.id : undefined;
       // Phiếu gói ↔ phiếu thu thêm đổi sản phẩm của cùng gói (mục 5c) — khối tham chiếu chéo.
       return { row, others: row && packId ? await this.invoiceRepository.findOtherPackInvoicesSummary(tx, tenantId, branchId, packId, row.id) : [] };
     });
@@ -398,7 +443,13 @@ export class InvoiceService {
   /** `invoiceId` tuỳ chọn (Kho Thuốc GĐ3, #165) — xem `resolveTargetInvoice()`. */
   async getByEncounterId(tenantId: string, branchId: string, encounterId: string, invoiceId?: string): Promise<InvoiceDto | null> {
     const row = await this.unitOfWork.runInTenantScope(tenantId, async (tx) => {
-      const found = await this.resolveTargetInvoice(tx, tenantId, branchId, { encounterId }, invoiceId);
+      let found = await this.resolveTargetInvoice(tx, tenantId, branchId, { encounterId }, invoiceId);
+      // Dịch vụ khám nằm trong gói thai sản (#369) thì lượt khám không có hoá đơn khám: mở phiếu khác của lượt (chỉ định, thuốc).
+      if (!found && !invoiceId) {
+        const others = await this.invoiceRepository.findOtherInvoicesSummary(tx, tenantId, encounterId);
+        const other = others.find((o) => o.status !== 'CANCELLED') ?? others[0];
+        if (other) found = await this.resolveTargetInvoice(tx, tenantId, branchId, { encounterId }, other.id);
+      }
       // Đợt 2 chi nhánh (#233): không có phiếu VÀ lượt khám không thuộc chi nhánh đang làm → 404 (cùng triết lý cô lập: không phân biệt "không tồn tại" với
       // "của chi nhánh khác"), để web hiện trang "Không có quyền xem nội dung này" thay vì "lượt khám này không có phiếu thu". Lượt khám CỦA chi nhánh này
       // mà chưa có phiếu (chưa chỉ định dịch vụ có đơn giá) vẫn trả null như cũ.
@@ -453,6 +504,7 @@ export class InvoiceService {
       checkedInAt: row.encounter?.checkedInAt.toISOString() ?? null,
       listedAt: row.listedAt.toISOString(),
       vaccinePackNo: row.vaccinePackNo,
+      maternityPackNo: row.maternityPackNo,
       packTopUp: row.packTopUp,
       patientId: row.patient.id,
       patientCode: row.patient.patientCode,
@@ -605,7 +657,7 @@ export class InvoiceService {
   private async readBatchResult(tx: Prisma.TransactionClient, tenantId: string, branchId: string, encounterId: string, items: PayInvoiceBatchRequest['invoices']): Promise<CombinedInvoicePrintResponse> {
     const ids = new Set(items.map((i) => i.invoiceId));
     const rows = await this.invoiceRepository.findAllForCombinedPrint(tx, tenantId, branchId, encounterId);
-    const invoices = rows.filter((r) => ids.has(r.id)).map((r) => toInvoiceResponse(r));
+    const invoices = showCoveredOnce(rows.filter((r) => ids.has(r.id)).map((r) => toInvoiceResponse(r)));
     return { invoices, totals: computeCombinedInvoiceTotals(invoices) };
   }
 
@@ -779,6 +831,9 @@ export class InvoiceService {
       if (packId) await this.vaccinePackBilling.onPaymentReverted(tx, tenantId, packId, actorId);
       const changeIds = packChangeIdsOf(invoice);
       if (changeIds.length > 0) await this.vaccinePackBilling.onChangesPaymentReverted(tx, tenantId, changeIds, actorId);
+      const maternity = maternityPackOf(invoice);
+      if (maternity?.changeId) await this.maternityPacks.onChangePaymentReverted(tx, tenantId, maternity.changeId, actorId);
+      else if (maternity) await this.maternityPacks.onPaymentReverted(tx, tenantId, maternity.id, actorId);
 
       await writeAuditLog(tx, tenantId, {
         actorId,
@@ -815,6 +870,8 @@ export class InvoiceService {
       if (!invoice) {
         throw new NotFoundException();
       }
+      // Gói thai sản (#369): số hoàn phụ thuộc lượt đã dùng nên chỉ hoàn ở màn Gói thai sản.
+      if (invoice.invoiceType === 'MATERNITY_PACK') throw new MaternityPackConflictError('Hoàn tiền gói thai sản ở màn Gói thai sản, nút Huỷ gói.');
       const packId = this.packIdOf(invoice);
       // Phiếu "thu thêm" khi đổi sản phẩm (mục 5c) không hoàn riêng — hoàn cả gói từ phiếu thu gói sẽ hoàn kèm.
       if (!packId && packChangeIdsOf(invoice).length > 0) {
@@ -956,6 +1013,7 @@ export class InvoiceService {
       if (invoice.invoiceType === 'VACCINE_PACK') {
         throw new VaccinePackInvoiceDiscountError();
       }
+      if (invoice.invoiceType === 'MATERNITY_PACK') throw new MaternityPackConflictError('Hoá đơn gói thai sản không chỉnh chiết khấu ở Thu ngân. Muốn đổi giá, sửa gói ở màn Gói thai sản.');
       const before = computeDue(invoice);
 
       const count = await this.invoiceRepository.applyDiscount(tx, tenantId, invoice.id, dto.version, actorId, dto);
@@ -1009,7 +1067,7 @@ export class InvoiceService {
       }
       // Đọc lại sau khi đánh dấu để `printedAt`/`version` trong bản in phản ánh đúng trạng thái mới.
       const rows = await this.invoiceRepository.findAllForCombinedPrint(tx, tenantId, branchId, encounterId);
-      const invoices = rows.map((row) => toInvoiceResponse(row));
+      const invoices = showCoveredOnce(rows.map((row) => toInvoiceResponse(row)));
       return {
         invoices,
         totals: computeCombinedInvoiceTotals(invoices),

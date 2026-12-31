@@ -33,13 +33,18 @@ function vnDateKey(d: Date): string {
   return new Date(d.getTime() + 7 * 60 * 60_000).toISOString().slice(0, 10);
 }
 
-type PaymentEntryType = Extract<CashBookLedgerEntryType, 'INVOICE_PAYMENT' | 'INVOICE_REFUND' | 'VACCINE_PACK_PAYMENT' | 'VACCINE_PACK_REFUND'>;
+type PaymentEntryType = Extract<CashBookLedgerEntryType, 'INVOICE_PAYMENT' | 'INVOICE_REFUND' | 'VACCINE_PACK_PAYMENT' | 'VACCINE_PACK_REFUND' | 'MATERNITY_PACK_PAYMENT' | 'MATERNITY_PACK_REFUND'>;
 const PAYMENT_ENTRY_LABEL: Record<PaymentEntryType, string> = {
   INVOICE_PAYMENT: 'Thu tiền khám',
   INVOICE_REFUND: 'Hoàn tiền khám',
   VACCINE_PACK_PAYMENT: 'Thu tiền gói tiêm',
   VACCINE_PACK_REFUND: 'Hoàn tiền gói tiêm',
+  MATERNITY_PACK_PAYMENT: 'Thu tiền gói thai sản',
+  MATERNITY_PACK_REFUND: 'Hoàn tiền gói thai sản',
 };
+
+/** Hoá đơn gói trả trước (#341, #369) tách dòng riêng khỏi tiền khám. */
+const paymentGroup = (invoiceType: string): 'VACCINE_PACK' | 'MATERNITY_PACK' | 'INVOICE' => (invoiceType === 'VACCINE_PACK' || invoiceType === 'MATERNITY_PACK' ? invoiceType : 'INVOICE');
 
 /** Phiên người xem (`req.user`) — chỉ các trường cần để kiểm phạm vi chi nhánh. */
 type LedgerActor = { tenantId: string; userId: string; branchId: string | null };
@@ -164,9 +169,7 @@ export class CashBookReportService {
       }
       for (const row of paymentRows) {
         const isPayment = row.type === 'PAYMENT';
-        // Hoá đơn "Gói tiêm" (#341) tách dòng riêng khỏi tiền khám.
-        const isPack = row.invoice.invoiceType === 'VACCINE_PACK';
-        const entryType: PaymentEntryType = isPack ? (isPayment ? 'VACCINE_PACK_PAYMENT' : 'VACCINE_PACK_REFUND') : isPayment ? 'INVOICE_PAYMENT' : 'INVOICE_REFUND';
+        const entryType: PaymentEntryType = `${paymentGroup(row.invoice.invoiceType)}_${isPayment ? 'PAYMENT' : 'REFUND'}`;
         entries.push({
           occurredAt: row.paidAt,
           createdAt: row.createdAt,
@@ -282,9 +285,9 @@ export class CashBookReportService {
       const byTypeMap = new Map<string, { label: string; totalIncome: number; totalExpense: number }>();
       byTypeMap.set('INVOICE', { label: 'Thu tiền khám', totalIncome: 0, totalExpense: 0 });
       for (const row of paymentRows) {
-        // Hoá đơn "Gói tiêm" (#341) có nhóm riêng — chỉ thêm khi có phát sinh, công ty không bán gói không thấy dòng 0.
-        const key = row.invoice.invoiceType === 'VACCINE_PACK' ? 'VACCINE_PACK' : 'INVOICE';
-        if (!byTypeMap.has(key)) byTypeMap.set(key, { label: 'Thu tiền gói tiêm', totalIncome: 0, totalExpense: 0 });
+        // Hoá đơn gói có nhóm riêng, chỉ thêm khi có phát sinh: công ty không bán gói không thấy dòng 0.
+        const key = paymentGroup(row.invoice.invoiceType);
+        if (!byTypeMap.has(key)) byTypeMap.set(key, { label: PAYMENT_ENTRY_LABEL[`${key}_PAYMENT`], totalIncome: 0, totalExpense: 0 });
         const bucket = byTypeMap.get(key)!;
         const kind = row.type === 'PAYMENT' ? 'totalIncome' : 'totalExpense';
         bucket[kind] += Number(row.amount);

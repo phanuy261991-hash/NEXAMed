@@ -113,20 +113,21 @@ export function GynCareBlocks({ encounterId, patient, ordering, onOrderProcedure
   );
 }
 
-function Block({ title, action, children }: { title: string; action: ReactNode; children: ReactNode }) {
-  const empty = !children || (Array.isArray(children) && children.length === 0);
+/** Khối có tiêu đề, nút và các dòng của màn khám sản phụ khoa. */
+export function Block({ title, action, empty: emptyText = 'Chưa ghi nhận.', children }: { title: string; action: ReactNode; empty?: string; children: ReactNode }) {
+  const empty = !children || (Array.isArray(children) && children.flat().every((c) => !c));
   return (
     <section className="mt-4" aria-label={title}>
       <div className="mb-2 flex min-h-8 items-center justify-between gap-2">
         <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
         {action}
       </div>
-      <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 px-3.5">{empty ? <p className="py-3 text-[13px] text-slate-600">Chưa ghi nhận.</p> : children}</div>
+      <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 px-3.5">{empty ? <p className="py-3 text-[13px] text-slate-600">{emptyText}</p> : children}</div>
     </section>
   );
 }
 
-function Row({ main, sub, children }: { main: string; sub: string; children: ReactNode }) {
+export function Row({ main, sub, children }: { main: string; sub: string; children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
       <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">

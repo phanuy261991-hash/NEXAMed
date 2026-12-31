@@ -221,6 +221,9 @@ export const cashBookLedgerEntryTypeSchema = z.enum([
   /** Thu/hoàn của hoá đơn "Gói tiêm" (#341) — tách dòng khỏi tiền khám. */
   'VACCINE_PACK_PAYMENT',
   'VACCINE_PACK_REFUND',
+  /** Thu/hoàn của hoá đơn "Gói thai sản" (#369). */
+  'MATERNITY_PACK_PAYMENT',
+  'MATERNITY_PACK_REFUND',
   'VOUCHER_INCOME',
   'VOUCHER_EXPENSE',
   'TRANSFER_IN',

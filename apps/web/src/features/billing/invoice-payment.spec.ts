@@ -61,6 +61,9 @@ describe('invoice-payment (#346)', () => {
   it('tên loại phiếu và đường dẫn phiếu gói', () => {
     expect(invoiceKindLabel({ invoiceType: 'VACCINE_PACK', packTopUp: true })).toBe('Thu thêm khi đổi sản phẩm');
     expect(invoicePath('enc', { invoiceId: 'x', invoiceType: 'VACCINE_PACK' })).toBe('/billing/pack/x');
+    expect(invoiceKindLabel({ invoiceType: 'MATERNITY_PACK', packTopUp: false })).toBe('Gói thai sản');
+    expect(invoiceKindLabel({ invoiceType: 'MATERNITY_PACK', packTopUp: true })).toBe('Thu thêm khi đổi gói');
+    expect(invoicePath('enc', { invoiceId: 'x', invoiceType: 'MATERNITY_PACK' })).toBe('/billing/pack/x');
     expect(invoicePath('enc', { invoiceId: 'x', invoiceType: 'DRUG' })).toBe('/billing/enc?invoiceId=x');
   });
 });

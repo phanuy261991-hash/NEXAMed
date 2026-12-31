@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 
 /**
- * Mốc ngày của hoá đơn cho các báo cáo tiền (docs/DECISIONS.md #287, #341). Hoá đơn có lượt khám xếp theo giờ tiếp nhận (`encounter.checked_in_at`); hoá đơn "Gói tiêm" không có
+ * Mốc ngày của hoá đơn cho các báo cáo tiền (docs/DECISIONS.md #287, #341). Hoá đơn có lượt khám xếp theo giờ tiếp nhận (`encounter.checked_in_at`); hoá đơn "Gói tiêm" và "Gói thai sản" (#369) không có
  * lượt khám nên ghi nhận LÚC THU (chủ dự án chốt 14/12/2026) và, khi chưa thu, xếp theo giờ chốt gói (giờ tạo hoá đơn). Mọi đoạn SQL ở đây trả `(id, at)` để báo cáo nối tiếp.
  */
 export interface InvoiceDateRange {
@@ -36,7 +36,7 @@ export function recognizedInvoiceDates(r: InvoiceDateRange): Prisma.Sql {
     UNION ALL
     SELECT i.id, ${packInvoicePaidAt} AS at
       FROM invoice i
-     WHERE ${invoiceScope(r)} AND i.invoice_type = 'VACCINE_PACK' AND i.status::text = 'PAID'
+     WHERE ${invoiceScope(r)} AND i.invoice_type IN ('VACCINE_PACK', 'MATERNITY_PACK') AND i.status::text = 'PAID'
        AND ${packInvoicePaidAt} >= ${r.start} AND ${packInvoicePaidAt} < ${r.end}`;
 }
 
@@ -51,6 +51,6 @@ export function unpaidInvoiceDates(r: InvoiceDateRange): Prisma.Sql {
     UNION ALL
     SELECT i.id, i.created_at AS at
       FROM invoice i
-     WHERE ${invoiceScope(r)} AND i.status::text = 'UNPAID' AND i.invoice_type = 'VACCINE_PACK'
+     WHERE ${invoiceScope(r)} AND i.status::text = 'UNPAID' AND i.invoice_type IN ('VACCINE_PACK', 'MATERNITY_PACK')
        AND i.created_at >= ${r.start} AND i.created_at < ${r.end}`;
 }

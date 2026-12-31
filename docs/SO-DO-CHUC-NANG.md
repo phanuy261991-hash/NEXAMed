@@ -34,7 +34,7 @@ Danh mục, phân quyền và cấu hình áp dụng cho mọi nhóm trên.
 | LH | [Lịch hẹn và tái khám](#lh-lịch-hẹn-và-tái-khám) | 8 | Lễ tân |
 | TN | [Tiếp nhận và hàng đợi](#tn-tiếp-nhận-và-hàng-đợi) | 10 | Lễ tân, điều dưỡng |
 | BN | [Hồ sơ bệnh nhân](#bn-hồ-sơ-bệnh-nhân) | 12 | Lễ tân, bác sĩ |
-| KB | [Khám bệnh](#kb-khám-bệnh) | 22 | Bác sĩ |
+| KB | [Khám bệnh](#kb-khám-bệnh) | 28 | Bác sĩ |
 | KD | [Kê đơn thuốc](#kd-kê-đơn-thuốc) | 16 | Bác sĩ |
 | CL | [Cận lâm sàng](#cl-cận-lâm-sàng) | 10 | Bác sĩ, kỹ thuật viên |
 | TC | [Tiêm chủng](#tc-tiêm-chủng) | 11 | Bác sĩ, điều dưỡng |
@@ -48,7 +48,7 @@ Danh mục, phân quyền và cấu hình áp dụng cho mọi nhóm trên.
 | DM | [Danh mục](#dm-danh-mục) | 6 | Quản trị |
 | QT | [Quản trị và an toàn dữ liệu](#qt-quản-trị-và-an-toàn-dữ-liệu) | 13 | Quản trị |
 | HT | [Triển khai và nhiều công ty](#ht-triển-khai-và-nhiều-công-ty) | 4 | Kỹ thuật, nhà vận hành |
-| | **Tổng** | **171** | |
+| | **Tổng** | **177** | |
 
 Một "chức năng" ở đây là một việc người dùng làm trọn được, không phải một màn hình hay một nút.
 
@@ -167,7 +167,7 @@ Tab Ví tạm ứng xem SQ-05, tab Tiêm chủng xem TC-05 và TC-08.
 
 ### KB. Khám bệnh
 
-Mở từ Hàng đợi khám (`/encounters/:id`)
+Mở từ Hàng đợi khám (`/encounters/:id`). Menu Sản phụ khoa, chỉ có ở chi nhánh bật loại này: Theo dõi thai kỳ (`/pregnancy-follow-ups`), Theo dõi phụ khoa (`/gyn-follow-ups`), Sổ khám thai (`/antenatal-register`), Gói thai sản (`/maternity-packs`)
 
 | Mã | Chức năng | Làm được gì | Điều kiện |
 |---|---|---|---|
@@ -198,6 +198,7 @@ Mở từ Hàng đợi khám (`/encounters/:id`)
 | KB-25 | Tránh thai | Vòng, que cấy, thuốc tiêm: loại, lô, ngày hết hạn tự tính. Tiêm trễ quá mức phải ghi cách loại trừ thai. Trừ kho vẫn theo phiếu xuất kho | Chi nhánh Sản phụ khoa |
 | KB-26 | Thủ thuật | Phiếu đặt và tháo vòng, que; soi, sinh thiết; điều trị cổ tử cung; thủ thuật khác. Cảnh báo khi viêm cấp, chặn đặt vòng và cấy que khi đang mang thai. Theo dõi sau thủ thuật, ký, đính chính, in giấy cam kết và phiếu. Phiếu chưa vào bệnh án in | Dịch vụ loại Thủ thuật ở DM-04 |
 | KB-27 | Theo dõi phụ khoa | Người đến hạn tầm soát, thay vòng, que, tiêm mũi tiếp; ghi cuộc gọi, in danh sách. Lễ tân chỉ thấy ngày cần hẹn | Chi nhánh Sản phụ khoa |
+| KB-28 | Gói thai sản trả trước | Bán gói khám và cận lâm sàng có số lượt theo tuần thai, thu một lần; tự trừ lượt khi tiếp nhận hoặc chỉ định; đổi gói, đổi lượt, huỷ và hoàn phần chưa dùng; in báo giá, phiếu theo dõi, xuất danh sách. Mỗi thai kỳ một gói. Có sẵn một gói mẫu chưa bật, chưa có giá | Chi nhánh Sản phụ khoa |
 
 ### KD. Kê đơn thuốc
 
@@ -454,13 +455,13 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 | Gói Tiêm chủng & vắc-xin | Trình cài đặt, hoặc Khu quản trị nền tảng với SaaS | Cả nhóm TC, BC-06 |
 | Loại Đa khoa | Mặc định của chi nhánh | Không thêm |
 | Loại Nhi khoa | Cấu hình chi nhánh | BN-11, BN-12, vòng đầu ở TN-05, cân nặng nhập tới 10 g, báo cáo mùa bệnh và tỷ lệ quay lại mở sẵn "Dưới 16 tuổi" |
-| Loại Sản phụ khoa | Cấu hình chi nhánh | KB-12: mở hồ sơ thai kỳ, lượt khám mới tự gắn vào hồ sơ đang mở; KB-13 đến KB-22, KB-24 đến KB-27; KB-23 khi bật thêm công tắc phá thai |
+| Loại Sản phụ khoa | Cấu hình chi nhánh | KB-12: mở hồ sơ thai kỳ, lượt khám mới tự gắn vào hồ sơ đang mở; KB-13 đến KB-22, KB-24 đến KB-28; KB-23 khi bật thêm công tắc phá thai |
 
 ## 6. Giới hạn hiện tại
 
 **Mới có từ bản `0.11.0`, bản `0.10.3` trở về trước không có:** BC-06 (báo cáo Tiêm chủng), TC-10 (kế hoạch vắc-xin), TC-11 (liên thông tiêm chủng) và nhóm menu Liên thông, màn thu tiền mới có thu gộp và phím tắt (TH-01, TH-02), bệnh án in đúng mẫu Bộ Y tế (BN-09), phiếu hướng dẫn dùng thuốc (KD-11), tab "Tỷ lệ quay lại" (BC-04) và "Mùa bệnh" (BC-05), kiểu bảng danh sách mới.
 
-**Chưa có ở bản `0.11.0`:** KD-12, KD-13, KD-16, TN-10, KB-12 đến KB-27 và loại Sản phụ khoa, che kết quả HIV và giang mai ở CL-10, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
+**Chưa có ở bản `0.11.0`:** KD-12, KD-13, KD-16, TN-10, KB-12 đến KB-28 và loại Sản phụ khoa, che kết quả HIV và giang mai ở CL-10, đường dùng và thời điểm dùng ở KD-01, danh mục bệnh được kê trên 30 ngày.
 
 **Phần mềm chưa làm:**
 

@@ -43,6 +43,8 @@ export interface RefundContext {
 export interface RefundServiceLinesOptions {
   /** Phương thức "Hoàn về" thu ngân chọn (`AUTO` = tự chia theo các phương thức đã thu). Bỏ trống = tự chia. */
   method?: string;
+  /** Trả bằng `method` dù khách đã trả bằng cách khác (gói thai sản #369: người dùng chọn tiền mặt, chuyển khoản hoặc vào ví). Không vượt tổng còn hoàn được. */
+  anyMethod?: boolean;
   /** Câu ghi chú bút toán ví khi hoàn về ví (đứng trước số phiếu hoàn). */
   walletNote?: string;
   /** Mã hành động nhật ký (mặc định `invoice.service_declined_refunded`). */
@@ -253,7 +255,7 @@ export class InvoiceRefundService {
       throw new InvoiceRefundZeroAmountError();
     }
     // Mặc định chia về phương thức đã thu (ví trước); nơi gọi có thể truyền sẵn `allocations` khi thu ngân chọn "Hoàn về" (hoàn tiền tiêm lẻ, #341 lát 4d).
-    const allocations = options.method ? this.allocateToMethod(invoice, totalRefund, options.method) : this.allocateAcrossPayments(invoice, totalRefund);
+    const allocations = options.method && options.anyMethod ? this.allocateToAnyMethod(invoice, totalRefund, options.method) : options.method ? this.allocateToMethod(invoice, totalRefund, options.method) : this.allocateAcrossPayments(invoice, totalRefund);
     const fullyRefunded = this.isFullyRefunded(invoice, totalRefund);
     const versionCount = fullyRefunded
       ? await this.invoiceRepository.markRefunded(tx, ctx.tenantId, invoice.id, invoice.version, ctx.actorId)
@@ -336,6 +338,16 @@ export class InvoiceRefundService {
     const remaining = this.refundableByMethod(invoice).find((m) => m.method === method)?.remaining ?? 0;
     if (remaining < totalRefund) throw new InvoiceRefundMethodInsufficientError();
     return [{ method, amount: totalRefund }];
+  }
+
+  private allocateToAnyMethod(invoice: InvoiceWithLines, totalRefund: number, method: string): { method: string; amount: number }[] {
+    if (this.remainingRefundable(invoice) < totalRefund) throw new InvoiceRefundQuantityExceededError();
+    return [{ method, amount: totalRefund }];
+  }
+
+  /** Tổng còn hoàn được của phiếu = đã thu − đã hoàn, không phân biệt phương thức. */
+  remainingRefundable(invoice: InvoiceWithLines): number {
+    return Number(invoice.activePayments.reduce((sum, p) => sum + p.amount, 0n) - invoice.refundedTotal);
   }
 
   /** Hoàn đủ toàn bộ số đã thu (sau chiết khấu) → phiếu chuyển REFUNDED; chưa đủ → vẫn PAID. */

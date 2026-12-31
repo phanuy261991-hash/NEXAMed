@@ -40,6 +40,8 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   vaccine: 'Vắc-xin',
   vaccine_pack_template: 'Gói tiêm mẫu',
   vaccine_pack: 'Gói tiêm',
+  maternity_pack_template: 'Gói thai sản mẫu',
+  maternity_pack: 'Gói thai sản',
   vaccination_order: 'Phiếu chỉ định tiêm',
   vaccination_record: 'Sổ tiêm',
   vaccination_observation: 'Theo dõi sau tiêm',

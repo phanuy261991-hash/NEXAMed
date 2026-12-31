@@ -93,6 +93,7 @@ export const businessCodeTypeSchema = z.enum([
   'ARCHIVE_NO',
   'LAB_PARTNER_DISPATCH',
   'VACCINE_PACK',
+  'MATERNITY_PACK',
   'VACCINATION_ORDER',
   'VACCINATION_CONFIRM',
   'VACCINE_ESTIMATE',
@@ -197,6 +198,12 @@ export const BUSINESS_CODE_TYPE_REGISTRY: Record<BusinessCodeType, BusinessCodeT
     label: 'Mã phiếu gói tiêm',
     internalPrefix: 'GT',
     defaults: { template: 'GT-[Số đếm]', counterDigits: 6, resetsByDefault: false },
+  },
+  // Gói thai sản đã bán (docs/DECISIONS.md #369) — số phiếu GS-000041, cấp lúc lưu nháp, không đặt lại theo chu kỳ.
+  MATERNITY_PACK: {
+    label: 'Mã phiếu gói thai sản',
+    internalPrefix: 'GS',
+    defaults: { template: 'GS-[Số đếm]', counterDigits: 6, resetsByDefault: false },
   },
   // Phiếu chỉ định tiêm ở màn khám (docs/DECISIONS.md #341 lát 4a, mockup F) — số phiếu CĐT-000087, cấp lúc lưu nháp lần đầu, không đặt lại theo chu kỳ.
   VACCINATION_ORDER: {

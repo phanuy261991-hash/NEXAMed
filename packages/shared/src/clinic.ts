@@ -142,6 +142,9 @@ export const vaccinePostAdviceSchema = z.string().trim().max(2000);
 export const vaccineStockHoldDaysSchema = z.number().int().min(1).max(180);
 export const DEFAULT_VACCINATION_SETTINGS = { vaccinePackHoldDays: 7, vaccineDoseSoonDays: 7, vaccineAutoAppointment: false, vaccineObservationMinutes: 30, vaccinePostAdvice: '', vaccineStockHoldDays: 60 } as const;
 
+/** Gói thai sản (#369): số ngày giữ gói chờ thanh toán và số ngày nhắc trước việc trong gói (1–30). */
+export const DEFAULT_MATERNITY_PACK_SETTINGS = { maternityPackHoldDays: 7, maternityPackRemindDays: 14 } as const;
+
 /**
  * `businessHours: null` = chưa cấu hình (chưa từng lưu vào `tenant_setting`).
  * `deferredPaymentEnabled` (Thu ngân cơ bản, Sprint 5/6, pill "Cấu hình thanh toán" ở
@@ -458,6 +461,9 @@ export const clinicSettingsSchema = z.object({
   vaccinePostAdvice: z.string(),
   /** Giữ hàng cho gói đã bán (#345): số ngày tính mũi sắp đến hạn vào phần không bán thêm được. */
   vaccineStockHoldDays: vaccineStockHoldDaysSchema,
+  /** Gói thai sản (#369), chung cả công ty: tự huỷ gói chờ thanh toán sau số ngày này; việc trong gói còn trong số ngày này thì hiện "Sắp tới". */
+  maternityPackHoldDays: vaccineSettingDaysSchema,
+  maternityPackRemindDays: vaccineSettingDaysSchema,
 });
 export type ClinicSettings = z.infer<typeof clinicSettingsSchema>;
 
@@ -529,6 +535,8 @@ export const updateClinicSettingsRequestSchema = z.object({
   vaccineObservationMinutes: vaccineObservationMinutesSchema.optional(),
   vaccinePostAdvice: vaccinePostAdviceSchema.optional(),
   vaccineStockHoldDays: vaccineStockHoldDaysSchema.optional(),
+  maternityPackHoldDays: vaccineSettingDaysSchema.optional(),
+  maternityPackRemindDays: vaccineSettingDaysSchema.optional(),
 });
 export type UpdateClinicSettingsRequest = z.infer<typeof updateClinicSettingsRequestSchema>;
 

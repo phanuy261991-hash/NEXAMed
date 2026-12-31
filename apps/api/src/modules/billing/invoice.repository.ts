@@ -16,6 +16,8 @@ interface EncounterContext {
    * `POST /encounters/:id/cancel` ("Khách bỏ về/Huỷ lượt khám") ngay từ màn Chi tiết thanh toán. */
   version: number;
   department: { name: string };
+  /** Lượt gói thai sản đang trừ cho lượt khám (#369); danh sách ngày không nạp. */
+  maternityPackUsages?: { listPrice: bigint | null; sourceServiceItemId: string | null; sourceOrderItemId: string | null; item: { name: string }; pack: { packNo: string } }[];
 }
 
 /** Bệnh nhân của hoá đơn — đọc từ CHÍNH `invoice.patient_id` (#341 lát 3b: hoá đơn "Gói tiêm" không có lượt khám). */
@@ -62,10 +64,14 @@ interface InvoiceLineWithIssue extends InvoiceLine {
   sourceVaccinePackChange: { id: string; fromUnitPrice: bigint; toUnitPrice: bigint; pack: { id: string; packNo: string; name: string } } | null;
   /** Mũi tiêm lẻ (#341 lát 4a) — mã phiếu chỉ định tiêm nguồn, cho nhãn nhóm "Tiêm chủng — Phiếu CĐT...". */
   sourceVaccinationOrderItem: { status: string; notGivenReason: string | null; order: { orderNo: string } } | null;
+  /** Gói thai sản (#369): gói nguồn, hoặc lần đổi nguồn của phiếu thu thêm. */
+  sourceMaternityPack: { id: string; packNo: string; name: string; items: { quantity: number }[] } | null;
+  sourceMaternityPackChange: { id: string; summary: string; pack: { id: string; packNo: string; name: string } } | null;
 }
 
-/** Dòng hoá đơn để TẠO MỚI — đúng-1-trong-3 nguồn (phiếu xuất kho / dòng chỉ định lẻ / dòng gói); dịch vụ khám đi đường `createFromServiceItems`. */
+/** Dòng hoá đơn để TẠO MỚI — đúng-1 nguồn. Dịch vụ khám thường đi đường `createFromServiceItems`; `sourceServiceItemId` chỉ dùng khi chuyển lượt gói thai sản sang thu lẻ (#369). */
 export interface InvoiceLineToCreate {
+  sourceServiceItemId?: string;
   sourceStockIssueLineId?: string;
   sourceOrderItemId?: string;
   sourceOrderPackageId?: string;
@@ -125,6 +131,7 @@ export interface BillingListRow extends PaymentSides {
   /** Mốc xếp ở danh sách: giờ tiếp nhận của lượt khám, hoặc giờ chốt gói (= giờ tạo hoá đơn "Gói tiêm"). */
   listedAt: Date;
   vaccinePackNo: string | null;
+  maternityPackNo: string | null;
   /** Phiếu "thu thêm đổi sản phẩm" của gói tiêm (#341 mục 5c). */
   packTopUp: boolean;
   /** #341 lát 4d — phiếu ĐÃ THU còn mũi tiêm lẻ "Không tiêm" chưa hoàn (badge "Chờ hoàn tiền"). */
@@ -163,6 +170,8 @@ const LINE_WITH_ISSUE_INCLUDE = {
       sourceVaccinePack: { select: { id: true, packNo: true, name: true } },
       sourceVaccinePackChange: { select: { id: true, fromUnitPrice: true, toUnitPrice: true, pack: { select: { id: true, packNo: true, name: true } } } },
       sourceVaccinationOrderItem: { select: { status: true, notGivenReason: true, order: { select: { orderNo: true } } } },
+      sourceMaternityPack: { select: { id: true, packNo: true, name: true, items: { where: { deletedAt: null }, select: { quantity: true } } } },
+      sourceMaternityPackChange: { select: { id: true, summary: true, pack: { select: { id: true, packNo: true, name: true } } } },
     },
   },
 } satisfies Prisma.InvoiceInclude;
@@ -176,11 +185,19 @@ const OTHER_INVOICE_SELECT = {
   totalAmount: true,
   discountType: true,
   discountValue: true,
-  lines: { where: { deletedAt: null }, select: { lineTotal: true, discountType: true, discountValue: true, sourceVaccinePackChangeId: true } },
+  lines: { where: { deletedAt: null }, select: { lineTotal: true, discountType: true, discountValue: true, sourceVaccinePackChangeId: true, sourceMaternityPackChangeId: true } },
 } satisfies Prisma.InvoiceSelect;
 
 type OtherInvoiceSelected = Prisma.InvoiceGetPayload<{ select: typeof OTHER_INVOICE_SELECT }>;
-const toOtherInvoiceRow = (row: OtherInvoiceSelected): OtherInvoiceRow => ({ ...row, packTopUp: row.lines.some((l) => l.sourceVaccinePackChangeId !== null) });
+const toOtherInvoiceRow = (row: OtherInvoiceSelected): OtherInvoiceRow => ({ ...row, packTopUp: row.lines.some((l) => l.sourceVaccinePackChangeId !== null || l.sourceMaternityPackChangeId !== null) });
+
+/** Hoá đơn còn hiệu lực của MỘT gói thai sản: phiếu gói + các phiếu thu thêm khi đổi (#369). */
+const maternityInvoicesWhere = (tenantId: string, packId: string): Prisma.InvoiceWhereInput => ({
+  tenantId,
+  deletedAt: null,
+  invoiceType: 'MATERNITY_PACK',
+  lines: { some: { deletedAt: null, OR: [{ sourceMaternityPackId: packId }, { sourceMaternityPackChange: { packId } }] } },
+});
 
 /** Hoá đơn còn hiệu lực của MỘT gói tiêm: phiếu gói (dòng nguồn gói) + các phiếu thu thêm đổi sản phẩm (dòng nguồn lần đổi của gói). */
 const packInvoicesWhere = (tenantId: string, packId: string): Prisma.InvoiceWhereInput => ({
@@ -212,6 +229,11 @@ const ENCOUNTER_CONTEXT_INCLUDE = {
       status: true,
       version: true,
       department: { select: { name: true } },
+      maternityPackUsages: {
+        where: { deletedAt: null, releasedAt: null },
+        orderBy: [{ createdAt: 'asc' as const }, { id: 'asc' as const }],
+        select: { listPrice: true, sourceServiceItemId: true, sourceOrderItemId: true, item: { select: { name: true } }, pack: { select: { packNo: true } } },
+      },
     },
   },
   patient: { select: { id: true, patientCode: true, fullName: true } },
@@ -362,9 +384,9 @@ export class InvoiceRepository {
 
   /** Kho Thuốc GĐ3 (#165) — tóm tắt mọi hoá đơn KHÁC của CÙNG lượt khám (không phải `excludeId`) —
    * khối tham chiếu chéo khi 1 lượt khám có >1 hoá đơn (hoá đơn khám đã đóng + hoá đơn thuốc riêng). */
-  async findOtherInvoicesSummary(tx: Prisma.TransactionClient, tenantId: string, encounterId: string, excludeId: string): Promise<OtherInvoiceRow[]> {
+  async findOtherInvoicesSummary(tx: Prisma.TransactionClient, tenantId: string, encounterId: string, excludeId?: string): Promise<OtherInvoiceRow[]> {
     const rows = await tx.invoice.findMany({
-      where: { tenantId, encounterId, id: { not: excludeId }, deletedAt: null },
+      where: { tenantId, encounterId, ...(excludeId ? { id: { not: excludeId } } : {}), deletedAt: null },
       select: OTHER_INVOICE_SELECT,
       orderBy: { createdAt: 'asc' },
     });
@@ -374,7 +396,7 @@ export class InvoiceRepository {
   /** Hoá đơn KHÁC của cùng gói tiêm (#341 mục 5c): phiếu gói ↔ các phiếu thu thêm đổi sản phẩm — khối tham chiếu chéo ở màn Thu ngân. */
   async findOtherPackInvoicesSummary(tx: Prisma.TransactionClient, tenantId: string, branchId: string, packId: string, excludeId: string): Promise<OtherInvoiceRow[]> {
     const rows = await tx.invoice.findMany({
-      where: { ...packInvoicesWhere(tenantId, packId), branchId, id: { not: excludeId } },
+      where: { branchId, id: { not: excludeId }, OR: [packInvoicesWhere(tenantId, packId), maternityInvoicesWhere(tenantId, packId)] },
       select: OTHER_INVOICE_SELECT,
       orderBy: { createdAt: 'asc' },
     });
@@ -578,8 +600,80 @@ export class InvoiceRepository {
     return result.count;
   }
 
+  // ---------- Gói thai sản (#369) ----------
+
+  /** Hoá đơn gói (`changeId` trống) hoặc phiếu thu thêm khi đổi. KHÔNG lượt khám, một dòng, thuộc chi nhánh bán. */
+  async createMaternityPackInvoice(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    actorId: string,
+    input: { packId: string; changeId?: string; branchId: string; patientId: string; packNo: string; name: string; amount: bigint },
+  ): Promise<Invoice> {
+    const invoiceNo = await this.businessCodeService.generate(tx, tenantId, actorId, 'INVOICE', new Date());
+    const invoice = await tx.invoice.create({
+      data: { tenantId, encounterId: null, branchId: input.branchId, patientId: input.patientId, invoiceNo, invoiceType: 'MATERNITY_PACK', totalAmount: input.amount, createdBy: actorId, updatedBy: actorId },
+    });
+    await tx.invoiceLine.create({
+      data: {
+        tenantId,
+        invoiceId: invoice.id,
+        ...(input.changeId ? { sourceMaternityPackChangeId: input.changeId } : { sourceMaternityPackId: input.packId }),
+        examTypeCode: input.packNo,
+        examTypeName: input.name,
+        unitPrice: input.amount,
+        quantity: 1,
+        lineTotal: input.amount,
+        createdBy: actorId,
+        updatedBy: actorId,
+      },
+    });
+    return invoice;
+  }
+
+  private findMaternityLine(tx: Prisma.TransactionClient, tenantId: string, source: { packId: string } | { changeId: string }) {
+    return tx.invoiceLine.findFirst({
+      where: { tenantId, deletedAt: null, invoice: { deletedAt: null }, ...('packId' in source ? { sourceMaternityPackId: source.packId } : { sourceMaternityPackChangeId: source.changeId }) },
+      select: { id: true, invoiceId: true },
+    });
+  }
+
+  /** Sửa gói chờ thu: hoá đơn theo tên và giá mới. Trả 0 khi Thu ngân đã thu hoặc huỷ. */
+  async updateMaternityPackInvoice(tx: Prisma.TransactionClient, tenantId: string, actorId: string, packId: string, pack: { name: string; amount: bigint }): Promise<number> {
+    const line = await this.findMaternityLine(tx, tenantId, { packId });
+    if (!line) return 0;
+    const invoice = await tx.invoice.updateMany({
+      where: { tenantId, id: line.invoiceId, status: 'UNPAID', deletedAt: null },
+      data: { totalAmount: pack.amount, updatedBy: actorId, version: { increment: 1 } },
+    });
+    if (invoice.count === 0) return 0;
+    await tx.invoiceLine.updateMany({
+      where: { tenantId, id: line.id, deletedAt: null },
+      data: { examTypeName: pack.name, unitPrice: pack.amount, lineTotal: pack.amount, updatedBy: actorId, version: { increment: 1 } },
+    });
+    return invoice.count;
+  }
+
+  /** Huỷ hoá đơn gói hoặc phiếu thu thêm còn chờ thu. Trả 0 nếu không còn `UNPAID`. */
+  async cancelMaternityPackInvoice(tx: Prisma.TransactionClient, tenantId: string, actorId: string, source: { packId: string } | { changeId: string }): Promise<number> {
+    const line = await this.findMaternityLine(tx, tenantId, source);
+    if (!line) return 0;
+    const result = await tx.invoice.updateMany({ where: { tenantId, id: line.invoiceId, status: 'UNPAID', deletedAt: null }, data: { status: 'CANCELLED', updatedBy: actorId, version: { increment: 1 } } });
+    return result.count;
+  }
+
+  /** Các hoá đơn đã thu của gói (phiếu gói trước, phiếu thu thêm sau) để hoàn lần lượt. */
+  async listPaidMaternityInvoiceIds(tx: Prisma.TransactionClient, tenantId: string, branchId: string, packId: string): Promise<string[]> {
+    const rows = await tx.invoice.findMany({ where: { ...maternityInvoicesWhere(tenantId, packId), branchId, status: 'PAID' }, select: { id: true }, orderBy: { createdAt: 'asc' } });
+    return rows.map((r) => r.id);
+  }
+
+  /** Hoá đơn DỊCH VỤ KHÁM chưa thu của lượt khám, để gắn dòng khám chuyển sang thu lẻ (#369). */
+  findOpenServiceInvoice(tx: Prisma.TransactionClient, tenantId: string, encounterId: string): Promise<Invoice | null> {
+    return tx.invoice.findFirst({ where: { tenantId, encounterId, invoiceType: 'SERVICE', status: 'UNPAID', deletedAt: null }, orderBy: { createdAt: 'desc' } });
+  }
+
   /**
-   * Gộp hồ sơ: chuyển hoá đơn KHÔNG có lượt khám (hoá đơn "Gói tiêm", #341) sang hồ sơ đích. Hoá đơn có lượt khám KHÔNG đụng ở đây —
+   * Gộp hồ sơ: chuyển hoá đơn KHÔNG có lượt khám (hoá đơn "Gói tiêm", #341; "Gói thai sản", #369) sang hồ sơ đích. Hoá đơn có lượt khám KHÔNG đụng ở đây —
    * tự theo lượt khám qua FK 4 cột `invoice_encounter_branch_patient_fkey` (ON UPDATE CASCADE) khi `encounter.patient_id` đổi.
    */
   async moveInvoicesWithoutEncounter(tx: Prisma.TransactionClient, tenantId: string, fromPatientId: string, toPatientId: string, actorId: string): Promise<number> {
@@ -599,6 +693,7 @@ export class InvoiceRepository {
     return {
       tenantId,
       invoiceId,
+      sourceServiceItemId: line.sourceServiceItemId ?? null,
       sourceStockIssueLineId: line.sourceStockIssueLineId ?? null,
       sourceOrderItemId: line.sourceOrderItemId ?? null,
       sourceOrderPackageId: line.sourceOrderPackageId ?? null,
@@ -614,6 +709,20 @@ export class InvoiceRepository {
   }
 
   /** Cận lâm sàng GĐ3 (#212) — hoá đơn `PARACLINICAL` `UNPAID` GẦN NHẤT của lượt khám (chỉ định thêm trước khi thu thì cộng tiếp vào đó). */
+  /**
+   * Gắn dòng dịch vụ vào hoá đơn của lượt khám (đúng khuôn tiền thuốc, #163): hoá đơn khám đang UNPAID thì cộng vào đó; không thì hoá đơn `PARACLINICAL` UNPAID gần nhất; không có
+   * nữa thì tạo mới. Thử lại 1 lần khi version lệch, vẫn kẹt thì tạo hoá đơn riêng.
+   */
+  async attachEncounterLines(tx: Prisma.TransactionClient, tenantId: string, branchId: string, actorId: string, encounterId: string, lines: InvoiceLineToCreate[]): Promise<void> {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const service = await this.findByEncounterId(tx, tenantId, branchId, encounterId);
+      const target = service && service.status === 'UNPAID' ? service : await this.findOpenParaclinicalInvoiceForEncounter(tx, tenantId, encounterId);
+      if (!target) break;
+      if ((await this.appendLines(tx, tenantId, target.id, target.version, actorId, lines)) > 0) return;
+    }
+    await this.createInvoiceWithLines(tx, tenantId, actorId, encounterId, 'PARACLINICAL', lines);
+  }
+
   findOpenParaclinicalInvoiceForEncounter(tx: Prisma.TransactionClient, tenantId: string, encounterId: string): Promise<Invoice | null> {
     return tx.invoice.findFirst({
       where: { tenantId, encounterId, invoiceType: 'PARACLINICAL', status: 'UNPAID', deletedAt: null },
@@ -751,7 +860,7 @@ export class InvoiceRepository {
       UNION ALL
       SELECT i.id
         FROM invoice i
-       WHERE ${branchScope} AND i.invoice_type = 'VACCINE_PACK'
+       WHERE ${branchScope} AND i.invoice_type IN ('VACCINE_PACK', 'MATERNITY_PACK')
          AND (
            (i.status = 'UNPAID' AND i.created_at < ${dayEnd})
            OR (i.status = 'CANCELLED' AND i.created_at >= ${dayStart} AND i.created_at < ${dayEnd})
@@ -785,6 +894,7 @@ export class InvoiceRepository {
           patient_code: string;
           full_name: string;
           vaccine_pack_no: string | null;
+          maternity_pack_no: string | null;
           pack_top_up: boolean;
           vaccination_refund_pending: boolean;
         }>
@@ -801,9 +911,18 @@ export class InvoiceRepository {
                   WHERE l.tenant_id = i.tenant_id AND l.invoice_id = i.id AND l.deleted_at IS NULL
                   LIMIT 1
                ) END AS vaccine_pack_no,
+               CASE WHEN i.invoice_type = 'MATERNITY_PACK' THEN (
+                 SELECT mp.pack_no
+                   FROM invoice_line l
+                   LEFT JOIN maternity_pack_change c ON c.tenant_id = l.tenant_id AND c.id = l.source_maternity_pack_change_id
+                   JOIN maternity_pack mp ON mp.tenant_id = l.tenant_id AND mp.id = COALESCE(l.source_maternity_pack_id, c.pack_id)
+                  WHERE l.tenant_id = i.tenant_id AND l.invoice_id = i.id AND l.deleted_at IS NULL
+                  LIMIT 1
+               ) END AS maternity_pack_no,
                EXISTS (
                  SELECT 1 FROM invoice_line l
-                  WHERE l.tenant_id = i.tenant_id AND l.invoice_id = i.id AND l.deleted_at IS NULL AND l.source_vaccine_pack_change_id IS NOT NULL
+                  WHERE l.tenant_id = i.tenant_id AND l.invoice_id = i.id AND l.deleted_at IS NULL
+                    AND (l.source_vaccine_pack_change_id IS NOT NULL OR l.source_maternity_pack_change_id IS NOT NULL)
                ) AS pack_top_up,
                -- #341 lát 4d: phiếu đã thu còn dòng tiêm lẻ "Không tiêm" chưa có dòng hoàn nào (mỗi dòng tiêm lẻ hoàn trọn một lần).
                (i.status = 'PAID' AND EXISTS (
@@ -881,6 +1000,7 @@ export class InvoiceRepository {
       patient: { id: r.patient_id, patientCode: r.patient_code, fullName: r.full_name },
       listedAt: r.checked_in_at ?? r.created_at,
       vaccinePackNo: r.vaccine_pack_no,
+      maternityPackNo: r.maternity_pack_no,
       packTopUp: r.pack_top_up,
       vaccinationRefundPending: r.vaccination_refund_pending,
       ...toPaymentSides(paymentsByInvoice.get(r.id) ?? []),

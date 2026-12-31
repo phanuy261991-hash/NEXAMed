@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { ClinicalOrderItem, ClinicalOrderPackage, Encounter, Invoice, InvoiceLine, Prisma } from '@prisma/client';
 import {
   ClinicalOrderItemLockedError,
@@ -7,6 +7,8 @@ import {
   ClinicalOrderServiceNotInHouseError,
   EncounterNotInConsultationError,
   getVietnamDateString,
+  MATERNITY_PACK_PORT,
+  type MaternityPackPort,
 } from '@nexamed/core';
 import type {
   ClinicalOrderDetail,
@@ -69,6 +71,8 @@ export class ClinicalOrderService {
     private readonly catalog: PriceableCatalogService,
     private readonly pricing: PricingService,
     private readonly businessCodeService: BusinessCodeService,
+    // Gói thai sản (#369): chạy trong đúng transaction của nơi gọi.
+    @Inject(MATERNITY_PACK_PORT) private readonly maternityPacks: MaternityPackPort,
   ) {}
 
   async get(tenantId: string, branchId: string, actorId: string, dataScope: DataScope, encounterId: string): Promise<GetClinicalOrderResponse> {
@@ -159,8 +163,18 @@ export class ClinicalOrderService {
       for (const u of noteUpdates) await this.repository.updateItemNote(tx, tenantId, u.id, u.note, actorId);
 
       // ---- 6) tiền: dòng hoá đơn cho phần mới ----
+      // Dịch vụ lẻ nằm trong gói thai sản đang dùng thì trừ lượt, không sinh dòng hoá đơn (#369). `created` cùng thứ tự với `toAdd`.
+      const covered = await this.maternityPacks.cover(
+        tx,
+        { tenantId, encounterId, patientId: encounter.patientId, actorId, ip: meta.ip, userAgent: meta.userAgent },
+        created.flatMap((c, i) =>
+          c.unitPrice === null || c.technicalServiceId === null
+            ? []
+            : [{ source: 'ORDER_ITEM' as const, sourceId: c.id, kind: 'TECHNICAL_SERVICE' as const, ref: c.technicalServiceId, quantity: c.quantity, listPrice: Number(c.unitPrice), optOutReason: toAdd[i]!.packOptOutReason }],
+        ),
+      );
       const newLines: InvoiceLineToCreate[] = [
-        ...created.filter((c) => c.unitPrice !== null).map((c) => ({
+        ...created.filter((c) => c.unitPrice !== null && !covered.has(c.id)).map((c) => ({
           sourceOrderItemId: c.id,
           examTypeCode: c.code ?? '',
           examTypeName: c.name,
@@ -170,7 +184,7 @@ export class ClinicalOrderService {
         })),
         ...createdPackages.map((p) => ({ sourceOrderPackageId: p.id, examTypeCode: p.packageCode, examTypeName: p.packageName, unitPrice: p.unitPrice, quantity: 1, lineTotal: p.unitPrice })),
       ];
-      if (newLines.length > 0) await this.attachInvoiceLines(tx, tenantId, branchId, actorId, encounterId, newLines);
+      if (newLines.length > 0) await this.invoiceRepository.attachEncounterLines(tx, tenantId, branchId, actorId, encounterId, newLines);
 
       const bumped = await this.repository.bumpVersion(tx, tenantId, order.id, order.version, actorId);
       if (bumped === 0) throw new BadRequestException('Phiếu chỉ định vừa được cập nhật ở nơi khác — tải lại rồi lưu lại.');
@@ -248,6 +262,7 @@ export class ClinicalOrderService {
       const removed = group.reduce((sum, l) => sum + l.lineTotal, 0n);
       await this.invoiceRepository.removeOrderLines(tx, tenantId, invoiceId, group.map((l) => l.id), actorId, removed);
     }
+    await this.maternityPacks.releaseSources(tx, tenantId, items.map((i) => i.id), actorId);
     await this.repository.softDeleteItems(tx, tenantId, [...items, ...packageChildren].map((i) => i.id), actorId, 'clinical_order_item_removed');
     await this.repository.softDeletePackages(tx, tenantId, packages.map((p) => p.id), actorId, 'clinical_order_package_removed');
   }
@@ -385,27 +400,14 @@ export class ClinicalOrderService {
     return created;
   }
 
-  /**
-   * Gắn tiền vào hoá đơn (đúng khuôn tiền thuốc, #163): hoá đơn khám đang UNPAID → cộng vào đó; không thì hoá đơn `PARACLINICAL` UNPAID gần nhất; không
-   * có nữa → tạo mới. Retry 1 lần khi version lệch, rơi sang tạo hoá đơn riêng nếu vẫn kẹt.
-   */
-  private async attachInvoiceLines(tx: Prisma.TransactionClient, tenantId: string, branchId: string, actorId: string, encounterId: string, lines: InvoiceLineToCreate[]): Promise<void> {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const service = await this.invoiceRepository.findByEncounterId(tx, tenantId, branchId, encounterId);
-      const target = service && service.status === 'UNPAID' ? service : await this.invoiceRepository.findOpenParaclinicalInvoiceForEncounter(tx, tenantId, encounterId);
-      if (!target) break;
-      const count = await this.invoiceRepository.appendLines(tx, tenantId, target.id, target.version, actorId, lines);
-      if (count > 0) return;
-    }
-    await this.invoiceRepository.createInvoiceWithLines(tx, tenantId, actorId, encounterId, 'PARACLINICAL', lines);
-  }
-
   private async toDetail(tx: Prisma.TransactionClient, tenantId: string, actorId: string, encounter: Encounter, order: ClinicalOrderWithLines): Promise<ClinicalOrderDetail> {
     const billedItemIds = order.items.filter((i) => i.clinicalOrderPackageId === null && i.unitPrice !== null).map((i) => i.id);
     const lines = await this.invoiceRepository.findLinesByOrderSources(tx, tenantId, { itemIds: billedItemIds, packageIds: order.packages.map((p) => p.id) });
     const invoiceOfItem = new Map(lines.filter((l) => l.sourceOrderItemId !== null).map((l) => [l.sourceOrderItemId as string, l.invoice]));
     const invoiceOfPackage = new Map(lines.filter((l) => l.sourceOrderPackageId !== null).map((l) => [l.sourceOrderPackageId as string, l.invoice]));
     const unpaid = (inv: Invoice | undefined): boolean => inv === undefined || inv.status === 'UNPAID';
+
+    const inPack = new Map((await this.maternityPacks.listCovered(tx, tenantId, order.encounterId)).map((l) => [l.sourceId, l]));
 
     const declined = order.items.filter((i) => i.declinedAt !== null);
     const declineNames = await this.repository.findDeclineNames(
@@ -427,6 +429,7 @@ export class ClinicalOrderService {
       unitPrice: i.unitPrice === null ? null : Number(i.unitPrice),
       lineTotal: i.unitPrice === null ? null : Number(i.unitPrice) * i.quantity,
       packageId: i.clinicalOrderPackageId,
+      maternityPack: inPack.get(i.id) ?? null,
       placeName: i.technicalService?.department?.name ?? null,
       serviceKind: i.technicalService?.serviceKind ?? null,
       note: i.note,
@@ -449,9 +452,9 @@ export class ClinicalOrderService {
       unitPrice: Number(p.unitPrice),
       editable: unpaid(invoiceOfPackage.get(p.id)),
     }));
-    // Dòng đã huỷ (huỷ lượt khám, #219) không còn tính vào tạm tính.
+    // Dòng đã huỷ (huỷ lượt khám, #219) và dòng tính vào gói thai sản không thuộc tạm tính.
     const deadPackageIds = deadPackageIdsOf(order);
-    const inHouseTotal = items.reduce((sum, i) => sum + (i.status === 'CANCELLED' ? 0 : (i.lineTotal ?? 0)), 0) + packages.reduce((sum, p) => sum + (deadPackageIds.has(p.id) ? 0 : p.unitPrice), 0);
+    const inHouseTotal = items.reduce((sum, i) => sum + (i.status === 'CANCELLED' || i.maternityPack ? 0 : (i.lineTotal ?? 0)), 0) + packages.reduce((sum, p) => sum + (deadPackageIds.has(p.id) ? 0 : p.unitPrice), 0);
 
     const invoiceMap = new Map<string, Invoice>();
     for (const l of lines) invoiceMap.set(l.invoice.id, l.invoice);

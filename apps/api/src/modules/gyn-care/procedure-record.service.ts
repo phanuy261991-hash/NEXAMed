@@ -38,10 +38,9 @@ import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper
 import { findAllPermissionsForUser } from '../../infrastructure/persistence/permission-lookup.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { CareEpisodeRepository } from '../care-episode/care-episode.repository';
-import { ClinicalOrderRepository, type ProcedureItemRow } from '../clinical-order/clinical-order.repository';
+import { ClinicalOrderRepository, isOrderItemPaid, type ProcedureItemRow } from '../clinical-order/clinical-order.repository';
 import { DiagnosisRepository } from '../encounter/diagnosis.repository';
 import { GynecologicalExamRepository } from '../encounter/gynecological-exam.repository';
-import { isPaid } from '../paraclinical-result/paraclinical-item.helpers';
 import { CervicalScreeningRepository } from './cervical-screening.repository';
 import { ContraceptiveRepository } from './contraceptive.repository';
 import { CLOCK_SKEW_MS, addDays, dayOf, dayOrNull, toDate, toDay, type GynActor } from './gyn-care-actor';
@@ -213,7 +212,7 @@ export class ProcedureRecordService {
 
   private contextOf(item: ProcedureItemRow, record: ProcedureRecord | null, allowBeforePayment: boolean): Context {
     const form = (record?.form ?? item.technicalService?.procedureForm ?? 'OTHER') as ProcedureForm;
-    const status: ProcedureStatus = record?.signedAt ? 'SIGNED' : !allowBeforePayment && !isPaid(item) ? 'UNPAID' : record ? 'DRAFT' : 'WAITING';
+    const status: ProcedureStatus = record?.signedAt ? 'SIGNED' : !allowBeforePayment && !isOrderItemPaid(item) ? 'UNPAID' : record ? 'DRAFT' : 'WAITING';
     return { item, record, form, status };
   }
 

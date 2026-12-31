@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { abdominalGirthSchema, fundalHeightSchema, prePregnancyWeightSchema, urineProteinSchema } from './antenatal-exam';
 import { invoiceStatusSchema } from './billing';
+import { maternityPackOptOutReasonSchema } from './maternity-pack';
 import { patientAllergenItemSchema, patientConditionItemSchema, patientFamilyHistoryItemSchema } from './patient';
 import { prescriptionKindSchema } from './business-code';
 import { encounterInsuranceBadgeSchema, encounterInsuranceSchema, insuranceCardChoiceSchema } from './insurance-card';
@@ -91,10 +92,12 @@ export const encounterServiceItemInputSchema = z.object({
   unitCode: z.string().optional(),
   examTypePrice: z.number().int().nonnegative().optional(),
   quantity: z.number().int().positive().default(1),
+  /** Dịch vụ có trong gói thai sản nhưng chọn thu lẻ (#369): bắt buộc lý do, không trừ lượt. */
+  packOptOutReason: maternityPackOptOutReasonSchema.optional(),
 });
 export type EncounterServiceItemInput = z.infer<typeof encounterServiceItemInputSchema>;
 
-export const encounterServiceItemSchema = encounterServiceItemInputSchema.extend({ id: z.string().uuid() });
+export const encounterServiceItemSchema = encounterServiceItemInputSchema.omit({ packOptOutReason: true }).extend({ id: z.string().uuid() });
 export type EncounterServiceItem = z.infer<typeof encounterServiceItemSchema>;
 
 const intakeServiceFieldsSchema = z.object({

@@ -113,6 +113,9 @@ export const PERMISSION_COMPANIONS: Readonly<Record<string, readonly string[]>> 
   'vaccine_pack.sell': ['patient.read', 'reference_catalog.read'],
   // "Gói tiêm đã mua" (#341 lát 3b mục 5b) nằm trong hồ sơ bệnh nhân; tên hãng/nước sản xuất của sản phẩm lấy từ danh mục dùng chung.
   'vaccine_pack.read': ['patient.read', 'reference_catalog.read'],
+  // Gói thai sản (#369): tìm người mua; loại khám và nhóm dịch vụ lấy tên từ danh mục dùng chung.
+  'maternity_pack.sell': ['patient.read', 'reference_catalog.read'],
+  'maternity_pack.read': ['patient.read'],
 };
 
 /** Quyền đi kèm của một quyền (`<module>.<action>`); mảng rỗng nếu không có. */

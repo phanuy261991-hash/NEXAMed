@@ -40,6 +40,8 @@ const ENTRY_TYPE_META: Record<string, { label: string; icon: typeof ArrowCircleD
   INVOICE_REFUND: { label: 'Hoàn tiền khám', icon: ArrowCircleUp },
   VACCINE_PACK_PAYMENT: { label: 'Thu tiền gói tiêm', icon: ArrowCircleDown },
   VACCINE_PACK_REFUND: { label: 'Hoàn tiền gói tiêm', icon: ArrowCircleUp },
+  MATERNITY_PACK_PAYMENT: { label: 'Thu tiền gói thai sản', icon: ArrowCircleDown },
+  MATERNITY_PACK_REFUND: { label: 'Hoàn tiền gói thai sản', icon: ArrowCircleUp },
   VOUCHER_INCOME: { label: 'Phiếu thu', icon: ArrowCircleDown },
   VOUCHER_EXPENSE: { label: 'Phiếu chi', icon: ArrowCircleUp },
   TRANSFER_IN: { label: 'Chuyển quỹ đến', icon: ArrowsLeftRight },

@@ -547,3 +547,19 @@ Mockup đã duyệt: https://claude.ai/artifact/TWfMFfrYhNntKy6jJgRzNC. Căn c�
 - **Nguy cơ, lời dặn và giấy cam kết của thủ thuật do người viết mã soạn, cần bác sĩ và pháp lý đọc trước khi dùng thật.** Phiếu thủ thuật chưa vào bệnh án in.
 - **Khác mockup**: thêm "Điều trị" và "VIA" ở việc tiếp theo, phân loại; thêm "Sửa việc tiếp theo", "Ngừng dùng", "Xoá ghi nhầm"; ô "Được trễ" cho thuốc tiêm phòng khám thêm; phiếu phải lưu có giờ bắt đầu rồi mới ghi theo dõi; dải gợi ý sau khi duyệt chỉ hiện với người xem được phần phụ khoa và không có ở hộp duyệt kết quả đối tác; còn lâu thì ghi "còn … năm, tháng" thay số ngày.
 - **Lỗi chung đã sửa**: tờ in mở từ hộp ở màn khám bị lệch và mất đầu trang, vì nằm trong khung có vị trí riêng; ba tờ in của S6 cũng bị. Nay tờ in ẩn gắn thẳng vào thân trang (`shared/print/PrintPortal.tsx`), nhiều tờ một lần in thì bọc `PrintStack`.
+
+## 369 — Gói thai sản trả trước, gói Sản phụ khoa S8 (31/12/2026, chủ dự án chốt 12 câu và duyệt mockup)
+
+Mockup đã duyệt: https://claude.ai/artifact/GPNT1zBgJvkebeeYrAWJU1. Câu chốt 77 đến 88 ở `docs/product/obgyn-pack-plan.md` mục 7.
+
+- **Tiền**: thu đủ một lần gói mới dùng được, tiền thu qua hoá đơn loại `MATERNITY_PACK` không gắn lượt khám, đi cùng luồng với hoá đơn gói tiêm. Doanh thu ghi lúc thu, nhóm riêng "Gói thai sản".
+- **Trừ lượt** lúc tiếp nhận hoặc chỉ định. **Không tạo dòng hoá đơn 0 đồng**: nhãn "Trong gói" suy từ lượt đã dùng (`maternity_pack_usage`). Lượt khám chỉ có dịch vụ trong gói thì không có phiếu thu.
+- **Một dòng dịch vụ hoặc trừ trọn, hoặc thu lẻ trọn**, không chia đôi. Chuyển thu lẻ phải ghi lý do.
+- **Huỷ và hoàn**: phần đã dùng tính theo giá trong gói. Hoàn làm ở màn Gói thai sản, không hoàn trọn phiếu ở Thu ngân. Gói hết hạn vẫn hoàn được.
+- **Đổi**: chênh lên có phiếu thu thêm, thu xong mới đổi; chênh xuống giữ giá.
+- **Một thai kỳ một gói**; dùng đến hết 6 tuần sau sinh. Danh sách "Cần hoàn tiền" chỉ ghi hồ sơ thai kỳ đã đóng, không ghi lý do kết thúc.
+- **Quyền**: `maternity_pack.sell` (quản lý, bác sĩ, lễ tân), `maternity_pack.read` (thêm điều dưỡng); hoàn dùng `invoice.refund`; gói mẫu dùng `reference_catalog.manage`.
+- **Chi nhánh**: gói đã bán và tiền theo chi nhánh bán; đổi, huỷ, hoàn chỉ ở đó. Chi nhánh khác dùng được lượt, xem được số lượt, không thấy tiền. Gói mẫu chung cả công ty.
+- **Menu (chủ dự án yêu cầu 31/12)**: Theo dõi thai kỳ, Theo dõi phụ khoa, Sổ khám thai, Gói thai sản vào một nhóm riêng "Sản phụ khoa", tách khỏi "Khám bệnh". Chi nhánh không bật loại Sản phụ khoa thì ẩn cả nhóm và không mời tư vấn gói. Dữ liệu người bệnh đã có (tiền sử, tuổi thai) vẫn hiện để kê đơn an toàn.
+- **Khác mockup**: dịch vụ có hai khoảng tuần thành hai dòng ở màn tư vấn và sửa mẫu; "Từ tuần, đến tuần" gộp một cột, có ô Sau sinh; thêm "Trả lượt", "Chuyển thu lẻ", "Thôi sửa", "Bỏ phiên tư vấn", "Xoá gói mẫu"; gói kèm sẵn 23 lượt; tab Đã kết thúc có ô tìm và "Tất cả" gồm cả gói đã huỷ; Thu ngân giữ bảng sẵn có, nhãn nằm dưới tên dịch vụ; hồ sơ bệnh nhân có thêm thẻ "Gói thai sản". Trừ ví một phần cần công tắc "Trả hỗn hợp ví và tiền".
+- **Lỗi đã sửa trong lúc làm**: Thu ngân mở theo lượt khám báo không có phiếu khi tiền khám nằm trong gói, nay mở phiếu khác của lượt đó.

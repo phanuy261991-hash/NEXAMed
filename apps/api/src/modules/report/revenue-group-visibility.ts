@@ -21,8 +21,8 @@ export function presentRevenueGroups(byGroup: RevenueGroupAmounts): RevenueGroup
   return REVENUE_GROUPS.filter((g) => byGroup[g] !== undefined);
 }
 
-/** Bộ số theo nhóm, chỉ giữ khoá `VACCINE_PACK`/`VACCINATION` khi nhóm được hiện. */
+/** Bộ số theo nhóm, chỉ giữ khoá `VACCINE_PACK`/`VACCINATION`/`MATERNITY_PACK` khi nhóm được hiện. */
 export function pickShownGroups(byGroup: Record<RevenueGroup, number>, shown: readonly RevenueGroup[]): RevenueGroupAmounts {
-  const { VACCINE_PACK, VACCINATION, ...base } = byGroup;
-  return { ...base, ...(shown.includes('VACCINE_PACK') ? { VACCINE_PACK } : {}), ...(shown.includes('VACCINATION') ? { VACCINATION } : {}) };
+  const { VACCINE_PACK, VACCINATION, MATERNITY_PACK, ...base } = byGroup;
+  return { ...base, ...(shown.includes('VACCINE_PACK') ? { VACCINE_PACK } : {}), ...(shown.includes('VACCINATION') ? { VACCINATION } : {}), ...(shown.includes('MATERNITY_PACK') ? { MATERNITY_PACK } : {}) };
 }

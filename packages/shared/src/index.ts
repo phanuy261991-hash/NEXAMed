@@ -41,6 +41,7 @@ export * from './pregnancy-drug';
 export * from './vaccine';
 export * from './vaccine-pack';
 export * from './vaccine-pack-sale';
+export * from './maternity-pack';
 export * from './vaccination-order';
 export * from './vaccination-interop';
 export * from './vaccination-queue';

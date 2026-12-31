@@ -1,6 +1,6 @@
 # Kế hoạch gói Sản phụ khoa
 
-Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). S2 xong 28/12/2026 (#361; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8). S3 xong 29/12/2026 (#362; mockup https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs). S4 xong 29/12/2026 (#363; mockup https://claude.ai/artifact/4ABvMq8dSHMK2bTHW6xLjX). S5 xong 29/12/2026 (#364; mockup https://claude.ai/artifact/LSXYkkYLyfKqGZNbt2zaU7). S6 xong 30/12/2026 (#367; mockup https://claude.ai/artifact/74VMxNjYWZrYQgREU9CtfV). S7 xong 30/12/2026 (#368; mockup https://claude.ai/artifact/TWfMFfrYhNntKy6jJgRzNC).** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
+Lập ngày 26/12/2026. **Trạng thái: đã chốt phạm vi (mục 7). S0 xong 28/12/2026 (#359; mockup https://claude.ai/artifact/S6A9QaJ4jQFS6MmDT9s1y8). S1 xong 28/12/2026 (#360; mockup https://claude.ai/artifact/QsqF5nSSJfpL1dWzsFBdq7). S2 xong 28/12/2026 (#361; mockup https://claude.ai/artifact/J8csxBz1CT8gdVxvLZkZM8). S3 xong 29/12/2026 (#362; mockup https://claude.ai/artifact/9x7vMMXDjbpwomJMyXxzhs). S4 xong 29/12/2026 (#363; mockup https://claude.ai/artifact/4ABvMq8dSHMK2bTHW6xLjX). S5 xong 29/12/2026 (#364; mockup https://claude.ai/artifact/LSXYkkYLyfKqGZNbt2zaU7). S6 xong 30/12/2026 (#367; mockup https://claude.ai/artifact/74VMxNjYWZrYQgREU9CtfV). S7 xong 30/12/2026 (#368; mockup https://claude.ai/artifact/TWfMFfrYhNntKy6jJgRzNC). S8 xong 31/12/2026 (#369; mockup https://claude.ai/artifact/GPNT1zBgJvkebeeYrAWJU1).** Mỗi giai đoạn đi theo thứ tự: mockup, chủ dự án duyệt rõ ràng, viết mã, kiểm tra.
 
 Căn cứ: tài liệu chức năng chủ dự án gửi (tham khảo, không bắt buộc theo hết), các văn bản ở mục 2, mã nguồn hiện có, và quyết định cũ: "Nhi trước, Sản sau" (#070), hồ sơ quản lý dài hạn làm cùng gói Sản (#349), cảnh báo thuốc thai kỳ làm riêng sau Đợt 2 kê đơn (#356).
 
@@ -253,7 +253,7 @@ Chốt cho S7 (30/12/2026; mockup https://claude.ai/artifact/TWfMFfrYhNntKy6jJgR
 75. Giấy cam kết **một mẫu chung**, sửa được câu chữ; chưa tích đã ký thì nhắc, không chặn. Ảnh bản ký lưu ở "Hình ảnh & Tài liệu".
 76. Đang mang thai hoặc viêm âm đạo cấp thì **cảnh báo, làm tiếp phải ghi lý do**; riêng đặt vòng, cấy que khi đang mang thai thì chặn hẳn.
 
-Chốt cho S8 (30/12/2026; mockup https://claude.ai/artifact/GPNT1zBgJvkebeeYrAWJU1, chờ duyệt, chưa viết mã):
+Chốt cho S8 (30/12/2026; mockup https://claude.ai/artifact/GPNT1zBgJvkebeeYrAWJU1, đã duyệt; dòng "Trong gói" suy từ lượt đã dùng, không ghi dòng hoá đơn 0 đồng, xem #369):
 
 77. **Thu đủ một lần** thì gói mới dùng được. Muốn góp thì nạp dần vào ví tạm ứng rồi trừ ví.
 78. Gói gồm **dịch vụ khám và cận lâm sàng** (xét nghiệm, siêu âm, thăm dò, thủ thuật), mỗi dòng có số lượt. Thuốc và vắc-xin bán riêng.
@@ -267,6 +267,21 @@ Chốt cho S8 (30/12/2026; mockup https://claude.ai/artifact/GPNT1zBgJvkebeeYrAW
 86. **Doanh thu ghi lúc thu tiền**, nhóm riêng "Gói thai sản".
 87. Quyền riêng "Bán gói thai sản" cho lễ tân, bác sĩ, quản lý; trang "Gói thai sản" và lối mở nhanh từ hồ sơ thai kỳ. Tiền thu ở Thu ngân.
 88. Kèm **một gói mẫu chưa bật, chưa có giá**, dựng theo lịch khám thai của Quyết định 1139.
+
+Chốt cho S9 (31/12/2026; chưa có mockup, chưa viết mã):
+
+89. Lượt khám sau sinh **gắn vào hồ sơ thai kỳ đã sinh**: hồ sơ vẫn đóng, nhận thêm lượt đến hết 12 tuần sau sinh.
+90. Người sinh nơi khác: **hỏi nhanh** ngày sinh, cách sinh, tuổi thai, số bé rồi tự tạo hồ sơ đã kết thúc và ghi vào tiền sử.
+91. Phiếu có **đủ phần mẹ, phần bé ngắn** (bú, cân nặng, rốn, vàng da). Khám bé kỹ thì mở lượt Nhi.
+92. Trầm cảm: **hai câu hỏi nhanh, dương tính mới làm EPDS**. Theo trích dẫn tìm được, bản quyền thang và mọi bản dịch thuộc Royal College of Psychiatrists, nên **cần xin phép trước khi phát hành** mười câu cho khách. Chủ dự án gửi bản Việt hoá ngày 31/12/2026 (bản do AI dịch, chưa có người chuyên môn đọc): trả lời từng câu hoặc nhập tổng điểm từ bản giấy; dưới 9 thấp, 9 đến 12 cần lưu ý, từ 13 nguy cơ cao, câu 10 có điểm thì báo khẩn. Chưa thấy điểm cắt kiểm định cho người Việt nên hai mốc sửa được ở cấu hình.
+93. **Hai mốc nhắc**: tuần đầu và 6 tuần, trong danh mục Mốc khám thai, sửa được. Mốc 6 tuần có ở Quyết định 4128/QĐ-BYT (2016) theo trích dẫn trên mạng; **chưa đọc được bản gốc, chưa biết đã có bản thay thế chưa**, phải đối chiếu trước khi nạp.
+94. **Tab "Sau sinh"** ở trang Theo dõi thai kỳ, có ghi cuộc gọi; lễ tân chỉ thấy ngày cần hẹn. Sẩy, phá thai, thai lưu không vào danh sách.
+95. Tránh thai **dùng khối của S7**, thêm cảnh báo khi mới sinh hoặc đang cho con bú; bác sĩ quyết.
+96. Dấu hiệu nguy hiểm: **báo đỏ, phải ghi hướng xử trí mới ký được**.
+97. Quyền như phiếu khám thai; **phần tâm lý là thông tin hạn chế**. Lễ tân không thấy phiếu.
+98. In **một phiếu khám sau sinh kèm lời dặn**, kết quả vào bệnh án MS 15; không in điểm trầm cảm.
+99. **Bốn báo cáo**: thai phụ (tháng dự sinh, nguy cơ cao, quá hẹn); chất lượng theo dõi (đủ mốc, kết quả sinh, khám lại sau sinh); phụ khoa (tầm soát quá hạn, thủ thuật, tránh thai); gói thai sản (bán, thu, dùng, còn phải phục vụ, hoàn).
+100. Báo cáo là **một trang chia tab trong Trung tâm báo cáo**, chỉ hiện khi bật Sản phụ khoa. Bác sĩ không thấy tiền; danh sách có tên che phần nhạy cảm; xem gộp chi nhánh cần quyền báo cáo công ty.
 
 **Cách chọn mẫu in theo chuyên khoa (chủ dự án chốt 28/12/2026):**
 - Một bảng "chuyên khoa → mã mẫu bệnh án" ở một chỗ, tra theo loại đã đóng dấu trên lượt khám (không theo loại hiện tại của chi nhánh). Người dùng không phải chọn mẫu lúc in.

@@ -8,24 +8,26 @@ import { computeDiscountAmount, type DiscountType } from '../billing/invoice-dis
  * Nhóm doanh thu của Trang Tổng quan và các báo cáo, suy ra từ NGUỒN của dòng hoá đơn (`invoice_line`). "Gói tiêm" (`VACCINE_PACK`, #341 lát 3b) và "Tiêm lẻ"
  * (`VACCINATION`, #341 lát 4a) chỉ hiện ở báo cáo khi công ty bật gói Tiêm chủng hoặc kỳ có tiền nhóm đó — xem `isRevenueGroupShown`.
  */
-export type RevenueGroup = 'EXAM' | 'PARACLINICAL' | 'DRUG' | 'PACKAGE' | 'VACCINE_PACK' | 'VACCINATION';
+export type RevenueGroup = 'EXAM' | 'PARACLINICAL' | 'DRUG' | 'PACKAGE' | 'VACCINE_PACK' | 'VACCINATION' | 'MATERNITY_PACK';
 
-export const REVENUE_GROUPS: readonly RevenueGroup[] = ['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE', 'VACCINE_PACK', 'VACCINATION'];
+export const REVENUE_GROUPS: readonly RevenueGroup[] = ['EXAM', 'PARACLINICAL', 'DRUG', 'PACKAGE', 'VACCINE_PACK', 'VACCINATION', 'MATERNITY_PACK'];
 
 /** Nhóm chỉ hiện khi bật gói Tiêm chủng (hoặc kỳ có tiền). */
 export const VACCINATION_REVENUE_GROUPS: readonly RevenueGroup[] = ['VACCINE_PACK', 'VACCINATION'];
 
 /** Bộ số 0 cho mọi nhóm doanh thu. */
 export function emptyRevenueGroupTotals(): Record<RevenueGroup, number> {
-  return { EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0 };
+  return { EXAM: 0, PARACLINICAL: 0, DRUG: 0, PACKAGE: 0, VACCINE_PACK: 0, VACCINATION: 0, MATERNITY_PACK: 0 };
 }
 
 /**
  * Nhóm có hiện trên báo cáo không: bốn nhóm gốc luôn hiện; "Gói tiêm"/"Tiêm lẻ" hiện khi công ty bật gói Tiêm chủng HOẶC có số khác 0 (tiền phát sinh trước khi tắt
- * gói vẫn phải thấy, để các nhóm cộng đúng bằng tổng).
+ * gói vẫn phải thấy, để các nhóm cộng đúng bằng tổng); "Gói thai sản" (#369) chỉ hiện khi có số khác 0.
  */
 export function isRevenueGroupShown(group: RevenueGroup, vaccinationEnabled: boolean, amounts: readonly number[]): boolean {
-  return !VACCINATION_REVENUE_GROUPS.includes(group) || vaccinationEnabled || amounts.some((a) => a !== 0);
+  const hasAmount = amounts.some((a) => a !== 0);
+  if (group === 'MATERNITY_PACK') return hasAmount;
+  return !VACCINATION_REVENUE_GROUPS.includes(group) || vaccinationEnabled || hasAmount;
 }
 
 export interface InvoiceLineSource {
@@ -39,6 +41,9 @@ export interface InvoiceLineSource {
   sourceVaccinePackChangeId?: string | null;
   /** Dòng tiền mũi tiêm lẻ (#341 lát 4a) — nhóm "Tiêm lẻ". */
   sourceVaccinationOrderItemId?: string | null;
+  /** Dòng hoá đơn "Gói thai sản" (#369): cả gói, hoặc phần thu thêm khi đổi. */
+  sourceMaternityPackId?: string | null;
+  sourceMaternityPackChangeId?: string | null;
 }
 
 /**
@@ -49,6 +54,7 @@ export interface InvoiceLineSource {
 export function classifyInvoiceLine(line: InvoiceLineSource): RevenueGroup {
   if (line.sourceVaccinePackId || line.sourceVaccinePackChangeId) return 'VACCINE_PACK';
   if (line.sourceVaccinationOrderItemId) return 'VACCINATION';
+  if (line.sourceMaternityPackId || line.sourceMaternityPackChangeId) return 'MATERNITY_PACK';
   if (line.sourceStockIssueLineId) return 'DRUG';
   if (line.sourceOrderPackageId) return 'PACKAGE';
   if (line.sourceOrderItemId) return 'PARACLINICAL';

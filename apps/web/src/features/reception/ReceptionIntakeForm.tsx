@@ -46,6 +46,7 @@ import { EMPTY_BIRTH_HISTORY_FORM, birthHistoryToRequest, hasAnyBirthHistoryInpu
 import { specialtyLabel } from '../branch/branch-specialty';
 import { suggestEncounterSpecialty } from '../branch/encounter-specialty';
 import { capabilitiesOf, showsHeadCircumference, useBranchSpecialties } from '../branch/specialty-capabilities';
+import { useHasPermission } from '../auth/usePermission';
 import { usePregnancyTag } from '../care-episode/care-episode.queries';
 import { ageInMonths, ageInYears } from '../../shared/format/age';
 import { NoticeRow } from '../../shared/ui/NoticeRow';
@@ -55,6 +56,10 @@ import { ReceptionInsuranceBlock } from '../insurance-card/ReceptionInsuranceBlo
 import { useHotkeys } from '../../shared/hooks/useHotkeys';
 import { Kbd } from '../../shared/ui/Kbd';
 import { PatientSearchDialog } from './PatientSearchDialog';
+import { MaternityPackDialog } from '../maternity-pack/MaternityPackDialog';
+import { usePatientMaternityPackQuery } from '../maternity-pack/maternity-pack.queries';
+import { examRemainingText, previewLines } from '../maternity-pack/maternity-pack-view';
+import { ChargeSeparatelyDialog, PackPaymentCell, PackStrip } from '../maternity-pack/PackCoverage';
 import { resolvePrices } from '../pricing/pricing.api';
 import { useResolvedPriceQuery } from '../pricing/pricing.queries';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
@@ -189,6 +194,10 @@ export function ReceptionIntakeForm({
   const [priorityReasonCode, setPriorityReasonCode] = useState('');
   const [infantHintDismissed, setInfantHintDismissed] = useState(false);
   const [serviceLines, setServiceLines] = useState<ServiceLineDraft[]>([]);
+  const [packDialogOpen, setPackDialogOpen] = useState(false);
+  /** Dòng đang chuyển sang thu lẻ (`draftId`). */
+  const [chargeLineId, setChargeLineId] = useState<string | null>(null);
+  const canSellMaternityPack = useHasPermission('maternity_pack', 'sell');
   const [addingService, setAddingService] = useState(false);
   const [draftExamTypeCode, setDraftExamTypeCode] = useState('');
   const [draftPriceTypeCode, setDraftPriceTypeCode] = useState('');
@@ -471,8 +480,13 @@ export function ReceptionIntakeForm({
     date,
   );
   const draftResolved = draftResolvedQuery.data ?? null;
-  const serviceLinesTotal = serviceLines.reduce((sum, l) => (l.examTypePrice !== undefined ? sum + l.examTypePrice * l.quantity : sum), 0);
-  const serviceLinesHasUnpriced = serviceLines.some((l) => l.examTypePrice === undefined);
+  // Gói thai sản (#369): dòng nằm trong gói thì trừ lượt, không thu tiền. Đây là dự báo, máy chủ quyết định lúc lưu.
+  const maternityPack = usePatientMaternityPackQuery(matchedPatient).data?.pack ?? null;
+  const activePack = maternityPack?.stage === 'ACTIVE' ? maternityPack : null;
+  const lineCoverage = previewLines(activePack, serviceLines.map((l) => ({ kind: 'EXAM_TYPE', ref: l.examTypeCode, quantity: l.quantity, optOutReason: l.packOptOutReason })));
+  const coverageOf = (line: ServiceLineDraft) => lineCoverage[serviceLines.indexOf(line)] ?? { state: 'none' as const };
+  const serviceLinesTotal = serviceLines.reduce((sum, l) => (coverageOf(l).state !== 'covered' && l.examTypePrice !== undefined ? sum + l.examTypePrice * l.quantity : sum), 0);
+  const serviceLinesHasUnpriced = serviceLines.some((l) => coverageOf(l).state !== 'covered' && l.examTypePrice === undefined);
 
   async function addServiceLine() {
     if (!draftExamType || addingService) return;
@@ -661,6 +675,7 @@ export function ReceptionIntakeForm({
           unitCode: l.unitCode,
           examTypePrice: l.examTypePrice,
           quantity: l.quantity,
+          ...(l.packOptOutReason ? { packOptOutReason: l.packOptOutReason } : {}),
         })),
         receptionTypeCode,
         examFormCode,
@@ -697,12 +712,14 @@ export function ReceptionIntakeForm({
     }
   }
 
+  const chargeLine = serviceLines.find((l) => l.draftId === chargeLineId);
   const serviceColumns: DataTableColumn<(typeof serviceLines)[number]>[] = [
     { key: 'service', header: 'Dịch vụ', cell: (line) => <TwoLineCell truncate={false} main={line.examTypeName} sub={line.examTypeCode} /> },
     { key: 'quantity', header: 'Số lượng', align: 'right', nowrap: true, cell: (line) => line.quantity },
+    ...(activePack ? [{ key: 'coverage', header: 'Thanh toán', cell: (line: ServiceLineDraft) => <PackPaymentCell coverage={coverageOf(line)} /> }] : []),
     {
       key: 'price',
-      header: 'Đơn giá',
+      header: activePack ? 'Giá lẻ' : 'Đơn giá',
       align: 'right',
       cell: (line) => (
         <>
@@ -715,22 +732,29 @@ export function ReceptionIntakeForm({
         </>
       ),
     },
-    { key: 'amount', header: 'Thành tiền', align: 'right', nowrap: true, cell: (line) => <span className="font-semibold">{line.examTypePrice !== undefined ? formatVnd(line.examTypePrice * line.quantity) : '—'}</span> },
-    { key: 'status', header: 'Trạng thái', align: 'center', nowrap: true, cell: () => <span className="rounded-full bg-amber-500 px-2.5 py-1 text-xs font-semibold text-white">Chờ thực hiện</span> },
+    { key: 'amount', header: activePack ? 'Phải thu' : 'Thành tiền', align: 'right', nowrap: true, cell: (line) => <span className="font-semibold">{coverageOf(line).state === 'covered' ? formatVnd(0) : line.examTypePrice !== undefined ? formatVnd(line.examTypePrice * line.quantity) : '—'}</span> },
+    ...(activePack ? [] : [{ key: 'status', header: 'Trạng thái', align: 'center' as const, nowrap: true, cell: () => <span className="rounded-full bg-amber-500 px-2.5 py-1 text-xs font-semibold text-white">Chờ thực hiện</span> }]),
     {
       key: 'actions',
       header: <span className="sr-only">Thao tác</span>,
       align: 'right',
       nowrap: true,
       cell: (line) => (
-        <button
-          type="button"
-          onClick={() => removeServiceLine(line.draftId)}
-          aria-label={`Xoá ${line.examTypeName}`}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-        >
-          <Trash size={15} weight="regular" aria-hidden="true" />
-        </button>
+        <span className="inline-flex items-center gap-2">
+          {canSellMaternityPack && coverageOf(line).state === 'covered' && (
+            <Button type="button" variant="secondary" className="px-3 py-1 text-[13px]" onClick={() => setChargeLineId(line.draftId)}>
+              Chuyển thu lẻ
+            </Button>
+          )}
+          <button
+            type="button"
+            onClick={() => removeServiceLine(line.draftId)}
+            aria-label={`Xoá ${line.examTypeName}`}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+          >
+            <Trash size={15} weight="regular" aria-hidden="true" />
+          </button>
+        </span>
       ),
     },
   ];
@@ -1271,6 +1295,17 @@ export function ReceptionIntakeForm({
 
       <div className={sectionBoxClassName}>
         <span className={sectionBadgeTealClassName}>Chỉ định dịch vụ khám</span>
+        {activePack && (
+          <PackStrip
+            action={
+              <Button type="button" variant="secondary" className="px-3 py-1.5 text-[13px]" onClick={() => setPackDialogOpen(true)}>
+                Xem gói
+              </Button>
+            }
+          >
+            Có {activePack.name}, {examRemainingText(activePack)}.
+          </PackStrip>
+        )}
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[200px] flex-1">
             <label htmlFor="intake-exam-type" className={labelClassName}>
@@ -1371,7 +1406,7 @@ export function ReceptionIntakeForm({
         <div className="mt-4">
           <DataTable
             ariaLabel="Dịch vụ chỉ định"
-            minWidth={680}
+            minWidth={activePack ? 860 : 680}
             columns={serviceColumns}
             rows={serviceLines}
             getRowKey={(line) => line.draftId}
@@ -1380,6 +1415,16 @@ export function ReceptionIntakeForm({
           />
         </div>
       </div>
+
+      {packDialogOpen && activePack && <MaternityPackDialog packId={activePack.id} onClose={() => setPackDialogOpen(false)} />}
+      {chargeLine && (
+        <ChargeSeparatelyDialog
+          service={chargeLine.examTypeName}
+          price={chargeLine.examTypePrice === undefined ? 'Chưa có giá' : formatVnd(chargeLine.examTypePrice * chargeLine.quantity)}
+          onConfirm={async (packOptOutReason) => setServiceLines((prev) => prev.map((l) => (l.draftId === chargeLine.draftId ? { ...l, packOptOutReason } : l)))}
+          onClose={() => setChargeLineId(null)}
+        />
+      )}
 
       {error && (
         <p role="alert" className="text-sm text-rose-600">
