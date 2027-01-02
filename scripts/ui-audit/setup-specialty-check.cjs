@@ -1,6 +1,6 @@
 /* global require, process, console, __dirname, document */
 // KIỂM "Loại phòng khám" ở TRÌNH CÀI ĐẶT (docs/DECISIONS.md #329/#330, mockup N0b) trên Chrome thật qua IP LAN HTTP: máy chủ cài đặt THẬT (`apps/setup/dist`) với dịch vụ giả
-// (không chạm Docker, không ghi dữ liệu): ô chọn hiện ở bước Thông tin của kiểu LAN và VPS (không có ở SaaS), Đa khoa chọn sẵn, đổi sang Nhi khoa giữ nguyên khi quay lại,
+// (không chạm Docker, không ghi dữ liệu): ô chọn hiện ở bước Thông tin của kiểu LAN và VPS (không có ở SaaS), Khám tổng quát chọn sẵn, đổi sang Nhi khoa giữ nguyên khi quay lại,
 // "Xem lại" có dòng "Loại phòng khám", bấm Cài đặt gửi đúng `specialty`. Cần build trước: `pnpm --filter @nexamed/setup build`.
 //   PLAYWRIGHT_CORE=<thư mục tạm>/node_modules/playwright-core node scripts/ui-audit/setup-specialty-check.cjs
 const os = require('os');
@@ -56,8 +56,8 @@ const service = {
     await page.getByText('Thông tin phòng khám').waitFor({ timeout: 10000 });
 
     // — Kiểu Tại phòng khám —
-    check('LAN: có khối "Loại phòng khám" với 2 lựa chọn', (await page.getByRole('radiogroup', { name: 'Loại phòng khám' }).count()) === 1 && (await page.getByRole('radiogroup', { name: 'Loại phòng khám' }).getByRole('radio').count()) === 2);
-    check('LAN: Đa khoa chọn sẵn, Nhi khoa chưa', (await radio('Đa khoa Khám tổng quát như hiện nay.').getAttribute('aria-checked')) === 'true' && (await radio(/Nhi khoa/).getAttribute('aria-checked')) === 'false');
+    check('LAN: có khối "Loại phòng khám" với 3 lựa chọn', (await page.getByRole('radiogroup', { name: 'Loại phòng khám' }).count()) === 1 && (await page.getByRole('radiogroup', { name: 'Loại phòng khám' }).getByRole('radio').count()) === 3);
+    check('LAN: Khám tổng quát chọn sẵn, Nhi khoa chưa', (await radio('Khám tổng quát Khám chung cho mọi lứa tuổi.').getAttribute('aria-checked')) === 'true' && (await radio(/Nhi khoa/).getAttribute('aria-checked')) === 'false');
     const order = await page.evaluate(() => [...document.querySelectorAll('.box > .t')].map((e) => e.textContent.trim()));
     check('LAN: khối nằm giữa "Phòng khám" và khối địa chỉ', order[0] === 'Phòng khám' && order[1] === 'Loại phòng khám' && /địa chỉ/i.test(order[2] || ''), order.join(' | '));
 
@@ -65,7 +65,7 @@ const service = {
     await page.fill('#f_adminFullName', 'Nguyễn Văn An');
     await page.fill('#f_adminUsername', 'an.nguyen');
     await radio(/Nhi khoa/).click();
-    check('LAN: chọn Nhi khoa thì thẻ Nhi khoa được chọn, thẻ Đa khoa bỏ chọn', (await radio(/Nhi khoa/).getAttribute('aria-checked')) === 'true' && (await radio(/Đa khoa/).getAttribute('aria-checked')) === 'false');
+    check('LAN: chọn Nhi khoa thì thẻ Nhi khoa được chọn, thẻ Khám tổng quát bỏ chọn', (await radio(/Nhi khoa/).getAttribute('aria-checked')) === 'true' && (await radio(/Khám tổng quát/).getAttribute('aria-checked')) === 'false');
     check('LAN: chọn thẻ không làm mất chữ đã nhập', (await page.inputValue('#f_clinicName')) === 'Phòng khám Nhi Sao Mai' && (await page.inputValue('#f_adminUsername')) === 'an.nguyen');
     const fam = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('[data-specialty] h3')); return { family: s.fontFamily, weight: s.fontWeight, size: s.fontSize }; });
     check('LAN: tên thẻ cùng họ phông với thẻ "Kiểu triển khai" của trình cài đặt (Segoe UI)', /Segoe UI/.test(fam.family), `${fam.size}/${fam.weight}`);
@@ -102,7 +102,7 @@ const service = {
     await page.locator('[data-profile="vps"]').click();
     await next();
     await page.getByText('Thông tin phòng khám').waitFor({ timeout: 10000 });
-    check('VPS: có khối "Loại phòng khám", Đa khoa chọn sẵn', (await page.getByRole('radiogroup', { name: 'Loại phòng khám' }).count()) === 1 && (await radio(/Đa khoa/).getAttribute('aria-checked')) === 'true');
+    check('VPS: có khối "Loại phòng khám", Khám tổng quát chọn sẵn', (await page.getByRole('radiogroup', { name: 'Loại phòng khám' }).count()) === 1 && (await radio(/Khám tổng quát/).getAttribute('aria-checked')) === 'true');
 
     // — Kiểu SaaS —
     await page.locator('#back').click();
@@ -119,7 +119,7 @@ const service = {
     for (const [w, h] of [[1280, 800], [1536, 864], [1920, 969]]) {
       await page.setViewportSize({ width: w, height: h });
       const m = await page.evaluate(() => ({ overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth, cards: [...document.querySelectorAll('[data-specialty]')].map((e) => Math.round(e.getBoundingClientRect().width)) }));
-      check(`${w}×${h}: không cuộn ngang, hai thẻ cùng rộng`, !m.overflowX && m.cards.length === 2 && Math.abs(m.cards[0] - m.cards[1]) <= 1, m.cards.join('/'));
+      check(`${w}×${h}: không cuộn ngang, ba thẻ cùng rộng`, !m.overflowX && m.cards.length === 3 && Math.max(...m.cards) - Math.min(...m.cards) <= 1, m.cards.join('/'));
     }
     check('không có ngoại lệ JavaScript', jsErrors.length === 0, jsErrors.join('; '));
   } catch (e) {

@@ -83,14 +83,14 @@
     return '<div><h2>Bạn muốn triển khai theo kiểu nào?</h2><p class="lead">Chọn một kiểu. Các bước sau tự đổi theo lựa chọn, không phải cài mỗi kiểu một cách khác nhau.</p></div><div class="cards" role="radiogroup" aria-label="Kiểu triển khai">' + cards + '</div>';
   }
 
-  /** Loại phòng khám của chi nhánh đầu tiên (#329, #359): chọn một thẻ, Đa khoa chọn sẵn; bật thêm loại ở màn Chi nhánh. Chỉ cấu hình chức năng, không liên quan gói/giá. */
-  var SPECIALTIES = [['general', 'Đa khoa', 'Khám tổng quát như hiện nay.'], ['pediatric', 'Nhi khoa', 'Thêm vòng đầu, tiền sử sinh, tuổi theo tháng.'], ['obstetric', 'Sản phụ khoa', 'Thêm hồ sơ thai kỳ.']];
+  /** Loại phòng khám của chi nhánh đầu tiên (#329, #359): chọn một thẻ, Khám tổng quát chọn sẵn; bật thêm loại ở màn Chi nhánh. Chỉ cấu hình chức năng, không liên quan gói/giá. */
+  var SPECIALTIES = [['general', 'Khám tổng quát', 'Khám chung cho mọi lứa tuổi.'], ['pediatric', 'Nhi khoa', 'Thêm vòng đầu, tiền sử sinh, tuổi theo tháng.'], ['obstetric', 'Sản phụ khoa', 'Thêm hồ sơ thai kỳ.']];
   function specialtyBox(a) {
     var cards = SPECIALTIES.map(function (s) {
       return '<button class="card" type="button" role="radio" aria-checked="' + ((a.specialty || 'general') === s[0]) + '" data-specialty="' + s[0] + '"><h3>' + s[1] + '</h3><p>' + s[2] + '</p></button>';
     }).join('');
     return '<div class="box"><span class="t">Loại phòng khám</span><div class="cards" role="radiogroup" aria-label="Loại phòng khám" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + cards + '</div>' +
-      (S.errors.specialty ? '<span class="hint bad">' + esc(S.errors.specialty) + '</span>' : '<p class="hint" style="margin:10px 0 0">Đổi sau được ở Quản trị, Cấu hình hệ thống, Chi nhánh.</p>') + '</div>';
+      (S.errors.specialty ? '<span class="hint bad">' + esc(S.errors.specialty) + '</span>' : '<p class="hint" style="margin:10px 0 0">Có khám thêm nhi hoặc sản thì cài xong vào Quản trị, Cấu hình hệ thống, Chi nhánh để đánh dấu thêm.</p>') + '</div>';
   }
 
   /** Gói chức năng bổ sung theo công ty (#341, mockup N4 màn 6): thẻ chọn nhiều, mặc định không chọn gói nào. Thêm gói mới = thêm một dòng ở MODULE_PACKS (và validators.ts). */

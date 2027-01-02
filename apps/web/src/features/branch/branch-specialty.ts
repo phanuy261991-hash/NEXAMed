@@ -12,7 +12,7 @@ export interface SpecialtyChoice {
 
 export const SPECIALTY_CHOICES: Record<SpecialtyId, SpecialtyChoice> = {
   general: {
-    label: 'Đa khoa',
+    label: 'Khám tổng quát',
     icon: Stethoscope,
   },
   pediatric: {

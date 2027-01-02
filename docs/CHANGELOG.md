@@ -10,6 +10,7 @@
 - **Mở hồ sơ bệnh nhân không có hoặc đường dẫn sai** thì hiện cùng màn thông báo với các chứng từ khác.
 - **Quản trị viên xem được trang Theo dõi phụ khoa** và ghi cuộc gọi; chỉ thấy ngày cần hẹn, không thấy kết quả hay biện pháp tránh thai.
 - Bỏ câu "Chưa có..." hiện sai khi thật ra chưa tải được: bác sĩ ở Tiếp nhận, Dị nguyên, Khoa/Phòng, Chỉ số xét nghiệm.
+- **Loại phòng khám "Đa khoa" đổi tên thành "Khám tổng quát"**, kèm câu nhắc đánh dấu thêm Nhi khoa, Sản phụ khoa nếu phòng khám có khám (#377). Phòng khám đang chạy giữ nguyên loại đã chọn.
 - Kịch bản kiểm mới `api-failure-sweep.cjs`, `access-state-sweep.cjs`; sửa năm kịch bản báo cáo, `error-states.cjs`, `error-sweep.cjs` chạy được qua IP LAN.
 - Không cần migration.
 

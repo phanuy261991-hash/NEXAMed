@@ -92,7 +92,7 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
       p.setDefaultTimeout(12000);
       p.on('pageerror', (e) => errors.push(e.message));
       p.on('console', (m) => m.type() === 'error' && /validateDOMNesting|unique "key"/.test(m.text()) && errors.push(m.text().slice(0, 200)));
-      await p.route('**/config.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ apiBaseUrl: '', tenantId: TENANT }) }));
+      await ctx.route('**/config.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ apiBaseUrl: '', tenantId: TENANT }) }));
       await p.goto(`${WEB}/login`);
       await p.fill('#username', username);
       await p.fill('#password', PASS);
@@ -161,7 +161,7 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
     await page.goto(`${WEB}/encounters/${manVisit}`);
     await page.getByText(man.fullName).first().waitFor();
     await page.waitForTimeout(800);
-    check('lượt Đa khoa không có hồ sơ: không hiện dải', (await bar.count()) === 0);
+    check('lượt Khám tổng quát không có hồ sơ: không hiện dải', (await bar.count()) === 0);
 
     // (5) Tab Hồ sơ bệnh án: gắn lượt cũ
     const tab = `${WEB}/patients/${woman.id}?tab=record`;
@@ -262,11 +262,11 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
     await pick('gender', 'Nam');
     check('bé 3 tuổi: Nhi khoa, có Vòng đầu', (await specialty()) === 'Nhi khoa' && (await rp.locator('#intake-head').count()) === 1, await specialty());
     await typeDob('01/02/1963');
-    check('nam 63 tuổi: Đa khoa, không có Vòng đầu', (await specialty()) === 'Đa khoa' && (await rp.locator('#intake-head').count()) === 0, await specialty());
+    check('nam 63 tuổi: Khám tổng quát, không có Vòng đầu', (await specialty()) === 'Khám tổng quát' && (await rp.locator('#intake-head').count()) === 0, await specialty());
     await pick('gender', 'Nữ');
     check('nữ trưởng thành: Sản phụ khoa', (await specialty()) === 'Sản phụ khoa', await specialty());
-    await pick('intake-specialty', 'Đa khoa');
-    check('đổi tay được', (await specialty()) === 'Đa khoa');
+    await pick('intake-specialty', 'Khám tổng quát');
+    check('đổi tay được', (await specialty()) === 'Khám tổng quát');
     await rp.goto(`${WEB}/reception/new`);
     await rp.fill('#phone', woman.phone);
     await rp.getByText(woman.patientCode).first().click();
@@ -275,8 +275,8 @@ const phone = () => '09' + String(Math.floor(10000000 + Math.random() * 89999999
     check('người bệnh có hồ sơ mở: báo sẽ gắn', (await specialty()) === 'Sản phụ khoa');
     await rp.locator('#intake-specialty').scrollIntoViewIfNeeded();
     await shot('11-tiep-nhan', rp);
-    await pick('intake-specialty', 'Đa khoa');
-    check('đổi sang Đa khoa: không còn báo', (await rp.getByText('Lượt khám này sẽ được gắn vào hồ sơ đó.').count()) === 0);
+    await pick('intake-specialty', 'Khám tổng quát');
+    check('đổi sang Khám tổng quát: không còn báo', (await rp.getByText('Lượt khám này sẽ được gắn vào hồ sơ đó.').count()) === 0);
 
     // (10) Quyền lễ tân: chỉ thấy nhãn
     const denied = await raw('GET', `/patients/${woman.id}/care-episodes`, undefined, desk.token);

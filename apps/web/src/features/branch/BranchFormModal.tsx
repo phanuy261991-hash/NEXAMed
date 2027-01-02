@@ -191,7 +191,7 @@ export function BranchFormModal({
           <div className="mt-7">
             <BoxedSection badge="Loại phòng khám">
               <SpecialtyChecklist value={specialties} onChange={setSpecialties} ariaLabel="Loại phòng khám" />
-              <p className={`mt-3 text-[13px] ${specialties.length === 0 ? 'font-semibold text-rose-700' : 'text-slate-600'}`}>Chọn ít nhất một loại. Đổi loại chỉ áp cho lượt khám mới.</p>
+              <p className={`mt-3 text-[13px] ${specialties.length === 0 ? 'font-semibold text-rose-700' : 'text-slate-600'}`}>Chọn ít nhất một loại. Phòng khám có khám nhi hoặc sản thì đánh dấu thêm. Đổi loại chỉ áp cho lượt khám mới.</p>
               {specialties.includes('obstetric') && (
                 <div className="mt-4 border-t border-slate-200 pt-4">
                   <CheckField id="branch-abortion-care" label="Thực hiện phá thai đến hết 12 tuần" checked={abortionCare} onChange={setAbortionCare} />

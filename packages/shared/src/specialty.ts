@@ -3,7 +3,7 @@ import { z } from 'zod';
 /**
  * "Loại phòng khám" của MỘT chi nhánh (docs/DECISIONS.md #329, mockup N0) — quyết định chi nhánh có thêm nhóm trường chuyên khoa nào (Nhi: vòng đầu, tiền sử
  * sinh...; Sản phụ khoa: hồ sơ thai kỳ). Lưu ở `branch.enabled_specialties`; một chi nhánh bật được nhiều loại (#359).
- * "Đa khoa" tự nó là một loại = hành vi hiện nay, không thêm trường nào.
+ * `general` hiện là "Khám tổng quát" (trước #377 là "Đa khoa", dễ hiểu nhầm là gồm cả nhi và sản); không thêm trường nào.
  *
  * Mã chuyên khoa khớp giá trị lưu ở `encounter.specialty` (đóng dấu lúc tiếp nhận) và `SpecialtyPack.id` của registry ở `packages/core`.
  */
@@ -21,7 +21,7 @@ export interface SpecialtyOption {
 
 /** Thứ tự = thứ tự hiện ở màn chọn. Web không import giá trị từ gói này (chỉ kiểu) nên khai báo lại bằng `satisfies readonly SpecialtyOption[]`. */
 export const SPECIALTY_OPTIONS: readonly SpecialtyOption[] = [
-  { id: 'general', label: 'Đa khoa', description: 'Khám tổng quát cho mọi lứa tuổi, giữ nguyên như hiện nay.' },
+  { id: 'general', label: 'Khám tổng quát', description: 'Khám chung cho mọi lứa tuổi.' },
   { id: 'pediatric', label: 'Nhi khoa', description: 'Thêm vòng đầu, tiền sử sinh và tuổi theo tháng cho trẻ nhỏ.' },
   { id: 'obstetric', label: 'Sản phụ khoa', description: 'Thêm hồ sơ thai kỳ, tiền sử sản phụ khoa và phiếu khám phụ khoa.' },
 ];

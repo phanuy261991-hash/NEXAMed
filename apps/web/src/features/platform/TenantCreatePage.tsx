@@ -153,7 +153,7 @@ export function TenantCreatePage() {
 
       <BoxedSection badge="Loại phòng khám">
         <SpecialtyPicker value={specialty} onChange={setSpecialty} ariaLabel="Loại phòng khám" />
-        <p className="mt-3 text-xs font-medium text-slate-500">Áp cho chi nhánh đầu tiên. Khách đổi sau được ở Quản trị, Cấu hình hệ thống, Chi nhánh.</p>
+        <p className="mt-3 text-xs font-medium text-slate-500">Áp cho chi nhánh đầu tiên. Có khám thêm nhi hoặc sản thì khách đánh dấu thêm ở Quản trị, Cấu hình hệ thống, Chi nhánh.</p>
       </BoxedSection>
 
       <BoxedSection badge="Tài khoản quản trị đầu tiên">

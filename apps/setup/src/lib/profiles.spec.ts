@@ -130,7 +130,7 @@ describe('validateAnswers', () => {
   });
   it('bảng "Xem lại" có dòng Loại phòng khám (LAN và VPS), mặc định Đa khoa', () => {
     const row = (a: InstallAnswers) => buildPlan(a).summary.find((r) => r[0] === 'Loại phòng khám')?.[1];
-    expect(row(lan)).toBe('Đa khoa');
+    expect(row(lan)).toBe('Khám tổng quát');
     expect(row({ ...lan, specialty: 'pediatric' })).toBe('Nhi khoa');
   });
   it('gói chức năng bổ sung: bỏ trống = không gói nào, chọn được, mã lạ/trùng là lỗi ở ô modules, SaaS không có ô này (#341)', () => {

@@ -70,37 +70,36 @@ let failed = 0;
 
   // Bảng
   console.log('— Bảng chi nhánh —');
-  await expect('đầu cột "Loại" (mới)', { tag: 'th', text: 'Loại' }, { size: '12px', weight: [500, 600], transform: 'uppercase' });
-  await expect('đầu cột "Mã KCB" (cột cùng loại, đối chứng)', { tag: 'th', text: 'Mã KCB' }, { size: '12px', weight: [500, 600], transform: 'uppercase' });
-  await expect('nhãn loại trong ô bảng "Đa khoa" (mới)', { tag: 'span', text: 'Đa khoa' }, { size: '12px', weight: [500, 600] });
-  await expect('dòng phụ "Mặc định" (đối chứng)', { text: 'Mặc định' }, { size: '12px', weight: [400, 500] });
+  await expect('đầu cột "Loại / Mã KCB"', { tag: 'th', text: 'Loại / Mã KCB' }, { size: '13px', weight: [500, 600], transform: 'none' });
+  await expect('đầu cột "Nhân viên" (đối chứng)', { tag: 'th', text: 'Nhân viên' }, { size: '13px', weight: [500, 600], transform: 'none' });
+  await expect('nhãn loại trong ô bảng "Khám tổng quát" (mới)', { tag: 'span', text: 'Khám tổng quát' }, { size: '12px', weight: [500, 600] });
+  await expect('dòng phụ "Mặc định" (đối chứng)', { text: 'CN00001 · Mặc định' }, { size: '13px', weight: [400, 500] });
 
   // Form Sửa
   await page.locator('tbody tr').first().locator('button[aria-label="Sửa"], button[title="Sửa"]').first().click();
-  await page.getByRole('radiogroup', { name: 'Loại' }).waitFor({ timeout: 10000 });
+  await page.getByRole('group', { name: 'Loại phòng khám' }).waitFor({ timeout: 10000 });
   await page.evaluate(() => document.fonts.ready);
   console.log('— Form Sửa chi nhánh —');
   await expect('tiêu đề hộp "Sửa chi nhánh"', { text: 'Sửa chi nhánh' }, { size: '17px', weight: [500, 600] });
-  await expect('nhãn khối "LOẠI" (mới)', { tag: 'span', text: 'Loại' }, { size: '11px', weight: [500, 600], transform: 'uppercase' });
+  await expect('nhãn khối "LOẠI PHÒNG KHÁM"', { tag: 'span', text: 'Loại phòng khám' }, { size: '11px', weight: [500, 600], transform: 'uppercase' });
   await expect('nhãn khối "THÔNG TIN CHI NHÁNH" (đối chứng)', { text: 'Thông tin chi nhánh' }, { size: '11px', weight: [500, 600], transform: 'uppercase' });
-  await expect('tên thẻ "Đa khoa" (mới)', { tag: 'span', text: 'Đa khoa' }, { size: '15px', weight: [500, 600] });
+  await expect('tên thẻ "Khám tổng quát" (mới)', { tag: 'span', text: 'Khám tổng quát' }, { size: '15px', weight: [500, 600] });
   await expect('tên thẻ "Nhi khoa" (mới)', { tag: 'span', text: 'Nhi khoa' }, { size: '15px', weight: [500, 600] });
-  await expect('mô tả thẻ "Khám tổng quát…" (mới)', { tag: 'span', text: 'Khám tổng quát như hiện nay.' }, { size: '13px', weight: [400] });
-  await expect('ghi chú "Đổi loại chỉ áp…" (mới)', { tag: 'p', text: 'Đổi loại chỉ áp cho lượt khám mới.' }, { size: '12px', weight: [400] });
+  await expect('ghi chú dưới các thẻ', { tag: 'p', text: 'Chọn ít nhất một loại. Phòng khám có khám nhi hoặc sản thì đánh dấu thêm. Đổi loại chỉ áp cho lượt khám mới.' }, { size: '13px', weight: [400] });
   await expect('ghi chú dưới ô Địa chỉ (đối chứng)', { tag: 'p', text: 'In ở đầu phiếu của các lượt khám tại chi nhánh này.' }, { size: '12px', weight: [400] });
   await expect('giá trị trong ô nhập "Tên chi nhánh"', { sel: '#branch-name' }, { size: '15px', weight: [400] });
   await expect('nút "Huỷ"', { tag: 'button', text: 'Huỷ' }, { size: '14px', weight: [500, 600] });
 
   // Hộp xác nhận
-  await page.getByRole('radio', { name: /Nhi khoa/ }).click();
+  await page.locator('label[for="specialty-pediatric"]').click();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
-  const dlg = page.getByRole('dialog', { name: 'Đổi loại' });
+  const dlg = page.getByRole('dialog', { name: 'Đổi loại phòng khám' });
   await dlg.waitFor({ timeout: 5000 });
   await page.evaluate(() => document.fonts.ready);
   console.log('— Hộp "Đổi loại" —');
-  await expect('tiêu đề hộp xác nhận', { text: 'Đổi loại' }, { size: '17px', weight: [500, 600] });
+  await expect('tiêu đề hộp xác nhận', { text: 'Đổi loại phòng khám' }, { size: '17px', weight: [500, 600] });
   await expect('nhãn dòng "Chi nhánh" (dt)', { tag: 'dt', text: 'Chi nhánh' }, { size: '14px', weight: [400] });
-  await expect('giá trị dòng "Nhi khoa" (dd)', { tag: 'span', text: 'Nhi khoa' }, { size: '14px', weight: [500, 600] });
+  await expect('giá trị dòng "Đổi sang" (dd)', { text: 'Khám tổng quát, Nhi khoa' }, { size: '14px', weight: [500, 600] });
   await expect('ghi chú hậu quả', { tag: 'p', text: 'Chỉ áp cho lượt khám mới.' }, { size: '12px', weight: [400] });
   await expect('nút "Xác nhận đổi"', { tag: 'button', text: 'Xác nhận đổi' }, { size: '14px', weight: [500, 600] });
 

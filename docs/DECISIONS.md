@@ -662,3 +662,10 @@ Chủ dự án duyệt mockup 31/12/2026 (https://claude.ai/artifact/5xtiGZx7Ftx
 - **Cách sửa**: thành phần `FormDataErrorBanner` cho danh mục của biểu mẫu (ô bắt buộc mà thiếu quyền cũng báo); `ErrorBanner` nhận thêm `error`, thiếu quyền thì ghi đúng lý do và bỏ "Thử lại"; `RecordLoadError` coi 400 như không tìm thấy; hồ sơ bệnh nhân dùng chung `RecordLoadError`.
 - **Quản trị viên có sẵn quyền xem và ghi cuộc gọi ở trang Theo dõi phụ khoa** (chủ dự án chốt 02/01/2027, đổi so với #368). Chưa có quyền xem bệnh án phụ khoa nên chỉ thấy ngày cần hẹn, như lễ tân. Công ty đang chạy tự nhận quyền khi API khởi động lại.
 - Test: `failed-sources.spec.ts`, `scripts/ui-audit/api-failure-sweep.cjs`, `access-state-sweep.cjs`.
+
+## 377 — Loại phòng khám "Đa khoa" đổi tên thành "Khám tổng quát" (02/01/2027, chủ dự án chốt)
+
+- **Lý do**: "Đa khoa" dễ hiểu nhầm là đã gồm Nhi khoa và Sản phụ khoa, trong khi mỗi loại là một nhóm chức năng riêng, bật được nhiều loại cùng lúc.
+- **Chỉ đổi nhãn và thêm câu nhắc** ở form Sửa chi nhánh, form Thêm công ty và trình cài đặt. Mã lưu vẫn là `general`, không migration, chi nhánh đang chạy không đổi.
+- **Tiêm chủng không phụ thuộc loại phòng khám**: đó là gói bổ sung của công ty (#341), vì phòng khám không có Nhi khoa vẫn tiêm cho người lớn.
+- Test: `branch-specialty.spec.ts`, `profiles.spec.ts`, năm kịch bản `*-specialty-*.cjs` và `care-episode-check.cjs`.

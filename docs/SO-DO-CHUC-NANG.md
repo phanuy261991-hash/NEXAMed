@@ -458,7 +458,7 @@ Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính ti
 | | Bật ở đâu | Thêm chức năng |
 |---|---|---|
 | Gói Tiêm chủng & vắc-xin | Trình cài đặt, hoặc Khu quản trị nền tảng với SaaS | Cả nhóm TC, BC-06 |
-| Loại Đa khoa | Mặc định của chi nhánh | Không thêm |
+| Loại Khám tổng quát | Mặc định của chi nhánh | Không thêm. Phòng khám có khám nhi hoặc sản thì đánh dấu thêm loại tương ứng |
 | Loại Nhi khoa | Cấu hình chi nhánh | BN-11, BN-12, vòng đầu ở TN-05, cân nặng nhập tới 10 g, báo cáo mùa bệnh và tỷ lệ quay lại mở sẵn "Dưới 16 tuổi" |
 | Loại Sản phụ khoa | Cấu hình chi nhánh | KB-12: mở hồ sơ thai kỳ, lượt khám mới tự gắn vào hồ sơ đang mở; KB-13 đến KB-22, KB-24 đến KB-31, BC-11; KB-23 khi bật thêm công tắc phá thai |
 

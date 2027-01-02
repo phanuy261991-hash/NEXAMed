@@ -2,7 +2,7 @@
 // KIỂM "Loại" của chi nhánh (docs/DECISIONS.md #329/#330, mockup N0) trên Chrome thật qua IP LAN HTTP:
 // cột ở bảng Chi nhánh, 3 ô tích ở form Sửa (#359) (không có ở form Thêm), hộp xác nhận hai chiều + Huỷ giữ dữ liệu, lưu không đổi loại thì không hỏi,
 // lỗi 503 / 409 khi lưu (form còn nguyên, không lộ mã thô), độ đậm chữ, không tràn ngang ở nhiều cỡ màn hình. Chạy trên công ty THỬ (KHÔNG chạy trên Hòa Hưng:
-// script đổi loại phòng khám của chi nhánh mặc định rồi trả về Đa khoa khi xong).
+// script đổi loại phòng khám của chi nhánh mặc định rồi trả về Khám tổng quát khi xong).
 //   PLAYWRIGHT_CORE=<thư mục tạm>/node_modules/playwright-core UI_AUDIT_WEB=http://<IP LAN>:5174 UI_AUDIT_TENANT=<id công ty thử> UI_AUDIT_OUT=<thư mục tạm> node scripts/ui-audit/branch-specialty-check.cjs
 const os = require('os');
 const path = require('path');
@@ -36,7 +36,7 @@ function check(name, ok, detail) {
   };
   const branches = (await api('GET', '/branches?includeInactive=true')).body.items;
   const target = branches.find((b) => b.isDefault) ?? branches[0];
-  // Đưa về trạng thái xuất phát: Đa khoa.
+  // Đưa về trạng thái xuất phát: Khám tổng quát.
   if (target.enabledSpecialties.join() !== 'general') await api('PATCH', `/branches/${target.id}`, { enabledSpecialties: ['general'], version: target.version });
   const reload = async () => (await api('GET', '/branches?includeInactive=true')).body.items.find((b) => b.id === target.id);
 
@@ -72,7 +72,7 @@ function check(name, ok, detail) {
   // 1. Cột + nhãn ở bảng
   await openPane();
   check('bảng có cột "Loại"', true);
-  check('dòng chi nhánh hiện nhãn "Đa khoa"', (await rowOf().innerText()).includes('Đa khoa'));
+  check('dòng chi nhánh hiện nhãn "Khám tổng quát"', (await rowOf().innerText()).includes('Khám tổng quát'));
   await shot('01-bang');
 
   // 2. Form Thêm không có khối loại phòng khám
@@ -81,11 +81,11 @@ function check(name, ok, detail) {
   check('form Thêm KHÔNG có khối "Loại"', (await page.getByRole('group', { name: 'Loại phòng khám' }).count()) === 0);
   await page.getByRole('button', { name: 'Huỷ' }).click();
 
-  // 3. Form Sửa: 2 thẻ chọn, Đa khoa đang chọn
+  // 3. Form Sửa: 2 thẻ chọn, Khám tổng quát đang chọn
   await openEdit();
-  check('có 3 ô tích (Đa khoa, Nhi khoa, Sản phụ khoa)', (await page.getByRole('group', { name: 'Loại phòng khám' }).getByRole('checkbox').count()) === 3);
-  check('dấu tích hình tròn', await tile(/Đa khoa/).evaluate((l) => { const m = l.querySelector('input + span'); return m.offsetWidth === m.offsetHeight && parseFloat(getComputedStyle(m).borderRadius) >= m.offsetWidth / 2; }));
-  check('Đa khoa đang được chọn', (await box(/Đa khoa/).isChecked()) && !(await box(/Nhi khoa/).isChecked()));
+  check('có 3 ô tích (Khám tổng quát, Nhi khoa, Sản phụ khoa)', (await page.getByRole('group', { name: 'Loại phòng khám' }).getByRole('checkbox').count()) === 3);
+  check('dấu tích hình tròn', await tile(/Khám tổng quát/).evaluate((l) => { const m = l.querySelector('input + span'); return m.offsetWidth === m.offsetHeight && parseFloat(getComputedStyle(m).borderRadius) >= m.offsetWidth / 2; }));
+  check('Khám tổng quát đang được chọn', (await box(/Khám tổng quát/).isChecked()) && !(await box(/Nhi khoa/).isChecked()));
   await shot('02-form-sua');
 
   // 4. Độ đậm chữ trong form (không có giá trị >= 700)
@@ -104,15 +104,15 @@ function check(name, ok, detail) {
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await confirmDialog().waitFor({ timeout: 5000 });
   const dlg = await confirmDialog().innerText();
-  check('hộp xác nhận nêu chi nhánh, loại hiện tại, loại mới, ghi chú "chỉ áp cho lượt khám mới"', dlg.includes(target.name) && dlg.includes('Đa khoa') && dlg.includes('Nhi khoa') && dlg.includes('Chỉ áp cho lượt khám mới'));
+  check('hộp xác nhận nêu chi nhánh, loại hiện tại, loại mới, ghi chú "chỉ áp cho lượt khám mới"', dlg.includes(target.name) && dlg.includes('Khám tổng quát') && dlg.includes('Nhi khoa') && dlg.includes('Chỉ áp cho lượt khám mới'));
   await shot('03-xac-nhan-nhi');
   await confirmDialog().getByRole('button', { name: 'Huỷ' }).click();
   check('Huỷ xác nhận: form còn mở, vẫn chọn Nhi khoa, chưa lưu', (await box(/Nhi khoa/).isChecked()) && (await reload()).enabledSpecialties.join() === 'general');
 
   await tile(/Nhi khoa/).click();
-  await tile(/Đa khoa/).click();
+  await tile(/Khám tổng quát/).click();
   check('bỏ tích hết: khoá nút Lưu', await page.getByRole('button', { name: 'Lưu', exact: true }).isDisabled());
-  await tile(/Đa khoa/).click();
+  await tile(/Khám tổng quát/).click();
   await tile(/Nhi khoa/).click();
 
   // 7. Lỗi 503 khi lưu: form còn nguyên, không lộ mã thô
@@ -152,21 +152,21 @@ function check(name, ok, detail) {
   check('xác nhận bật thêm Nhi khoa và Sản phụ khoa: máy chủ đã lưu', (await reload()).enabledSpecialties.join() === 'general,pediatric,obstetric');
   await page.waitForTimeout(500);
   const row = await rowOf().innerText();
-  check('bảng hiện đủ ba nhãn', ['Đa khoa', 'Nhi khoa', 'Sản phụ khoa'].every((s) => row.includes(s)));
+  check('bảng hiện đủ ba nhãn', ['Khám tổng quát', 'Nhi khoa', 'Sản phụ khoa'].every((s) => row.includes(s)));
   await shot('06-bang-nhi');
 
-  // 10. Đổi ngược về Đa khoa: ghi chú khác
+  // 10. Đổi ngược về Khám tổng quát: ghi chú khác
   await openEdit();
   check('form Sửa mở với Nhi khoa đang chọn', (await box(/Nhi khoa/).isChecked()));
   await tile(/Nhi khoa/).click();
   await tile(/Sản phụ khoa/).click();
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await confirmDialog().waitFor();
-  check('đổi về Đa khoa: nói rõ dữ liệu đã có giữ nguyên', (await confirmDialog().innerText()).includes('dữ liệu đã có giữ nguyên'));
+  check('đổi về Khám tổng quát: nói rõ dữ liệu đã có giữ nguyên', (await confirmDialog().innerText()).includes('dữ liệu đã có giữ nguyên'));
   await shot('07-xac-nhan-da-khoa');
   await confirmDialog().getByRole('button', { name: 'Xác nhận đổi' }).click();
   await page.getByRole('group', { name: 'Loại phòng khám' }).waitFor({ state: 'detached', timeout: 10000 });
-  check('đổi về Đa khoa: máy chủ đã lưu', (await reload()).enabledSpecialties.join() === 'general');
+  check('đổi về Khám tổng quát: máy chủ đã lưu', (await reload()).enabledSpecialties.join() === 'general');
 
   // 11. Nhiều cỡ màn hình: không tràn ngang, tiêu đề cột không bị cắt/xuống dòng
   await openPane();
@@ -185,7 +185,7 @@ function check(name, ok, detail) {
 
   check('không có ngoại lệ JavaScript', pageErrors.length === 0, pageErrors.join(' | '));
   const fin = await reload();
-  check('trạng thái cuối được trả về Đa khoa', fin.enabledSpecialties.join() === 'general');
+  check('trạng thái cuối được trả về Khám tổng quát', fin.enabledSpecialties.join() === 'general');
   await browser.close();
   console.log(failed === 0 ? '\nTẤT CẢ ĐẠT' : `\n${failed} MỤC LỖI`);
   process.exit(failed === 0 ? 0 : 1);

@@ -31,7 +31,7 @@ describe('loại phòng khám của chi nhánh', () => {
   });
 
   it('nhãn: mã lạ hiện nguyên mã', () => {
-    expect(specialtyLabel('general')).toBe('Đa khoa');
+    expect(specialtyLabel('general')).toBe('Khám tổng quát');
     expect(specialtyLabel('pediatric')).toBe('Nhi khoa');
     expect(specialtyLabel('obstetric')).toBe('Sản phụ khoa');
     expect(specialtyLabel('dental')).toBe('dental');

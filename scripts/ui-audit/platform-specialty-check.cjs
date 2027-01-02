@@ -1,7 +1,7 @@
 /* global require, process, console, sessionStorage */
 // KIỂM "Loại phòng khám" ở trang THÊM CÔNG TY của khu quản trị nền tảng (docs/DECISIONS.md #329/#330, mockup N0b) trên Chrome thật qua IP LAN HTTP. Không cần dựng cả hệ thống SaaS:
 // máy chủ được GIẢ bằng route của Playwright (tenant-context = platform, phiên người vận hành, POST /platform/tenants), nên script KHÔNG ghi dữ liệu nào. Kiểm: khối hiện đúng chỗ,
-// Đa khoa chọn sẵn, chọn Nhi khoa gửi đúng `specialty`, lỗi máy chủ giữ nguyên dữ liệu + không lộ mã thô, nhiều cỡ màn hình không cuộn ngang, phông/độ đậm đúng chuẩn.
+// Khám tổng quát chọn sẵn, chọn Nhi khoa gửi đúng `specialty`, lỗi máy chủ giữ nguyên dữ liệu + không lộ mã thô, nhiều cỡ màn hình không cuộn ngang, phông/độ đậm đúng chuẩn.
 //   PLAYWRIGHT_CORE=<thư mục tạm>/node_modules/playwright-core UI_AUDIT_WEB=http://<IP LAN>:5174 node scripts/ui-audit/platform-specialty-check.cjs
 const os = require('os');
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
@@ -44,8 +44,8 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
     await page.goto(`${WEB}/tenants/new`);
     await page.getByText('Thông tin công ty').first().waitFor({ timeout: 25000 });
     const group = page.getByRole('radiogroup', { name: 'Loại phòng khám' });
-    check('có khối "Loại phòng khám" với 2 lựa chọn', (await group.count()) === 1 && (await group.getByRole('radio').count()) === 2);
-    check('Đa khoa chọn sẵn, Nhi khoa chưa', (await group.getByRole('radio', { name: /Đa khoa/ }).getAttribute('aria-checked')) === 'true' && (await group.getByRole('radio', { name: /Nhi khoa/ }).getAttribute('aria-checked')) === 'false');
+    check('có khối "Loại phòng khám" với 3 lựa chọn', (await group.count()) === 1 && (await group.getByRole('radio').count()) === 3);
+    check('Khám tổng quát chọn sẵn, Nhi khoa chưa', (await group.getByRole('radio', { name: /Khám tổng quát/ }).getAttribute('aria-checked')) === 'true' && (await group.getByRole('radio', { name: /Nhi khoa/ }).getAttribute('aria-checked')) === 'false');
     const order = await page.evaluate(() => [...document.querySelectorAll('form span')].filter((e) => /^(Thông tin công ty|Loại phòng khám|Tài khoản quản trị đầu tiên|Ghi chú nội bộ)$/i.test(e.textContent.trim()) && e.className.includes('uppercase')).map((e) => e.textContent.trim().toLowerCase()));
     check('thứ tự khối: công ty → loại phòng khám → tài khoản quản trị → ghi chú', order.join('|') === 'thông tin công ty|loại phòng khám|tài khoản quản trị đầu tiên|ghi chú nội bộ', order.join('|'));
 
@@ -56,7 +56,7 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
     await page.fill('#a-name', 'Nguyễn Văn An');
     await page.fill('#a-user', 'an.nguyen');
     await group.getByRole('radio', { name: /Nhi khoa/ }).click();
-    check('chọn Nhi khoa: thẻ Nhi khoa được chọn, Đa khoa bỏ chọn', (await group.getByRole('radio', { name: /Nhi khoa/ }).getAttribute('aria-checked')) === 'true' && (await group.getByRole('radio', { name: /Đa khoa/ }).getAttribute('aria-checked')) === 'false');
+    check('chọn Nhi khoa: thẻ Nhi khoa được chọn, Khám tổng quát bỏ chọn', (await group.getByRole('radio', { name: /Nhi khoa/ }).getAttribute('aria-checked')) === 'true' && (await group.getByRole('radio', { name: /Khám tổng quát/ }).getAttribute('aria-checked')) === 'false');
 
     // Phông/độ đậm: cùng chuẩn với phần còn lại của trang (Be Vietnam Pro, tối đa 600)
     const cdp = await ctx.newCDPSession(page);
@@ -71,7 +71,7 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
       const st = await cdp.send('Runtime.callFunctionOn', { objectId: result.objectId, returnByValue: true, functionDeclaration: `function(){const s=getComputedStyle(this);return {size:s.fontSize,weight:s.fontWeight};}` });
       return { ...st.result.value, fonts: fonts.map((f) => f.postScriptName || f.familyName) };
     }
-    for (const [label, sel, nth, want] of [['tên thẻ "Đa khoa"', '[role=radio] span.font-semibold', 0, '15px'], ['tên thẻ "Nhi khoa"', '[role=radio] span.font-semibold', 1, '15px']]) {
+    for (const [label, sel, nth, want] of [['tên thẻ "Khám tổng quát"', '[role=radio] span.font-semibold', 0, '15px'], ['tên thẻ "Nhi khoa"', '[role=radio] span.font-semibold', 1, '15px']]) {
       const f = await fontOf(sel, nth);
       check(`phông ${label}: Be Vietnam Pro, ${want}, đậm ≤ 600`, f.fonts.every((x) => /BeVietnamPro/i.test(x)) && f.size === want && Number(f.weight) <= 600, `${f.size}/${f.weight} ${f.fonts.join('+')}`);
     }
@@ -111,7 +111,7 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
     for (const [w, h] of [[1280, 800], [1440, 900], [1920, 969], [2560, 1300]]) {
       await page.setViewportSize({ width: w, height: h });
       const m = await page.evaluate(() => ({ overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth, cards: [...document.querySelectorAll('[role=radio]')].map((e) => Math.round(e.getBoundingClientRect().width)) }));
-      check(`${w}×${h}: không cuộn ngang, hai thẻ cùng rộng`, !m.overflowX && m.cards.length === 2 && Math.abs(m.cards[0] - m.cards[1]) <= 1, m.cards.join('/'));
+      check(`${w}×${h}: không cuộn ngang, ba thẻ cùng rộng`, !m.overflowX && m.cards.length === 3 && Math.max(...m.cards) - Math.min(...m.cards) <= 1, m.cards.join('/'));
     }
     check('không có ngoại lệ JavaScript', jsErrors.length === 0, jsErrors.join('; '));
   } catch (e) {
