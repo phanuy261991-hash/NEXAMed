@@ -2,13 +2,14 @@
 
 ## Trạng thái
 
+- **`4997b99d` đã lên `master`, CI xanh**: loại phòng khám "Đa khoa" đổi nhãn thành "Khám tổng quát" (#377), mã vẫn là `general`. Chưa có trong `beta.1`.
 - **`6786dfca` đã lên `master`, CI xanh.** Gồm rà soát mọi màn báo lỗi, thiếu quyền, không tìm thấy trang và cấp quyền Theo dõi phụ khoa cho Quản trị viên (#376). Commit sau đó chỉ tăng bộ nhớ lúc dựng ảnh API (`ab964d3c`) và bàn giao này.
-- **Bản thử `0.12.0-beta.1` đã dựng xong** (bản dựng 653): `C:\Projects\NEXAMed-demo-package\NEXAMed-0.12.0-beta.1`. Gồm Sản phụ khoa, Thông tư 26 đợt 1 đến 3, liều trẻ em. Mới kiểm nội dung ảnh, **chưa cài thử**. Chưa có tag, chưa phải bản phát hành.
+- **Bản thử `0.12.0-beta.1` đã dựng xong** (bản dựng 653): `C:\Projects\NEXAMed-demo-package\NEXAMed-0.12.0-beta.1`. Gồm Sản phụ khoa, Thông tư 26 đợt 1 đến 3, liều trẻ em. Chủ dự án **đã cài lên `C:\NEXAMed-onprem-test`**, chưa báo kết quả dùng thử. Chưa có tag, chưa phải bản phát hành.
 - Năm kịch bản báo cáo trước đây đỏ nay đều đạt.
 
 ## Việc kế tiếp
 
-1. Chủ dự án nâng cấp thử `C:\NEXAMed-onprem-test` (đang ở `0.10.3`): chép đè nội dung gói mới vào thư mục đó rồi chạy `nexamed-setup.cmd` ở chính thư mục đó. Chạy từ thư mục gói mới là cài mới. Giữ nguyên `.env`, `config.json`, `.setup-state.json`, `certs`, `upgrade-backups`.
+1. Chờ chủ dự án chốt: (a) làm công tắc gói cho Cận lâm sàng và Nhiều chi nhánh trước hay không, chốt rồi mới soạn mockup; (b) có dựng `0.12.0-beta.2` ngay không. Cách nâng cấp máy thử: chép đè nội dung gói mới vào thư mục đó rồi chạy `nexamed-setup.cmd` ở chính thư mục đó. Chạy từ thư mục gói mới là cài mới. Giữ nguyên `.env`, `config.json`, `.setup-state.json`, `certs`, `upgrade-backups`.
 2. Cài thử đạt thì chờ chủ dự án bảo mới phát hành `0.12.0`. Sửa thêm thì dựng `-beta.2`, kèm `release-notes/0.12.0-beta.2.json`.
 3. Liên thông đơn thuốc với cổng thật: cần tài khoản.
 
