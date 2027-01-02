@@ -722,6 +722,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<UserRole, Partial<Record<string, D
     'work_shift.read': 'global',
   },
   clinic_admin: {
+    // Không kèm `gyn_care.read`: quản trị chỉ thấy ngày cần hẹn như lễ tân (#376).
+    'gyn_follow_up.read': 'global',
+    'gyn_follow_up.contact': 'global',
     'patient_obgyn_history.read': 'global',
     'patient_obgyn_history.update': 'global',
     'gynecological_exam.read': 'global',

@@ -660,5 +660,5 @@ Chủ dự án duyệt mockup 31/12/2026 (https://claude.ai/artifact/5xtiGZx7Ftx
 - **Đã đúng từ trước**: đường dẫn lạ, tài khoản không có quyền gõ thẳng đường dẫn, không tải được mã trang, lỗi khi lưu, hết phiên.
 - **Lỗi tìm thấy và nguyên nhân**: biểu mẫu chỉ dùng `query.data ?? []` nên danh mục lỗi trông như danh mục trống; câu "Chưa có..." kiểm "không đang tải" thay vì "tải xong"; `ErrorBanner` nhận câu viết sẵn nên 403 cũng ghi "Không tải được"; trang Liên thông đơn thuốc không xét lỗi của lệnh đọc công tắc; id sai dạng máy chủ trả 400 nên không vào màn thông báo chung.
 - **Cách sửa**: thành phần `FormDataErrorBanner` cho danh mục của biểu mẫu (ô bắt buộc mà thiếu quyền cũng báo); `ErrorBanner` nhận thêm `error`, thiếu quyền thì ghi đúng lý do và bỏ "Thử lại"; `RecordLoadError` coi 400 như không tìm thấy; hồ sơ bệnh nhân dùng chung `RecordLoadError`.
-- **Giữ nguyên**: Quản trị viên không có sẵn quyền xem trang Theo dõi phụ khoa (#368); vào thẳng đường dẫn thì thấy màn "Không có quyền truy cập".
+- **Quản trị viên có sẵn quyền xem và ghi cuộc gọi ở trang Theo dõi phụ khoa** (chủ dự án chốt 02/01/2027, đổi so với #368). Chưa có quyền xem bệnh án phụ khoa nên chỉ thấy ngày cần hẹn, như lễ tân. Công ty đang chạy tự nhận quyền khi API khởi động lại.
 - Test: `failed-sources.spec.ts`, `scripts/ui-audit/api-failure-sweep.cjs`, `access-state-sweep.cjs`.

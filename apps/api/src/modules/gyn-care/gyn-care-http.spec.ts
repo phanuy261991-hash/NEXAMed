@@ -35,7 +35,7 @@ describe('HTTP e2e — Phụ khoa S7', () => {
   let nurseId: string;
   const password = 'Test@12345';
   const today = getVietnamDateString();
-  const token = { admin: '', doctor: '', doctorB: '', rec: '', recB: '', nurse: '', lab: '', tenantB: '' };
+  const token = { admin: '', adminB: '', adminTenantB: '', doctor: '', doctorB: '', rec: '', recB: '', nurse: '', lab: '', tenantB: '' };
   const service: Record<ProcedureForm | 'HPV' | 'CYTOLOGY' | 'PLAIN', string> = { IUD: '', IMPLANT: '', COLPOSCOPY: '', CERVICAL_TREATMENT: '', OTHER: '', HPV: '', CYTOLOGY: '', PLAIN: '' };
   let drugId: string;
 
@@ -143,6 +143,8 @@ describe('HTTP e2e — Phụ khoa S7', () => {
     ({ id: doctorBId, token: token.doctorB } = await createUser(tenantA, 'doctor', branchB));
     ({ id: nurseId, token: token.nurse } = await createUser(tenantA, 'nurse', branchA));
     token.rec = (await createUser(tenantA, 'receptionist', branchA)).token;
+    token.adminB = (await createUser(tenantA, 'clinic_admin', branchB)).token;
+    token.adminTenantB = (await createUser(fixture.tenantB.id, 'clinic_admin', await getDefaultBranchId(privileged, fixture.tenantB.id))).token;
     token.recB = (await createUser(tenantA, 'receptionist', branchB)).token;
     token.lab = (await createUser(tenantA, 'lab_technician', branchA)).token;
     token.tenantB = (await createUser(fixture.tenantB.id, 'doctor', await getDefaultBranchId(privileged, fixture.tenantB.id))).token;
@@ -514,30 +516,31 @@ describe('HTTP e2e — Phụ khoa S7', () => {
       expect(cells).toContain('Bình thường (NILM)');
     });
 
-    it('lễ tân: chỉ thấy ngày cần hẹn, không thấy phương pháp, kết quả, việc làm hay ghi chú của người khác', async () => {
+    it.each(['rec', 'admin'] as const)('%s (lễ tân, quản trị): chỉ thấy ngày cần hẹn, không thấy phương pháp, kết quả, việc làm hay ghi chú của người khác', async (who) => {
+      const viewer = token[who];
       const patientId = await createPatient();
       const { id } = ok<{ id: string }>(await addScreening(token.doctor, patientId, external('HPV', 'POSITIVE', daysAgo(40), { result: { method: 'HPV', outcome: 'POSITIVE', hpvTypes: ['16'] } })));
       ok(await put(token.doctor, `/cervical-screenings/${id}/next-step`, { version: 1, action: 'COLPOSCOPY', dueOn: shift(3), reason: '' }));
       ok(await inject(patientId));
       ok(await post(token.doctor, `/gyn-follow-ups/${patientId}/contacts`, { result: 'REACHED', callBackOn: null, note: 'Nhắc soi vì HPV 16' }));
-      const list = await get(token.rec, '/gyn-follow-ups?tab=all&topic=CONTRACEPTION&limit=200');
+      const list = await get(viewer, '/gyn-follow-ups?tab=all&topic=CONTRACEPTION&limit=200');
       const mine = (list.body as { data: ListGynFollowUpsResponse }).data;
       expect(mine.restricted).toBe(true);
       expect(mine.items.filter((i) => i.patientId === patientId)).toEqual([expect.objectContaining({ lastText: null, resultText: null, taskText: 'Đến hạn khám phụ khoa', dueOn: shift(3), abnormal: false, lastContact: expect.objectContaining({ note: null }) as object })]);
       expect(mine.counts.abnormal).toBe(0);
       expect(list.text).not.toMatch(SECRET);
-      const contacts = await get(token.rec, `/gyn-follow-ups/${patientId}/contacts`);
+      const contacts = await get(viewer, `/gyn-follow-ups/${patientId}/contacts`);
       expect(contacts.text).not.toMatch(SECRET);
-      expect(ok<{ items: { note: string | null }[] }>(await post(token.rec, `/gyn-follow-ups/${patientId}/contacts`, { result: 'NO_ANSWER', callBackOn: null, note: 'Máy bận' })).items.map((i) => i.note)).toEqual(['Máy bận', null]);
-      const due = await get(token.rec, `/patients/${patientId}/gyn-due`);
+      expect(ok<{ items: { note: string | null }[] }>(await post(viewer, `/gyn-follow-ups/${patientId}/contacts`, { result: 'NO_ANSWER', callBackOn: null, note: 'Máy bận' })).items.map((i) => i.note)).toEqual(['Máy bận', null]);
+      const due = await get(viewer, `/patients/${patientId}/gyn-due`);
       expect(due.body.data).toEqual({ dueOn: shift(3) });
-      for (const url of [`/patients/${patientId}/gyn-care`, `/procedures/${randomUUID()}`]) expect((await get(token.rec, url)).status).toBe(403);
-      const excel = await get(token.rec, '/gyn-follow-ups/export?tab=all').buffer(true).parse((r, cb) => { const chunks: Buffer[] = []; r.on('data', (d: Buffer) => chunks.push(d)); r.on('end', () => cb(null, Buffer.concat(chunks))); });
+      for (const url of [`/patients/${patientId}/gyn-care`, `/procedures/${randomUUID()}`]) expect((await get(viewer, url)).status).toBe(403);
+      const excel = await get(viewer, '/gyn-follow-ups/export?tab=all').buffer(true).parse((r, cb) => { const chunks: Buffer[] = []; r.on('data', (d: Buffer) => chunks.push(d)); r.on('end', () => cb(null, Buffer.concat(chunks))); });
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(excel.body);
       expect(JSON.stringify(workbook.worksheets[0]!.getSheetValues())).not.toMatch(SECRET);
       // Lọc theo loại không được giúp lễ tân đoán ra kết quả.
-      const filtered = (await followUps(token.rec, 'tab=all&kind=CYTOLOGY')).items.map((i) => i.patientId);
+      const filtered = (await followUps(viewer, 'tab=all&kind=CYTOLOGY')).items.map((i) => i.patientId);
       expect(filtered).toContain(patientId);
     });
   });
@@ -556,7 +559,7 @@ describe('HTTP e2e — Phụ khoa S7', () => {
         expect((await get(t, `/patients/${patientId}/gyn-care`)).status).toBe(403);
         expect((await inject(patientId, {}, t)).status).toBe(403);
       }
-      for (const t of [token.admin, token.lab]) expect((await get(t, '/gyn-follow-ups')).status).toBe(403);
+      expect((await get(token.lab, '/gyn-follow-ups')).status).toBe(403);
       expect(await care(patientId, token.nurse)).toMatchObject({ canUpdate: false, canSupport: true });
       expect(await view(item, token.nurse)).toMatchObject({ canEdit: false, canObserve: true, doctors: [] });
       expect(await care(patientId)).toMatchObject({ canUpdate: true, canSupport: true });
@@ -591,6 +594,34 @@ describe('HTTP e2e — Phụ khoa S7', () => {
       const c = await care(patientId);
       expect(c.screenings[0]).toMatchObject({ id: screening, version: 1, next: null });
       expect(c.contraception.current).toMatchObject({ id: use, version: 1 });
+    });
+
+    it('quản trị của công ty khác, chi nhánh khác: không thấy trong danh sách, Excel; không đọc hay ghi được cuộc gọi', async () => {
+      const patientId = await createPatient();
+      ok(await addScreening(token.doctor, patientId, external('CYTOLOGY', 'HSIL', today)));
+      ok(await inject(patientId));
+      const { patientCode } = await privileged.patient.findUniqueOrThrow({ where: { id: patientId }, select: { patientCode: true } });
+      const exported = async (t: string) => {
+        const res = await get(t, '/gyn-follow-ups/export?tab=all').buffer(true).parse((r, cb) => { const chunks: Buffer[] = []; r.on('data', (d: Buffer) => chunks.push(d)); r.on('end', () => cb(null, Buffer.concat(chunks))); });
+        const workbook = new ExcelJS.Workbook();
+        await workbook.xlsx.load(res.body);
+        return JSON.stringify(workbook.worksheets[0]!.getSheetValues());
+      };
+      // Quản trị đúng chi nhánh thì thấy, để chắc rằng hai ca dưới trống là do chặn chứ không phải do thiếu dữ liệu.
+      expect((await followUps(token.admin, 'tab=all')).items.map((i) => i.patientId)).toContain(patientId);
+      expect(await exported(token.admin)).toContain(patientCode);
+      for (const t of [token.adminB, token.adminTenantB]) {
+        for (const query of ['tab=all', `tab=all&q=${patientCode}`, 'tab=all&topic=CONTRACEPTION']) expect((await followUps(t, query)).items.map((i) => i.patientId)).not.toContain(patientId);
+        expect((await get(t, `/gyn-follow-ups/${patientId}/contacts`)).status).toBe(404);
+        expect((await post(t, `/gyn-follow-ups/${patientId}/contacts`, { result: 'REACHED', callBackOn: null, note: null })).status).toBe(404);
+      }
+      expect((await followUps(token.adminTenantB, 'tab=all')).items).toEqual([]);
+      // Mã bệnh nhân của hai công ty có thể trùng nhau nên so tệp của công ty khác bằng tên và số điện thoại.
+      const own = (await followUps(token.admin, `tab=all&q=${patientCode}`)).items[0]!;
+      expect(await exported(token.adminTenantB)).not.toContain(own.phone);
+      expect(await exported(token.adminB)).not.toContain(patientCode);
+      expect((await get(token.adminTenantB, `/patients/${patientId}/gyn-due`)).status).toBe(404);
+      expect(await privileged.auditLog.count({ where: { entityType: 'gynecological_contact', afterJson: { path: ['patientId'], equals: patientId } } })).toBe(0);
     });
 
     it('chi nhánh khác: xem và xác nhận được vì đi theo người bệnh; phiếu thủ thuật chỉ xem; danh sách chỉ ở nơi ghi', async () => {
