@@ -1361,7 +1361,7 @@ export interface paths {
                          */
                         specialty?: "general" | "pediatric" | "obstetric";
                         /** @default [] */
-                        modules?: "vaccination"[];
+                        modules?: ("lab" | "imaging" | "vaccination")[];
                         operatorNote?: string;
                     };
                 };
@@ -1395,7 +1395,7 @@ export interface paths {
                                     suspendedAt: string | null;
                                     suspendedReason: string | null;
                                     suspendedByName: string | null;
-                                    enabledModules: "vaccination"[];
+                                    enabledModules: ("lab" | "imaging" | "vaccination")[];
                                 };
                                 adminUsername: string;
                                 temporaryPassword: string;
@@ -1488,7 +1488,7 @@ export interface paths {
                                 suspendedAt: string | null;
                                 suspendedReason: string | null;
                                 suspendedByName: string | null;
-                                enabledModules: "vaccination"[];
+                                enabledModules: ("lab" | "imaging" | "vaccination")[];
                             };
                             meta: Record<string, never>;
                         };
@@ -1565,7 +1565,7 @@ export interface paths {
                                 suspendedAt: string | null;
                                 suspendedReason: string | null;
                                 suspendedByName: string | null;
-                                enabledModules: "vaccination"[];
+                                enabledModules: ("lab" | "imaging" | "vaccination")[];
                             };
                             meta: Record<string, never>;
                         };
@@ -1611,7 +1611,7 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
-                        enabled: "vaccination"[];
+                        enabled: ("lab" | "imaging" | "vaccination")[];
                     };
                 };
             };
@@ -1643,7 +1643,7 @@ export interface paths {
                                 suspendedAt: string | null;
                                 suspendedReason: string | null;
                                 suspendedByName: string | null;
-                                enabledModules: "vaccination"[];
+                                enabledModules: ("lab" | "imaging" | "vaccination")[];
                             };
                             meta: Record<string, never>;
                         };
@@ -1728,7 +1728,7 @@ export interface paths {
                                 suspendedAt: string | null;
                                 suspendedReason: string | null;
                                 suspendedByName: string | null;
-                                enabledModules: "vaccination"[];
+                                enabledModules: ("lab" | "imaging" | "vaccination")[];
                             };
                             meta: Record<string, never>;
                         };
@@ -1814,7 +1814,7 @@ export interface paths {
                                     suspendedAt: string | null;
                                     suspendedReason: string | null;
                                     suspendedByName: string | null;
-                                    enabledModules: "vaccination"[];
+                                    enabledModules: ("lab" | "imaging" | "vaccination")[];
                                 };
                                 oldCodeValidUntil: string;
                                 revokedSessionCount: number;
@@ -1900,7 +1900,7 @@ export interface paths {
                                 suspendedAt: string | null;
                                 suspendedReason: string | null;
                                 suspendedByName: string | null;
-                                enabledModules: "vaccination"[];
+                                enabledModules: ("lab" | "imaging" | "vaccination")[];
                             };
                             meta: Record<string, never>;
                         };
@@ -41616,7 +41616,7 @@ export interface paths {
                     content: {
                         "application/json": {
                             data: {
-                                enabled: "vaccination"[];
+                                enabled: ("lab" | "imaging" | "vaccination")[];
                             };
                             meta: Record<string, never>;
                         };

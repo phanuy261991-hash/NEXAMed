@@ -2894,10 +2894,12 @@
                     "items": {
                       "type": "string",
                       "enum": [
+                        "lab",
+                        "imaging",
                         "vaccination"
                       ]
                     },
-                    "maxItems": 1,
+                    "maxItems": 3,
                     "default": []
                   },
                   "operatorNote": {
@@ -3022,10 +3024,12 @@
                               "items": {
                                 "type": "string",
                                 "enum": [
+                                  "lab",
+                                  "imaging",
                                   "vaccination"
                                 ]
                               },
-                              "maxItems": 1
+                              "maxItems": 3
                             }
                           },
                           "required": [
@@ -3264,10 +3268,12 @@
                           "items": {
                             "type": "string",
                             "enum": [
+                              "lab",
+                              "imaging",
                               "vaccination"
                             ]
                           },
-                          "maxItems": 1
+                          "maxItems": 3
                         }
                       },
                       "required": [
@@ -3498,10 +3504,12 @@
                           "items": {
                             "type": "string",
                             "enum": [
+                              "lab",
+                              "imaging",
                               "vaccination"
                             ]
                           },
-                          "maxItems": 1
+                          "maxItems": 3
                         }
                       },
                       "required": [
@@ -3605,10 +3613,12 @@
                     "items": {
                       "type": "string",
                       "enum": [
+                        "lab",
+                        "imaging",
                         "vaccination"
                       ]
                     },
-                    "maxItems": 1
+                    "maxItems": 3
                   }
                 },
                 "required": [
@@ -3720,10 +3730,12 @@
                           "items": {
                             "type": "string",
                             "enum": [
+                              "lab",
+                              "imaging",
                               "vaccination"
                             ]
                           },
-                          "maxItems": 1
+                          "maxItems": 3
                         }
                       },
                       "required": [
@@ -3942,10 +3954,12 @@
                           "items": {
                             "type": "string",
                             "enum": [
+                              "lab",
+                              "imaging",
                               "vaccination"
                             ]
                           },
-                          "maxItems": 1
+                          "maxItems": 3
                         }
                       },
                       "required": [
@@ -4173,10 +4187,12 @@
                               "items": {
                                 "type": "string",
                                 "enum": [
+                                  "lab",
+                                  "imaging",
                                   "vaccination"
                                 ]
                               },
-                              "maxItems": 1
+                              "maxItems": 3
                             }
                           },
                           "required": [
@@ -4403,10 +4419,12 @@
                           "items": {
                             "type": "string",
                             "enum": [
+                              "lab",
+                              "imaging",
                               "vaccination"
                             ]
                           },
-                          "maxItems": 1
+                          "maxItems": 3
                         }
                       },
                       "required": [
@@ -118628,10 +118646,12 @@
                           "items": {
                             "type": "string",
                             "enum": [
+                              "lab",
+                              "imaging",
                               "vaccination"
                             ]
                           },
-                          "maxItems": 1
+                          "maxItems": 3
                         }
                       },
                       "required": [
