@@ -44,7 +44,8 @@ COPY packages/core packages/core
 COPY packages/shared packages/shared
 
 RUN pnpm --filter @nexamed/api run db:generate
-RUN pnpm --filter "@nexamed/api..." run build
+# Biên dịch API cần hơn 2 GB heap, vượt mức mặc định của Node trên máy ảo Docker 4 GB (bản dựng 0.12.0-beta.1 đã hết bộ nhớ). Chỉ đặt cho lệnh này, không đặt ENV để API lúc chạy giữ mặc định.
+RUN NODE_OPTIONS=--max-old-space-size=3072 pnpm --filter "@nexamed/api..." run build
 
 WORKDIR /repo/apps/api
 ENV NODE_ENV=production
