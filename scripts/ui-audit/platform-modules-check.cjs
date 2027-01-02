@@ -30,7 +30,7 @@ const tenant = {
   activeUserCount: 4, branchCount: 1, lastLoginAt: null, version: 1, operatorNote: null, suspendedAt: null, suspendedReason: null, suspendedByName: null,
   enabledModules: [],
 };
-const state = { tenant: { ...tenant }, puts: [], putFails: false, getFails: false, audit: [] };
+const state = { tenant: { ...tenant }, puts: [], putFails: false, inUse: null, getFails: false, audit: [] };
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
@@ -47,6 +47,7 @@ const state = { tenant: { ...tenant }, puts: [], putFails: false, getFails: fals
   await page.route(`**/api/v1/platform/tenants/${TENANT_ID}/modules`, (r) => {
     const body = JSON.parse(r.request().postData() || '{}');
     state.puts.push(body);
+    if (state.inUse) return json(r, 409, { error: { code: 'MODULE_IN_USE', message: state.inUse } });
     if (state.putFails) return json(r, 503, { error: { code: 'SERVICE_UNAVAILABLE', message: 'ECONNREFUSED 10.0.0.1:5432 prisma.tenantModule.upsert' } });
     state.tenant = { ...state.tenant, enabledModules: body.enabled, version: state.tenant.version + 1 };
     state.audit = [{ id: '33333333-2222-4333-8444-555555555555', occurredAt: '2026-12-12T03:00:00.000Z', operatorName: 'Người vận hành', action: 'platform.tenant_modules_changed', actionLabel: 'Đổi gói chức năng bổ sung của công ty', targetTenantId: TENANT_ID, targetTenantName: tenant.name, note: null }];
@@ -72,7 +73,7 @@ const state = { tenant: { ...tenant }, puts: [], putFails: false, getFails: fals
     await page.goto(url);
     await page.getByText('Gói chức năng bổ sung (nhà vận hành bật theo hợp đồng)').waitFor({ timeout: 25000 });
     check('Có khối "Gói chức năng bổ sung" ở trang chi tiết công ty', true);
-    check('Có đúng 1 gói "Tiêm chủng & vắc-xin" kèm mô tả', (await toggle().count()) === 1 && (await page.getByText('Sổ tiêm chủng, kho vắc-xin theo lô').count()) === 1);
+    check('Đủ 3 gói, "Tiêm chủng & vắc-xin" kèm mô tả', (await page.locator('input[aria-label^="Bật gói"]').count()) === 3 && (await toggle().count()) === 1 && (await page.getByText('Sổ tiêm chủng, kho vắc-xin theo lô').count()) === 1);
     check('Công ty chưa bật gói nào: công tắc TẮT', !(await toggle().isChecked()));
     check('Chưa đổi gì: nút "Lưu" bị khoá, chưa có chữ "Đã lưu."', (await save().isDisabled()) && (await page.getByText('Đã lưu.').count()) === 0);
     check('Có chú thích về nhật ký quản trị', (await page.getByText(/Ghi nhật ký quản trị/).count()) === 1);
@@ -102,7 +103,13 @@ const state = { tenant: { ...tenant }, puts: [], putFails: false, getFails: fals
     check('Lỗi 503: công tắc vẫn ở vị trí vừa chọn (TẮT) và nút "Lưu" bấm lại được', !(await toggle().isChecked()) && (await save().isEnabled()));
     check('Lỗi 503: không hiện "Đã lưu."', (await page.getByText('Đã lưu.').count()) === 0);
     if (process.env.UI_AUDIT_OUT) await page.screenshot({ path: path.join(process.env.UI_AUDIT_OUT, 'platform-modules-error.png'), fullPage: true });
+    // Gói còn việc dở dang (#378): máy chủ từ chối, thông báo nói rõ còn bao nhiêu phiếu.
     state.putFails = false;
+    state.inUse = 'Chưa tắt được gói Xét nghiệm: còn 4 phiếu chưa xong. Báo phòng khám hoàn tất hoặc huỷ trước.';
+    await save().click();
+    await page.getByText(state.inUse).waitFor({ timeout: 10000 });
+    check('Còn phiếu dở dang: hiện đúng thông báo, công tắc giữ nguyên chỗ vừa chọn', !(await toggle().isChecked()) && !/MODULE_IN_USE/.test(await page.evaluate(() => document.body.innerText)));
+    state.inUse = null;
     await save().click();
     await page.getByText('Đã lưu.').waitFor({ timeout: 10000 });
     check('Bấm Lưu lại sau lỗi: thành công, danh sách rỗng', JSON.stringify(state.puts.at(-1)) === '{"enabled":[]}' && (await alerts().count()) === 0, JSON.stringify(state.puts.at(-1)));

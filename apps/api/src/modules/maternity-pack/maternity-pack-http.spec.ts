@@ -5,7 +5,7 @@ import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import { PrismaClient } from '@prisma/client';
 import { addDaysToDateString, CLINIC_CONFIG_READER_PORT, getVietnamDateString } from '@nexamed/core';
-import type { ClinicalOrderDetail, MaternityPackDetail, ObgynPackReport, PatientMaternityPack } from '@nexamed/shared';
+import type { ClinicalOrderDetail, MaternityPackDetail, ModulePackId, ObgynPackReport, PatientMaternityPack } from '@nexamed/shared';
 import { AppModule } from '../../app.module';
 import { DomainExceptionFilter } from '../../common/domain-exception.filter';
 import { ResponseInterceptor } from '../../common/response.interceptor';
@@ -14,6 +14,7 @@ import { seedIcd10Catalog } from '../../infrastructure/persistence/seed-icd10';
 import { MATERNITY_PACK_PRESET_ITEMS, MATERNITY_PACK_PRESET_NAME, seedMaternityPackPresetForTenant } from '../../infrastructure/persistence/seed-maternity-pack-preset';
 import { seedPermissionCatalog } from '../../infrastructure/persistence/seed-permissions';
 import { seedDefaultRolesForTenant } from '../../infrastructure/persistence/seed-tenant-roles';
+import { setTenantModulePacks } from '../../infrastructure/persistence/tenant-module.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { createE2eHelpers } from '../../testing/e2e-helpers';
 import { createTwoTenantFixture, getDefaultBranchId, SYSTEM_TEST_ACTOR, type TwoTenantFixture } from '../../testing/tenant-fixture';
@@ -183,6 +184,19 @@ describe('HTTP e2e — gói thai sản', () => {
       expect((await packInvoice(pack.invoiceId!)).status).toBe('CANCELLED');
       // Huỷ rồi thì bán lại được cho cùng thai kỳ.
       await sell(id);
+    });
+
+    it('gói thai sản còn lượt siêu âm thì không tắt được gói Hình ảnh; huỷ gói rồi tắt được, và không bán lại được lượt siêu âm', async () => {
+      const scan = ok<{ id: string }>(await post(token.admin, '/technical-services', { name: 'Siêu âm thai 2D', serviceKind: 'IMAGING', isPerformedInHouse: true, prices: [{ priceTypeCode: 'THUONG', unitCode: 'LUOT', amount: 250_000, effectiveFrom: '2020-01-01' }] })).id;
+      const setPacks = (enabled: ModulePackId[]) => privileged.$transaction((tx) => setTenantModulePacks(tx, tenantA, SYSTEM_TEST_ACTOR, enabled));
+      const buyer = await pregnant();
+      const items = [exam(2), tech(scan, 2)];
+      const pack = await sell(buyer, { items });
+      await expect(setPacks(['lab'])).rejects.toMatchObject({ code: 'MODULE_IN_USE', message: 'Chưa tắt được gói Hình ảnh & Thăm dò: còn 1 gói thai sản chưa dùng hết. Báo phòng khám hoàn tất hoặc huỷ trước.' });
+      ok(await post(token.reception, `${PACKS}/${pack.id}/cancel`, { version: pack.version, reason: 'Đổi ý' }));
+      await setPacks(['lab']);
+      expect(outcome(await post(token.reception, PACKS, { patientId: buyer, templateId: template.basic, extraDiscountPercent: 0, items, confirm: true }))).toEqual([422, 'MATERNITY_PACK_INVALID']);
+      await setPacks(['lab', 'imaging']);
     });
 
     it('thu bằng ví một phần, còn lại chuyển khoản; đánh dấu chưa thu thì gói về chờ thu', async () => {

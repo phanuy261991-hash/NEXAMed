@@ -9,6 +9,7 @@ import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
+import { RequireModulePack } from '../tenant-module/module-pack.decorator';
 import { ParaclinicalLookupService } from './paraclinical-lookup.service';
 import { ParaclinicalResultService, type ResultAccessScope } from './paraclinical-result.service';
 
@@ -36,6 +37,7 @@ export class LabResultController {
 
   @Get('queue')
   @RequirePermission('lab_result', 'read')
+  @RequireModulePack('lab')
   async queue(@Query() query: unknown, @Req() req: Request) {
     return this.service.listQueue(req.user!.tenantId, req.user!.userId, scopeOf(req), listParaclinicalQueueQuerySchema.parse(query));
   }
@@ -54,6 +56,7 @@ export class LabResultController {
 
   @Put('items/:itemId/result')
   @RequirePermission('lab_result', 'enter')
+  @RequireModulePack('lab')
   async saveResult(@Param('itemId', ParseUUIDPipe) itemId: string, @Body() body: unknown, @Req() req: Request) {
     const dto = saveParaclinicalResultRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
@@ -73,6 +76,7 @@ export class LabResultController {
   /** "Đính chính" kết quả đã duyệt: đề nghị kèm lý do (quyền Nhập của nhóm), bác sĩ có quyền Duyệt ký lại. */
   @Post('items/:itemId/result/amend')
   @RequirePermission('lab_result', 'enter')
+  @RequireModulePack('lab')
   @HttpCode(200)
   async amendResult(@Param('itemId', ParseUUIDPipe) itemId: string, @Body() body: unknown, @Req() req: Request) {
     const dto = amendParaclinicalResultRequestSchema.parse(body);
@@ -83,6 +87,7 @@ export class LabResultController {
   /** Huỷ đính chính đang soạn/chờ duyệt — khôi phục bản đã duyệt cũ. */
   @Post('items/:itemId/result/amend/cancel')
   @RequirePermission('lab_result', 'enter')
+  @RequireModulePack('lab')
   @HttpCode(200)
   async cancelAmendment(@Param('itemId', ParseUUIDPipe) itemId: string, @Req() req: Request) {
     const { userId, tenantId } = req.user!;
@@ -91,6 +96,7 @@ export class LabResultController {
 
   @Post('items/:itemId/result/approve')
   @RequirePermission('lab_result', 'approve')
+  @RequireModulePack('lab')
   @HttpCode(200)
   async approveResult(@Param('itemId', ParseUUIDPipe) itemId: string, @Body() body: unknown, @Req() req: Request) {
     const dto = saveParaclinicalResultRequestSchema.parse(body);

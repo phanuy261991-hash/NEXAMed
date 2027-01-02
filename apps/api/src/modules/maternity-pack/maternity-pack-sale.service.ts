@@ -241,7 +241,7 @@ export class MaternityPackSaleService {
     const items = inputs.map((item, index) => {
       const service = services.get(maternityServiceKey(item));
       if (!service) throw new MaternityPackInvalidError(`Dòng ${index + 1}: dịch vụ không còn trong danh mục.`);
-      if (strict && !service.isActive) throw new MaternityPackInvalidError(`${service.name} đã ngừng dùng, chọn dịch vụ khác.`);
+      if (strict && !service.isActive) throw new MaternityPackInvalidError(`${service.name} đã ngừng dùng hoặc thuộc gói chức năng chưa bật, chọn dịch vụ khác.`);
       if (strict && service.listPrice === null) throw new MaternityPackInvalidError(`${service.name} chưa có giá.`);
       return { ...item, code: service.code, name: service.name, listPrice: service.listPrice };
     });

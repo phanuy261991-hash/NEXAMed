@@ -434,7 +434,7 @@ Rồi sửa `ENCRYPTION_KEY=` trong `.env` thành khoá MỚI, cất file khoá 
 
 ### 2.3g. Bật/tắt "gói chức năng bổ sung" của một công ty đã cài (12/12/2026, `docs/DECISIONS.md` #341)
 
-Gói chức năng bổ sung (hiện có "Tiêm chủng & vắc-xin") là thứ phòng khám đăng ký thêm. **Gói không bật thì phần mềm không hiển thị gì của gói đó** (menu, tab), API trả lỗi 409. Tắt gói **không xoá dữ liệu** đã ghi; bật lại là dùng tiếp. Chỉ áp cho LAN/VPS (cài bằng `nexamed-setup`); SaaS bật ở khu quản trị (`docs/Deploy-SaaS.md` mục 7).
+Gói chức năng bổ sung (hiện có Xét nghiệm, Hình ảnh & Thăm dò, Tiêm chủng & vắc-xin) là thứ phòng khám đăng ký thêm. **Gói không bật thì phần mềm không hiển thị gì của gói đó** (menu, tab), API trả lỗi 409. Tắt gói **không xoá dữ liệu** đã ghi; bật lại là dùng tiếp. Chỉ áp cho LAN/VPS (cài bằng `nexamed-setup`); SaaS bật ở khu quản trị (`docs/Deploy-SaaS.md` mục 7).
 
 **Chọn gói lúc cài mới**: ở trình cài đặt, bước "Gói chức năng bổ sung" (giữa "Thông tin" và "Sao lưu"); không chọn gói nào thì cứ bấm "Tiếp tục". Bước "Xem lại" có dòng tóm tắt.
 
@@ -445,10 +445,13 @@ Gói chức năng bổ sung (hiện có "Tiêm chủng & vắc-xin") là thứ p
 4. Bấm "Lưu gói" (nút chỉ sáng khi có thay đổi). Thấy chữ "Đã lưu." là xong; **không** gây nâng cấp.
 5. Báo nhân viên tải lại trang (F5) để thấy thay đổi.
 6. Báo lỗi "Không đọc/đổi được gói chức năng…": kiểm Docker đang chạy rồi bấm "Thử lại".
+7. Báo "Chưa tắt được gói…: còn N phiếu chưa xong": phòng khám hoàn tất hoặc huỷ các phiếu đó rồi lưu lại. Chưa có gì bị đổi.
+
+**Nâng cấp từ bản cũ** (#378): migration tự bật sẵn gói Xét nghiệm và Hình ảnh & Thăm dò cho phòng khám đang chạy, không mất menu nào.
 
 **Cách thủ công (kỹ thuật viên)**, trong thư mục cài đặt:
 - Xem gói đang bật: đặt `TENANT_ID=<mã công ty trong config.json>`, `TENANT_MODULES_ACTION=show`, rồi `docker compose run --rm -T -e TENANT_ID -e TENANT_MODULES_ACTION migrate pnpm run db:set-tenant-modules`.
-- Đổi: như trên nhưng đặt `TENANT_MODULES=vaccination` (hoặc rỗng để tắt hết) và bỏ `TENANT_MODULES_ACTION`, thêm `-e TENANT_MODULES` vào lệnh. Dòng cuối in `NEXAMED_RESULT {"before":…,"after":…}`; chỉ dòng thật sự đổi mới ghi nhật ký.
+- Đổi: như trên nhưng đặt `TENANT_MODULES=lab,imaging,vaccination`. Danh sách này là TOÀN BỘ gói được bật: thiếu gói nào thì gói đó bị tắt và bỏ `TENANT_MODULES_ACTION`, thêm `-e TENANT_MODULES` vào lệnh. Dòng cuối in `NEXAMED_RESULT {"before":…,"after":…}`; chỉ dòng thật sự đổi mới ghi nhật ký.
 
 ### 2.4. PC không có server nội bộ — tự chạy lại sau khi khởi động lại, không cần nhân viên thao tác
 

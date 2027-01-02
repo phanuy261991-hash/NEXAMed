@@ -19,6 +19,7 @@ import { stripDiacritics } from '../../shared/format/strip-diacritics';
 import { makeDraftId } from '../../shared/make-draft-id';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { useHasPermission } from '../auth/usePermission';
+import { useServiceKindEnabled } from '../module-pack/module-pack.queries';
 import { ProcedureDialog } from '../gyn-care/ProcedureDialog';
 import { returnMaternityUsage } from '../maternity-pack/maternity-pack.api';
 import { useMaternityPackAction, usePatientMaternityPackQuery } from '../maternity-pack/maternity-pack.queries';
@@ -93,7 +94,7 @@ export function ClinicalOrderPanel({
   const serverOrder = query.data?.order ?? null;
   const [draft, setDraft] = useState<Draft>({ items: [], packages: [] });
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
-  const [mode, setMode] = useState<ClinicalOrderPerformance>('IN_HOUSE');
+  const [pickedMode, setMode] = useState<ClinicalOrderPerformance | null>(null);
   const [searchText, setSearchText] = useState('');
   /** Dòng đang được tô trong danh sách kết quả (phím ↑↓); Enter thêm đúng dòng này. */
   const [activeIndex, setActiveIndex] = useState(0);
@@ -117,8 +118,13 @@ export function ClinicalOrderPanel({
   }, [query.isSuccess, serverOrder, serverKey, loadedFor]);
 
   const servicesQuery = useTechnicalServicesQuery({ includeInactive: false });
+  const kindEnabled = useServiceKindEnabled();
+  // Dịch vụ thuộc gói chức năng chưa bật (#378) đi đúng đường của dịch vụ phòng khám không tự làm: xếp vào "Chỉ định ra ngoài".
+  const services = useMemo(() => (servicesQuery.data?.items ?? []).map((s) => (kindEnabled(s.serviceKind) ? s : { ...s, isPerformedInHouse: false })), [servicesQuery.data, kindEnabled]);
+  // Không có dịch vụ nào làm tại phòng khám thì mở sẵn "Chỉ định ra ngoài".
+  const mode: ClinicalOrderPerformance = pickedMode ?? (services.length > 0 && !services.some((s) => s.isPerformedInHouse) ? 'EXTERNAL' : 'IN_HOUSE');
   // Phòng khám chưa khai thủ thuật nào thì màn chỉ định giữ như cũ.
-  const hasProcedures = (servicesQuery.data?.items ?? []).some((s) => s.serviceKind === 'PROCEDURE');
+  const hasProcedures = services.some((s) => s.serviceKind === 'PROCEDURE');
   const kindFilter: OrderKindFilter = hasProcedures ? kind : 'ALL';
   const [searchFocused, setSearchFocused] = useState(false);
   const canOpenProcedure = useHasPermission('gyn_care', 'read');
@@ -129,12 +135,12 @@ export function ClinicalOrderPanel({
     // Chọn một nhóm rồi thì bấm vào ô tìm là thấy ngay dịch vụ của nhóm.
     if (search === '' && kindFilter === 'ALL') return [];
     const needle = stripDiacritics(search);
-    return (servicesQuery.data?.items ?? [])
+    return services
       .filter((s) => kindFilter === 'ALL' || s.serviceKind === kindFilter)
       .filter((s) => [s.code, s.name, s.shortName ?? ''].some((f) => stripDiacritics(f).includes(needle)))
       .filter((s) => !draft.items.some((d) => d.technicalServiceId === s.id && d.performance === (s.isPerformedInHouse && mode === 'IN_HOUSE' ? 'IN_HOUSE' : 'EXTERNAL')))
       .slice(0, search === '' ? 50 : 8);
-  }, [search, servicesQuery.data, draft.items, mode, kindFilter]);
+  }, [search, services, draft.items, mode, kindFilter]);
 
   const dirty = loadedFor === serverKey && signature(draft) !== signature(fromServer(serverOrder));
   /** Dòng khách từ chối ở quầy (#280): chỉ ĐỌC, lấy thẳng từ server — không nằm trong bản nháp nên không bao giờ bị gửi lại lúc Lưu. */

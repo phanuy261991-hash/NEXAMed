@@ -669,3 +669,16 @@ Chủ dự án duyệt mockup 31/12/2026 (https://claude.ai/artifact/5xtiGZx7Ftx
 - **Chỉ đổi nhãn và thêm câu nhắc** ở form Sửa chi nhánh, form Thêm công ty và trình cài đặt. Mã lưu vẫn là `general`, không migration, chi nhánh đang chạy không đổi.
 - **Tiêm chủng không phụ thuộc loại phòng khám**: đó là gói bổ sung của công ty (#341), vì phòng khám không có Nhi khoa vẫn tiêm cho người lớn.
 - Test: `branch-specialty.spec.ts`, `profiles.spec.ts`, năm kịch bản `*-specialty-*.cjs` và `care-episode-check.cjs`.
+
+## 378 — Gói Xét nghiệm, Hình ảnh & Thăm dò; hướng mã bản quyền (02/01/2027, chủ dự án chốt và duyệt mockup)
+
+Kế hoạch đủ: `docs/product/module-pack-plan.md`. Xong lát 1 (hai gói); Nhiều chi nhánh và mã bản quyền chưa viết mã.
+
+- **Chặn theo loại dịch vụ, không theo màn hình**: `LAB` cần gói `lab`; `IMAGING`, `FUNCTIONAL` cần `imaging`; thủ thuật không cần gói. Bảng ánh xạ `SERVICE_KIND_MODULE_PACK`. Chỉ kiểm dòng làm tại chỗ thêm mới; dòng cũ của phiếu đang mở và chỉ định ra ngoài không bị chặn.
+- **Đọc và in kết quả không chặn theo gói**; hàng đợi, nhập, duyệt, đính chính, lấy mẫu, gửi đối tác thì có (409 `MODULE_NOT_ENABLED`). Công nợ cũ với đối tác vẫn xem được.
+- **Chặn tắt gói** (409 `MODULE_IN_USE`) khi còn phiếu chưa trả kết quả, kết quả đang đính chính, hoặc gói thai sản còn lượt của loại đó; tính mọi chi nhánh, chỉ nêu số lượng. Bị chặn thì cả lần lưu không đổi gì.
+- **Nâng cấp**: migration bật sẵn hai gói cho mọi công ty đang có. Công ty tạo mới phải chọn.
+- **Dữ liệu gói là CHUNG cả công ty**, không theo chi nhánh.
+- **Mã bản quyền (lát 3)** chỉ cho bản cài tại phòng khám, SaaS không dùng. Hai loại: vĩnh viễn (mua đứt, được nâng cấp 12 tháng kể từ ngày mua, quá hạn vẫn dùng mãi bản đang chạy) và có thời hạn; gắn mã máy, đổi máy phải cấp lại mã và gói bổ sung khoá ngay, không có thời gian dùng tạm (chủ dự án chọn, phương án kia là 14 ngày).
+- **Hai lỗi tìm thấy khi thử**: `@RequireModulePack` đặt dưới `@UseGuards(JwtAuthGuard…)` ở cấp controller thì chạy trước bước đăng nhập, mọi yêu cầu bị 401; web đoán "gói tắt" lúc chưa tải xong thì lặng lẽ xếp dịch vụ tại chỗ ra ngoài (nay coi là có gói, máy chủ chặn thật).
+- Test: `paraclinical-pack-http.spec.ts`, `maternity-pack-http.spec.ts`, `platform-saas-http.spec.ts`, `scripts/ui-audit/paraclinical-pack-check.cjs`.

@@ -233,14 +233,14 @@ Menu: Cận lâm sàng › Xét nghiệm (`/paraclinical/lab`), CĐHA & Thăm d�
 
 | Mã | Chức năng | Làm được gì | Điều kiện |
 |---|---|---|---|
-| CL-01 | Chỉ định làm tại phòng khám | Chọn dịch vụ lẻ hoặc theo gói, tự lên tiền | |
+| CL-01 | Chỉ định làm tại phòng khám | Chọn dịch vụ lẻ hoặc theo gói, tự lên tiền. Dịch vụ thuộc gói chưa mua tự vào nhóm ra ngoài | Theo gói của từng loại dịch vụ |
 | CL-02 | Chỉ định làm bên ngoài | In phiếu, không tính tiền | |
-| CL-03 | Lấy mẫu và in tem | Chia ống theo loại mẫu, in tem mã vạch, quét ống, lấy lại mẫu hỏng | |
-| CL-04 | Nhập kết quả xét nghiệm | Tự đánh dấu cao thấp theo tuổi và giới | |
-| CL-05 | Nhập kết quả chẩn đoán hình ảnh, thăm dò | Mẫu mô tả sẵn, đính ảnh, in. Siêu âm sản phụ khoa có ô số riêng, xem KB-20 | |
-| CL-06 | Tệp DICOM | Đính tệp gốc và xem ngay trên trình duyệt | Công tắc |
-| CL-07 | Duyệt và đính chính kết quả | Bác sĩ thấy ngay kết quả đã duyệt | |
-| CL-08 | Gửi mẫu cho đối tác | Lập đợt gửi, nhận tệp kết quả, duyệt, trả lại mẫu. Kết quả về thai (NIPT) phải xác nhận tệp không ghi giới tính mới duyệt được | Công tắc |
+| CL-03 | Lấy mẫu và in tem | Chia ống theo loại mẫu, in tem mã vạch, quét ống, lấy lại mẫu hỏng | Gói Xét nghiệm |
+| CL-04 | Nhập kết quả xét nghiệm | Tự đánh dấu cao thấp theo tuổi và giới | Gói Xét nghiệm |
+| CL-05 | Nhập kết quả chẩn đoán hình ảnh, thăm dò | Mẫu mô tả sẵn, đính ảnh, in. Siêu âm sản phụ khoa có ô số riêng, xem KB-20 | Gói Hình ảnh & Thăm dò |
+| CL-06 | Tệp DICOM | Đính tệp gốc và xem ngay trên trình duyệt | Gói Hình ảnh & Thăm dò, công tắc |
+| CL-07 | Duyệt và đính chính kết quả | Bác sĩ thấy ngay kết quả đã duyệt | Gói của loại dịch vụ |
+| CL-08 | Gửi mẫu cho đối tác | Lập đợt gửi, nhận tệp kết quả, duyệt, trả lại mẫu. Kết quả về thai (NIPT) phải xác nhận tệp không ghi giới tính mới duyệt được | Gói Xét nghiệm, công tắc |
 | CL-09 | Tra cứu phiếu chỉ định | Theo ngày, bệnh nhân, trạng thái | |
 | CL-10 | Tra cứu kết quả | Xem và in lại. Kết quả HIV, giang mai che với người không có quyền ở hồ sơ, màn khám và bản in | Che: khai ở Chỉ số xét nghiệm |
 
@@ -453,10 +453,12 @@ Vị trí: Quản trị › Cấu hình hệ thống. Mỗi phòng khám tự ch
 
 ## 5. Gói bổ sung và loại phòng khám
 
-Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính tiền, **loại phòng khám** chọn theo từng chi nhánh, bật được nhiều loại cùng lúc và không tính tiền.
+Hai thứ này khác nhau: **gói** áp cho cả công ty và là thứ tính tiền (gói Xét nghiệm, Hình ảnh & Thăm dò không tắt được khi còn phiếu chưa xong), **loại phòng khám** chọn theo từng chi nhánh, bật được nhiều loại cùng lúc và không tính tiền.
 
 | | Bật ở đâu | Thêm chức năng |
 |---|---|---|
+| Gói Xét nghiệm | Trình cài đặt, hoặc Khu quản trị nền tảng với SaaS | CL-01 cho xét nghiệm, CL-03, CL-04, CL-07, CL-08. Không có gói: vẫn in phiếu chỉ định ra ngoài, kết quả cũ vẫn xem và in được |
+| Gói Hình ảnh & Thăm dò | Như trên | CL-01 cho siêu âm, X-quang, thăm dò; CL-05, CL-06, CL-07, KB-20 |
 | Gói Tiêm chủng & vắc-xin | Trình cài đặt, hoặc Khu quản trị nền tảng với SaaS | Cả nhóm TC, BC-06 |
 | Loại Khám tổng quát | Mặc định của chi nhánh | Không thêm. Phòng khám có khám nhi hoặc sản thì đánh dấu thêm loại tương ứng |
 | Loại Nhi khoa | Cấu hình chi nhánh | BN-11, BN-12, vòng đầu ở TN-05, cân nặng nhập tới 10 g, báo cáo mùa bệnh và tỷ lệ quay lại mở sẵn "Dưới 16 tuổi" |

@@ -11,8 +11,9 @@
 - **Quản trị viên xem được trang Theo dõi phụ khoa** và ghi cuộc gọi; chỉ thấy ngày cần hẹn, không thấy kết quả hay biện pháp tránh thai.
 - Bỏ câu "Chưa có..." hiện sai khi thật ra chưa tải được: bác sĩ ở Tiếp nhận, Dị nguyên, Khoa/Phòng, Chỉ số xét nghiệm.
 - **Loại phòng khám "Đa khoa" đổi tên thành "Khám tổng quát"**, kèm câu nhắc đánh dấu thêm Nhi khoa, Sản phụ khoa nếu phòng khám có khám (#377). Phòng khám đang chạy giữ nguyên loại đã chọn.
+- **Hai gói chức năng mới: Xét nghiệm, Hình ảnh & Thăm dò** (#378). Phòng khám đang chạy được bật sẵn cả hai khi nâng cấp. Không có gói thì ẩn menu của gói đó, bác sĩ vẫn in phiếu chỉ định ra ngoài, kết quả cũ vẫn xem và in được. Còn phiếu chưa xong thì không tắt được gói.
 - Kịch bản kiểm mới `api-failure-sweep.cjs`, `access-state-sweep.cjs`; sửa năm kịch bản báo cáo, `error-states.cjs`, `error-sweep.cjs` chạy được qua IP LAN.
-- Không cần migration.
+- Nâng cấp cần `pnpm db:deploy` (#378).
 
 ## 31/12/2026 (phần 4) — Che mã bệnh nhạy cảm, phiếu thủ thuật vào bệnh án in
 

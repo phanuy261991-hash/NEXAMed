@@ -24,7 +24,7 @@ export class AntenatalScheduleRepository {
   }
 
   findServices(tx: Prisma.TransactionClient, tenantId: string, ids: string[]) {
-    return tx.technicalService.findMany({ where: { tenantId, id: { in: ids }, deletedAt: null }, select: { id: true, name: true, isActive: true, isPerformedInHouse: true } });
+    return tx.technicalService.findMany({ where: { tenantId, id: { in: ids }, deletedAt: null }, select: { id: true, name: true, isActive: true, isPerformedInHouse: true, serviceKind: true } });
   }
 
   listMarks(tx: Prisma.TransactionClient, tenantId: string, careEpisodeIds: string[]): Promise<CareEpisodeMilestone[]> {

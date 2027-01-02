@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma, ServicePackage, ServicePackageItem } from '@prisma/client';
 import { computePriceListStatus, computeServicePackagePrice, ConcurrentModificationError, getVietnamDateString } from '@nexamed/core';
+import { isServiceKindEnabled, technicalServiceKindSchema } from '@nexamed/shared';
 import type {
   CreateServicePackageRequest,
   ListServicePackagesQuery,
@@ -14,6 +15,7 @@ import type {
 } from '@nexamed/shared';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
+import { readEnabledModulePacks } from '../../infrastructure/persistence/tenant-module.helper';
 import type { RequestMeta } from '../../common/request-meta';
 import { BusinessCodeService } from '../clinic/business-code.service';
 import { ReferenceCatalogRepository } from '../reference-catalog/reference-catalog.repository';
@@ -50,7 +52,13 @@ export class ServicePackageService {
       const rows = await this.repository.list(tx, tenantId, { search: query.search, includeInactive: true });
       const summaries = await this.buildSummaries(tx, tenantId, rows);
       // orderableOnly: CHỈ gói dùng được HÔM NAY (bật + trong khoảng hiệu lực); mặc định ẩn gói đã ngừng.
-      const items = query.orderableOnly ? summaries.filter((s) => s.status === 'ACTIVE') : query.includeInactive ? summaries : summaries.filter((s) => s.isActive);
+      if (query.orderableOnly) {
+        // Gói có dịch vụ thuộc gói chức năng chưa bật thì không chỉ định được (#378).
+        const packs = await readEnabledModulePacks(tx, tenantId);
+        const blocked = await this.repository.listIdsContainingKinds(tx, tenantId, technicalServiceKindSchema.options.filter((k) => !isServiceKindEnabled(k, packs)));
+        return { items: summaries.filter((s) => s.status === 'ACTIVE' && !blocked.has(s.id)) };
+      }
+      const items = query.includeInactive ? summaries : summaries.filter((s) => s.isActive);
       return { items };
     });
   }

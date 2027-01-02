@@ -9,7 +9,7 @@ import { InitialsAvatar } from '../../shared/ui/dashboard/InitialsAvatar';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { useHasPermission } from '../auth/usePermission';
-import { useLabPartnerEnabledQuery } from '../clinic/clinic.queries';
+import { useLabPartnerActive } from '../module-pack/module-pack.queries';
 import { formatWaitDuration } from '../paraclinical-result/paraclinical-result-labels';
 import { LabPartnerResultDialog } from './LabPartnerResultDialog';
 import { useLabPartnerAwaitingQuery } from './lab-partner.queries';
@@ -22,7 +22,7 @@ const PARTNER_QUEUE_PATH = '/paraclinical/partner';
  * (chấm số menu, hàng đợi, danh sách). Ẩn hẳn khi phòng khám tắt "Dùng đối tác xét nghiệm" hoặc người dùng không có quyền xem. Nhận dữ liệu qua tham số, dùng được ở màn khác.
  */
 export function LabPartnerAwaitingBlock({ variant, encounterId, mine = false }: { variant: 'encounter' | 'dashboard'; encounterId?: string; mine?: boolean }) {
-  const featureEnabled = useLabPartnerEnabledQuery().data?.enabled === true;
+  const featureEnabled = useLabPartnerActive();
   const canRead = useHasPermission('lab_partner', 'read');
   const canApprove = useHasPermission('lab_result', 'approve');
   const canReturn = useHasPermission('lab_partner', 'receive');

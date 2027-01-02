@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
+import type { ModulePackId } from '@nexamed/shared';
 
 export const SYSTEM_TEST_ACTOR = '00000000-0000-0000-0000-000000000000';
 
@@ -30,8 +31,9 @@ export interface TwoTenantFixture {
  * mục Chống trùng lặp). Không retrofit 4 spec đó (đã pass, đã hiểu rõ pattern cũ) — dùng cho
  * test HTTP e2e và module nghiệp vụ mới từ S2 trở đi; xem cách dùng trong
  * `src/modules/iam/auth-login-http.spec.ts`.
+ * `modulePacks`: gói chức năng bật sẵn cho cả hai công ty (#378); truyền `[]` khi spec thử chính trạng thái chưa bật.
  */
-export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 'Test'): Promise<TwoTenantFixture> {
+export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 'Test', modulePacks: readonly ModulePackId[] = ['lab', 'imaging']): Promise<TwoTenantFixture> {
   const tenantA = await prisma.tenant.create({
     data: { name: `${namePrefix} A ${randomUUID()}`, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR },
   });
@@ -44,6 +46,10 @@ export async function createTwoTenantFixture(prisma: PrismaClient, namePrefix = 
     data: tenantIds.flatMap((tenantId) =>
       [{ code: 'U01', name: 'Uống' }, { code: 'TEST_ROUTE', name: 'Uống' }].map((r) => ({ tenantId, category: 'DRUG_ROUTE', ...r, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR })),
     ),
+  });
+
+  await prisma.tenantModule.createMany({
+    data: tenantIds.flatMap((tenantId) => modulePacks.map((moduleCode) => ({ tenantId, moduleCode, isEnabled: true, createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR }))),
   });
 
   return {

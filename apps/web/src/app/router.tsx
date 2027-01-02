@@ -232,18 +232,18 @@ export const router = createBrowserRouter([
       // Cận lâm sàng GĐ4, tách 2 menu (#215): mỗi nhóm có hàng đợi + màn nhập/duyệt kết quả riêng, gác bằng quyền của đúng nhóm (`lab_result` / `imaging_result`).
       // Màn nhập vào từ hàng đợi, không có mục sidebar riêng. `key` buộc React dựng lại trang (và bỏ bộ lọc cũ) khi chuyển giữa 2 nhóm.
       { path: 'paraclinical/queue', element: <Navigate to="/paraclinical/lab" replace /> },
-      { path: 'paraclinical/lab', element: <RequirePermissionRoute module="lab_result" action="read"><ParaclinicalQueuePage key="lab" group="lab" /></RequirePermissionRoute> },
-      { path: 'paraclinical/lab/items/:itemId', element: <RequirePermissionRoute module="lab_result" action="read"><ParaclinicalResultPage key="lab" group="lab" /></RequirePermissionRoute> },
-      { path: 'paraclinical/imaging', element: <RequirePermissionRoute module="imaging_result" action="read"><ParaclinicalQueuePage key="imaging" group="imaging" /></RequirePermissionRoute> },
+      { path: 'paraclinical/lab', element: <RequirePermissionRoute module="lab_result" action="read"><ModulePackGate packId="lab"><ParaclinicalQueuePage key="lab" group="lab" /></ModulePackGate></RequirePermissionRoute> },
+      { path: 'paraclinical/lab/items/:itemId', element: <RequirePermissionRoute module="lab_result" action="read"><ModulePackGate packId="lab"><ParaclinicalResultPage key="lab" group="lab" /></ModulePackGate></RequirePermissionRoute> },
+      { path: 'paraclinical/imaging', element: <RequirePermissionRoute module="imaging_result" action="read"><ModulePackGate packId="imaging"><ParaclinicalQueuePage key="imaging" group="imaging" /></ModulePackGate></RequirePermissionRoute> },
       { path: 'vaccination/queue', element: <RequirePermissionRoute module="vaccination" action="administer"><VaccinationQueuePage /></RequirePermissionRoute> },
       { path: 'vaccination/watch', element: <RequirePermissionRoute module="vaccination" action="administer"><VaccinationWatchPage /></RequirePermissionRoute> },
       { path: 'vaccination/plan', element: <RequirePermissionRoute module="vaccine_plan" action="read"><ModulePackGate packId="vaccination"><VaccinePlanPage /></ModulePackGate></RequirePermissionRoute> },
       { path: 'vaccination/plan/estimates/:id', element: <RequirePermissionRoute module="vaccine_plan" action="read"><ModulePackGate packId="vaccination"><VaccineEstimatePage /></ModulePackGate></RequirePermissionRoute> },
       { path: 'vaccination/packs', element: <RequirePermissionRoute module="vaccine_pack" action="sell"><VaccinePackSalePage /></RequirePermissionRoute> },
-      { path: 'paraclinical/partner', element: <RequirePermissionRoute module="lab_partner" action="read"><LabPartnerQueuePage /></RequirePermissionRoute> },
+      { path: 'paraclinical/partner', element: <RequirePermissionRoute module="lab_partner" action="read"><ModulePackGate packId="lab"><LabPartnerQueuePage /></ModulePackGate></RequirePermissionRoute> },
       { path: 'paraclinical/orders', element: <RequirePermissionRoute module="clinical_order" action="read"><ClinicalOrderBookPage /></RequirePermissionRoute> },
       { path: 'paraclinical/results', element: <RequireAnyPermissionRoute permissions={PARACLINICAL_LOOKUP_PERMISSIONS}><ParaclinicalResultLookupPage /></RequireAnyPermissionRoute> },
-      { path: 'paraclinical/imaging/items/:itemId', element: <RequirePermissionRoute module="imaging_result" action="read"><ParaclinicalResultPage key="imaging" group="imaging" /></RequirePermissionRoute> },
+      { path: 'paraclinical/imaging/items/:itemId', element: <RequirePermissionRoute module="imaging_result" action="read"><ModulePackGate packId="imaging"><ParaclinicalResultPage key="imaging" group="imaging" /></ModulePackGate></RequirePermissionRoute> },
       // Thu ngân cơ bản (Sprint 5/6) — không có mục sidebar riêng cho chi tiết (cùng cách
       // patient/appointment/encounter detail không có mục sidebar riêng).
       { path: 'billing', element: <RequirePermissionRoute module="invoice" action="read"><InvoiceListPage /></RequirePermissionRoute> },

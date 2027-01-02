@@ -51,7 +51,7 @@ export function validateTemplate(form: TemplateForm, services: readonly Maternit
   if (form.rows.length === 0) issues.items = 'Gói cần ít nhất một dịch vụ.';
   for (const row of form.rows) {
     const stopped = form.isActive && row.ref !== '' && services.find((s) => serviceValue(s) === serviceValue(row))?.isActive === false;
-    const issue = stopped ? 'Dịch vụ đã ngừng dùng, chọn dịch vụ khác.' : rowIssue(row, form.rows.filter((r) => r !== row), { needRef: form.isActive || row.name === '', needPrice: form.isActive });
+    const issue = stopped ? 'Dịch vụ đã ngừng dùng hoặc thuộc gói chưa bật, chọn dịch vụ khác.' : rowIssue(row, form.rows.filter((r) => r !== row), { needRef: form.isActive || row.name === '', needPrice: form.isActive });
     if (issue) issues.rows[row.key] = issue;
   }
   return issues;

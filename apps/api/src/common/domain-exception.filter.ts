@@ -95,6 +95,7 @@ const DOMAIN_ERROR_STATUS: Record<string, number> = {
   ADVICE_TEMPLATE_DUPLICATE_NAME: HttpStatus.CONFLICT,
   // Gói chức năng bổ sung chưa bật cho công ty (#341) — trạng thái cấu hình hiện có không cho thao tác: 409.
   MODULE_NOT_ENABLED: HttpStatus.CONFLICT,
+  MODULE_IN_USE: HttpStatus.CONFLICT,
   // Danh mục vắc-xin (docs/DECISIONS.md #341) — tên trùng là xung đột trạng thái hiện có.
   VACCINE_DUPLICATE_NAME: HttpStatus.CONFLICT,
   VACCINE_PRODUCT_ALREADY_LINKED: HttpStatus.CONFLICT,

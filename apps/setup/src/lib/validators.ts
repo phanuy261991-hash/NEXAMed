@@ -40,7 +40,7 @@ export const SPECIALTY_LABEL = { general: 'Khám tổng quát', pediatric: 'Nhi 
 export type ClinicSpecialty = keyof typeof SPECIALTY_LABEL;
 
 /** "Gói chức năng bổ sung" theo công ty (#341) — khai báo lại như `SPECIALTY_LABEL` (trình cài đặt không import `@nexamed/shared`); spec chống lệch ở `validators.spec.ts`. Không chọn gói nào là hợp lệ. */
-export const MODULE_PACK_LABEL = { vaccination: 'Tiêm chủng & vắc-xin' } as const;
+export const MODULE_PACK_LABEL = { lab: 'Xét nghiệm', imaging: 'Hình ảnh & Thăm dò', vaccination: 'Tiêm chủng & vắc-xin' } as const;
 export type ModulePackId = keyof typeof MODULE_PACK_LABEL;
 
 export function validateModules(input: unknown): Validation<ModulePackId[]> {

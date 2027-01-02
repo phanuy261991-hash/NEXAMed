@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODULE_PACK_IDS, MODULE_PACK_OPTIONS, enabledModulePacksSchema, modulePackLabel, resolveEnabledModulePacks } from './module-pack';
+import { MODULE_PACK_IDS, MODULE_PACK_OPTIONS, enabledModulePacksSchema, isServiceKindEnabled, modulePackLabel, resolveEnabledModulePacks } from './module-pack';
 
 describe('gói chức năng bổ sung theo công ty (module-pack)', () => {
   it('mỗi mã đều có nhãn + mô tả, đúng thứ tự khai báo', () => {
@@ -16,7 +16,16 @@ describe('gói chức năng bổ sung theo công ty (module-pack)', () => {
     expect(enabledModulePacksSchema.safeParse([]).success).toBe(true);
     expect(enabledModulePacksSchema.safeParse(['vaccination']).success).toBe(true);
     expect(enabledModulePacksSchema.safeParse(['vaccination', 'vaccination']).success).toBe(false);
-    expect(enabledModulePacksSchema.safeParse(['lab']).success).toBe(false);
+    expect(enabledModulePacksSchema.safeParse(['khong-co']).success).toBe(false);
+  });
+
+  it('loại dịch vụ cần gói nào để làm tại phòng khám; thủ thuật không cần gói', () => {
+    const kinds = ['LAB', 'IMAGING', 'FUNCTIONAL', 'PROCEDURE'] as const;
+    const allowed = (packs: Parameters<typeof isServiceKindEnabled>[1]) => kinds.filter((k) => isServiceKindEnabled(k, packs));
+    expect(allowed([])).toEqual(['PROCEDURE']);
+    expect(allowed(['lab'])).toEqual(['LAB', 'PROCEDURE']);
+    expect(allowed(['imaging'])).toEqual(['IMAGING', 'FUNCTIONAL', 'PROCEDURE']);
+    expect(allowed(['lab', 'imaging'])).toEqual([...kinds]);
   });
 
   it('chỉ tính dòng đang bật; mã lạ và dòng trùng bị bỏ qua; không có dòng = không gói nào', () => {

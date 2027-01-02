@@ -6,6 +6,8 @@ import { seedPermissionCatalog } from '../src/infrastructure/persistence/seed-pe
 import { seedDefaultRolesForTenant } from '../src/infrastructure/persistence/seed-tenant-roles';
 import { seedTenantDefaultCatalogs } from '../src/infrastructure/persistence/seed-tenant-catalogs';
 import { seedTenantStarterCatalogs } from '../src/infrastructure/persistence/seed-starter-catalogs';
+import { setTenantModulePacks } from '../src/infrastructure/persistence/tenant-module.helper';
+import { MODULE_PACK_IDS } from '@nexamed/shared';
 
 /**
  * Script CHỈ dùng cho máy dev — tạo một tenant + một tài khoản `clinic_admin` để đăng nhập thử
@@ -65,6 +67,7 @@ async function main() {
     await seedDefaultRolesForTenant(prisma, tenant.id, SYSTEM_ACTOR);
     await seedTenantDefaultCatalogs(prisma, tenant.id, SYSTEM_ACTOR);
     await seedTenantStarterCatalogs(prisma, tenant.id, SYSTEM_ACTOR);
+    await prisma.$transaction((tx) => setTenantModulePacks(tx, tenant.id, SYSTEM_ACTOR, MODULE_PACK_IDS));
     const adminRole = await prisma.role.findFirstOrThrow({ where: { tenantId: tenant.id, name: 'clinic_admin' } });
     await prisma.userRole.create({
       data: {

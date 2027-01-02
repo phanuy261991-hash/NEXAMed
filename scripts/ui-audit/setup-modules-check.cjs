@@ -88,14 +88,14 @@ const service = {
     check('Bước gói: lời dẫn đúng mockup', (await page.getByText('Gói không chọn sẽ không hiển thị bất cứ thứ gì trong phần mềm.').count()) === 1);
     check('Bước gói: có thẻ "Tiêm chủng & vắc-xin" và thẻ chỗ giữ "Các gói khác"', (await pack().count()) === 1 && (await page.getByText('Các gói khác').count()) === 1);
     check('Bước gói: mặc định KHÔNG chọn gói nào', (await pack().getAttribute('aria-checked')) === 'false');
-    check('Bước gói: thẻ liệt kê 4 mục chức năng', (await page.locator('[data-module] li').count()) === 4);
+    check('Bước gói: thẻ liệt kê 4 mục chức năng', (await page.locator('[data-module="vaccination"] li').count()) === 4);
     check('Bước gói: có chú thích "Cấu hình gói"', (await page.getByText(/chế độ "Cấu hình gói"/).count()) === 1);
 
     await pack().click();
     if (process.env.UI_AUDIT_OUT) await page.screenshot({ path: path.join(process.env.UI_AUDIT_OUT, 'setup-modules-install.png') });
-    check('Bấm thẻ: được chọn (aria-checked=true, có dấu tích)', (await pack().getAttribute('aria-checked')) === 'true' && (await page.locator('[data-module] .tick').innerText()) === '✓');
+    check('Bấm thẻ: được chọn (aria-checked=true, có dấu tích)', (await pack().getAttribute('aria-checked')) === 'true' && (await page.locator('[data-module="vaccination"] .tick').innerText()) === '✓');
     await pack().click();
-    check('Bấm lần nữa: bỏ chọn', (await pack().getAttribute('aria-checked')) === 'false' && (await page.locator('[data-module] .tick').innerText()) === '');
+    check('Bấm lần nữa: bỏ chọn', (await pack().getAttribute('aria-checked')) === 'false' && (await page.locator('[data-module="vaccination"] .tick').innerText()) === '');
     await pack().click();
     await next(); // → Sao lưu
     await page.fill('#f_backupDir', 'D:\\NEXAMed-backup');

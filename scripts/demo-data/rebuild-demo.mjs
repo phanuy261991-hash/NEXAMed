@@ -79,7 +79,7 @@ if (existsSync(storage)) for (const f of readdirSync(storage)) rmSync(join(stora
 
 // ---------- 2. Công ty mới ----------
 step('Tạo công ty "Phòng khám Đa khoa Hòa Hưng" và quản trị hoangnam');
-const created = run('pnpm', ['--filter', '@nexamed/api', 'run', 'db:seed:pilot-tenant'], { env: { TENANT_NAME: 'Phòng khám Đa khoa Hòa Hưng', ADMIN_USERNAME: 'hoangnam', ADMIN_FULL_NAME: 'Lê Hoàng Nam', ADMIN_PASSWORD: PASSWORD }, quiet: true });
+const created = run('pnpm', ['--filter', '@nexamed/api', 'run', 'db:seed:pilot-tenant'], { env: { TENANT_NAME: 'Phòng khám Đa khoa Hòa Hưng', ADMIN_USERNAME: 'hoangnam', ADMIN_FULL_NAME: 'Lê Hoàng Nam', ADMIN_PASSWORD: PASSWORD, TENANT_MODULES: 'lab,imaging' }, quiet: true });
 const result = created.out.split('\n').find((l) => l.startsWith('NEXAMED_RESULT'));
 if (!result) throw new Error('Không đọc được tenantId từ db:seed:pilot-tenant:\n' + created.out.slice(-800));
 const tenantId = JSON.parse(result.replace('NEXAMED_RESULT', '').trim()).tenantId;

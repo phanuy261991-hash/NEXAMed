@@ -15,7 +15,8 @@ import { generateTotpSecret, totpAt } from '../../infrastructure/crypto/totp';
 import { seedPermissionCatalog } from '../../infrastructure/persistence/seed-permissions';
 import { seedDefaultRolesForTenant } from '../../infrastructure/persistence/seed-tenant-roles';
 import { createE2eHelpers } from '../../testing/e2e-helpers';
-import { createTwoTenantFixture, type TwoTenantFixture } from '../../testing/tenant-fixture';
+import { seedClsResult } from '../../testing/cls-result-fixture';
+import { createTwoTenantFixture, getDefaultBranchId, SYSTEM_TEST_ACTOR, type TwoTenantFixture } from '../../testing/tenant-fixture';
 
 /**
  * HTTP e2e — Đợt 4 SaaS (docs/DECISIONS.md #237): nhận biết công ty theo tên miền phụ, cô lập giữa các công ty, khu quản trị nền tảng (đăng nhập mật khẩu + OTP, tạo công ty,
@@ -292,8 +293,8 @@ describe('HTTP e2e — SaaS: tên miền phụ, cô lập công ty, khu quản t
     const tenantFId = created.body.data.tenant.id as string;
     fixture.trackTenant(tenantFId);
     expect(created.body.data.tenant.enabledModules).toEqual(['vaccination']);
-    // Công ty A (không chọn gói) không có gói nào; công ty thường không bị ảnh hưởng.
-    expect((await P().get(`/platform/tenants/${fixture.tenantA.id}`, platformToken)).body.data.enabledModules).toEqual([]);
+    // Công ty A giữ đúng các gói của mình.
+    expect((await P().get(`/platform/tenants/${fixture.tenantA.id}`, platformToken)).body.data.enabledModules).toEqual(['lab', 'imaging']);
 
     const badPut = await P().put(`/platform/tenants/${tenantFId}/modules`, { enabled: ['vaccination', 'vaccination'] }, platformToken);
     expect(badPut.status).toBe(400);
@@ -321,6 +322,17 @@ describe('HTTP e2e — SaaS: tên miền phụ, cô lập công ty, khu quản t
     expect(tenantAudit.map((a) => a.afterJson)).toEqual([{ enabled: ['vaccination'] }, { enabled: [] }, { enabled: ['vaccination'] }]);
     const platformAudit = await ctx.privileged.platformAuditLog.count({ where: { targetTenantId: tenantFId, action: 'platform.tenant_modules_changed' } });
     expect(platformAudit).toBe(2);
+
+    // Còn phiếu siêu âm chưa xong (#378): không tắt được, không đổi gì, không ghi nhật ký.
+    const withImaging = await P().put(`/platform/tenants/${tenantFId}/modules`, { enabled: ['imaging', 'vaccination'] }, platformToken);
+    expect(withImaging.body.data.enabledModules).toEqual(['imaging', 'vaccination']);
+    const patient = await ctx.privileged.patient.create({ data: { tenantId: tenantFId, patientCode: 'BN-GOI-1', fullName: 'Người bệnh thử', dob: new Date('1990-01-01'), gender: 'female', phone: '0900000001', createdBy: SYSTEM_TEST_ACTOR, updatedBy: SYSTEM_TEST_ACTOR } });
+    await seedClsResult(ctx.privileged, { tenantId: tenantFId, branchId: await getDefaultBranchId(ctx.privileged, tenantFId), patientId: patient.id, serviceName: 'Siêu âm thử', images: [], signed: false });
+    const inUse = await P().put(`/platform/tenants/${tenantFId}/modules`, { enabled: [] }, platformToken);
+    expect([inUse.status, inUse.body.error.code]).toEqual([409, 'MODULE_IN_USE']);
+    expect(inUse.body.error.message).toBe('Chưa tắt được gói Hình ảnh & Thăm dò: còn 1 phiếu chưa xong. Báo phòng khám hoàn tất hoặc huỷ trước.');
+    expect((await P().get(`/platform/tenants/${tenantFId}`, platformToken)).body.data.enabledModules).toEqual(['imaging', 'vaccination']);
+    expect(await ctx.privileged.platformAuditLog.count({ where: { targetTenantId: tenantFId, action: 'platform.tenant_modules_changed' } })).toBe(3);
   }, 120_000);
 
   it('danh sách + chi tiết: chỉ số đếm vận hành, lọc theo trạng thái và từ khoá, không có dữ liệu bệnh nhân', async () => {

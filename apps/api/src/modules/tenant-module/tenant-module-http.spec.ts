@@ -72,7 +72,7 @@ describe('HTTP e2e — gói chức năng bổ sung theo công ty (tenant_module)
 
     privileged = new PrismaClient({ datasources: { db: { url: process.env.MIGRATE_DATABASE_URL } } });
     await privileged.$connect();
-    fixture = await createTwoTenantFixture(privileged, 'Module pack e2e');
+    fixture = await createTwoTenantFixture(privileged, 'Module pack e2e', []);
     await seedPermissionCatalog(privileged);
     await seedDefaultRolesForTenant(privileged, fixture.tenantA.id, SYSTEM_TEST_ACTOR);
     await seedDefaultRolesForTenant(privileged, fixture.tenantB.id, SYSTEM_TEST_ACTOR);

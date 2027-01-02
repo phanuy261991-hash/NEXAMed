@@ -69,8 +69,8 @@ import {
 import { DOCTOR_QUEUE_ROLES } from '../../features/auth/workflow-roles';
 import { useVaccinationInteropEnabled } from '../../features/vaccination-interop/vaccination-interop.queries';
 import { useLabPartnerCountsQuery } from '../../features/lab-partner/lab-partner.queries';
-import { useModulePackEnabled } from '../../features/module-pack/module-pack.queries';
-import { useAllowStaffSelfScheduleEnabledQuery, useFollowUpFeatureEnabledQuery, useLabPartnerEnabledQuery, useSidebarAutoCollapseEnabledQuery, useStockRequestEnabledQuery } from '../../features/clinic/clinic.queries';
+import { useLabPartnerActive, useModulePackEnabled } from '../../features/module-pack/module-pack.queries';
+import { useAllowStaffSelfScheduleEnabledQuery, useFollowUpFeatureEnabledQuery, useSidebarAutoCollapseEnabledQuery, useStockRequestEnabledQuery } from '../../features/clinic/clinic.queries';
 import { useLeaveRequestPendingCountQuery } from '../../features/leave-request/leave-request.queries';
 import { useShiftSwapUnseenCountQuery } from '../../features/shift-swap/shift-swap.queries';
 import { useScheduleSubmissionPendingCountQuery } from '../../features/work-shift-assignment/schedule-submission.queries';
@@ -294,20 +294,25 @@ export function Sidebar() {
   // "Bảng giá" (#212 GĐ2) — gate theo ĐÚNG quyền của route guard (`PRICE_LIST_ADMIN_PERMISSIONS`); `price_list.read` một mình không đủ.
   const canSeePriceLists = useHasAnyPermission(PRICE_LIST_ADMIN_PERMISSIONS);
   // "Cận lâm sàng" (GĐ4, tách 2 menu #215) — mỗi mục con gate theo ĐÚNG quyền của route của nó; không có quyền nhóm nào thì cả nhóm ẩn.
-  const canSeeLabQueue = useHasPermission('lab_result', 'read');
-  const canSeeImagingQueue = useHasPermission('imaging_result', 'read');
+  // Gói chức năng (#378): chưa bật gói nào thì ẩn mục của gói đó; "Tra cứu kết quả" còn khi có ít nhất một gói.
+  const hasLabRead = useHasPermission('lab_result', 'read');
+  const hasImagingRead = useHasPermission('imaging_result', 'read');
+  const labPackEnabled = useModulePackEnabled('lab').enabled;
+  const imagingPackEnabled = useModulePackEnabled('imaging').enabled;
+  const canSeeLabQueue = labPackEnabled && hasLabRead;
+  const canSeeImagingQueue = imagingPackEnabled && hasImagingRead;
   // "Phiếu chỉ định" (#232) — gate theo `clinical_order.read` (kỹ thuật viên không có, họ dùng hàng đợi); "Tra cứu kết quả" — có quyền xem kết quả của ít nhất một nhóm.
   const canSeeClinicalOrderBook = useHasPermission('clinical_order', 'read');
-  const canSeeResultLookup = canSeeLabQueue || canSeeImagingQueue;
-  // "Gửi mẫu đối tác" (#291) — cần BẬT công tắc "Dùng đối tác xét nghiệm" VÀ quyền `lab_partner.read`; người chỉ có quyền này vẫn thấy nhóm "Cận lâm sàng".
-  const labPartnerEnabled = useLabPartnerEnabledQuery().data?.enabled === true;
+  const canSeeResultLookup = (labPackEnabled || imagingPackEnabled) && (hasLabRead || hasImagingRead);
+  // "Gửi mẫu đối tác" (#291) — cần gói Xét nghiệm, công tắc "Dùng đối tác xét nghiệm" VÀ quyền `lab_partner.read`; người chỉ có quyền này vẫn thấy nhóm "Cận lâm sàng".
+  const labPartnerEnabled = useLabPartnerActive();
   const hasLabPartnerRead = useHasPermission('lab_partner', 'read');
   const canSeeLabPartner = labPartnerEnabled && hasLabPartnerRead;
   // Chấm số "chờ duyệt" cho bác sĩ: chỉ người có quyền duyệt kết quả xét nghiệm mới thấy (người khác không duyệt được nên số vô nghĩa).
   const hasLabApprove = useHasPermission('lab_result', 'approve');
   const labPartnerCounts = useLabPartnerCountsQuery(canSeeLabPartner && hasLabApprove);
   const labPartnerAwaitingApproval = hasLabApprove ? (labPartnerCounts.data?.counts.awaitingApproval ?? 0) : 0;
-  const canSeeParaclinical = canSeeLabQueue || canSeeImagingQueue || canSeeClinicalOrderBook || canSeeLabPartner;
+  const canSeeParaclinical = canSeeResultLookup || canSeeClinicalOrderBook || canSeeLabPartner;
   // "Tiêm chủng" (#341 mục 5a) — gói "Tiêm chủng" bật VÀ quyền `vaccine_pack.sell` (đúng điều kiện route `/vaccination/packs`).
   const vaccinationPackEnabled = useModulePackEnabled('vaccination').enabled;
   const canSellVaccinePack = useHasPermission('vaccine_pack', 'sell');

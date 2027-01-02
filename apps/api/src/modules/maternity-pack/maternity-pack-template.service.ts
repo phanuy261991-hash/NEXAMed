@@ -137,7 +137,7 @@ export class MaternityPackTemplateService {
       if (service === undefined) throw new MaternityPackInvalidError(`${line}: dịch vụ không còn trong danh mục.`);
       if (!dto.isActive) return;
       if (service === null) throw new MaternityPackInvalidError(`${line}: chọn dịch vụ của phòng khám trước khi bật bán.`);
-      if (!service.isActive) throw new MaternityPackInvalidError(`${line}: dịch vụ đã ngừng dùng, chọn dịch vụ khác.`);
+      if (!service.isActive) throw new MaternityPackInvalidError(`${line}: dịch vụ đã ngừng dùng hoặc thuộc gói chức năng chưa bật, chọn dịch vụ khác.`);
       if (service.listPrice === null) throw new MaternityPackInvalidError(`${line}: dịch vụ chưa có giá.`);
     });
   }

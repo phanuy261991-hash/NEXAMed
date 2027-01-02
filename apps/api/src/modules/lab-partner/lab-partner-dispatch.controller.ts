@@ -19,6 +19,7 @@ import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
+import { RequireModulePack } from '../tenant-module/module-pack.decorator';
 import { LabPartnerDispatchService } from './lab-partner-dispatch.service';
 import { LabPartnerResultService } from './lab-partner-result.service';
 
@@ -27,6 +28,7 @@ import { LabPartnerResultService } from './lab-partner-result.service';
  * Giá trả đối tác chỉ có số khi người gọi thấy được giá vốn (xem `canSeePartnerCost`); công tắc "Dùng đối tác xét nghiệm" tắt thì mọi route trả 409.
  */
 @Controller('lab-partner-dispatch')
+@RequireModulePack('lab')
 @UseGuards(JwtAuthGuard, PermissionGuard)
 export class LabPartnerDispatchController {
   constructor(

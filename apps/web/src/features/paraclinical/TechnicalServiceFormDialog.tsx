@@ -23,7 +23,7 @@ import { useSaveAttempt } from '../../shared/hooks/useSaveAttempt';
 import { formatVnd } from '../../shared/format/currency';
 import { getVietnamTodayDateString } from '../appointment/schedule-grid.utils';
 import { useHasAnyPermission, useHasPermission } from '../auth/usePermission';
-import { useLabPartnerEnabledQuery } from '../clinic/clinic.queries';
+import { useLabPartnerActive } from '../module-pack/module-pack.queries';
 import { useDepartmentOptionsQuery } from '../department/department.queries';
 import { useSuppliersQuery } from '../drug/supplier.queries';
 import { useReferenceCatalogQuery } from '../reference-catalog/reference-catalog.queries';
@@ -227,8 +227,7 @@ function ServiceForm({
   const priceTypeQuery = useReferenceCatalogQuery('PRICE_TYPE', true);
   const unitQuery = useReferenceCatalogQuery('UNIT');
   const departmentQuery = useDepartmentOptionsQuery();
-  const partnerEnabledQuery = useLabPartnerEnabledQuery();
-  const partnerEnabled = partnerEnabledQuery.data?.enabled === true;
+  const partnerEnabled = useLabPartnerActive();
   const suppliersQuery = useSuppliersQuery();
   const partnerCandidates = useMemo(() => (suppliersQuery.data?.items ?? []).filter((s) => s.isLabPartner && !partnerRows.some((r) => r.supplierId === s.id)), [suppliersQuery.data, partnerRows]);
   const partnerOptions: ComboboxOption[] = useMemo(() => partnerCandidates.map((s) => ({ value: s.id, label: `${s.name} (${s.code})` })), [partnerCandidates]);

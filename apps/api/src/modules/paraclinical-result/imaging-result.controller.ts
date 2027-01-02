@@ -10,6 +10,7 @@ import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
+import { RequireModulePack } from '../tenant-module/module-pack.decorator';
 import { ParaclinicalLookupService } from './paraclinical-lookup.service';
 import { ParaclinicalResultService, type ResultAccessScope } from './paraclinical-result.service';
 
@@ -36,6 +37,7 @@ export class ImagingResultController {
 
   @Get('queue')
   @RequirePermission('imaging_result', 'read')
+  @RequireModulePack('imaging')
   async queue(@Query() query: unknown, @Req() req: Request) {
     return this.service.listQueue(req.user!.tenantId, req.user!.userId, scopeOf(req), listParaclinicalQueueQuerySchema.parse(query));
   }
@@ -43,6 +45,7 @@ export class ImagingResultController {
   /** "Gọi vào phòng" — dịch vụ chuyển sang "Đang trong phòng". */
   @Post('start')
   @RequirePermission('imaging_result', 'enter')
+  @RequireModulePack('imaging')
   @HttpCode(200)
   async start(@Body() body: unknown, @Req() req: Request) {
     const dto = startParaclinicalItemsRequestSchema.parse(body);
@@ -61,6 +64,7 @@ export class ImagingResultController {
 
   @Put('items/:itemId/result')
   @RequirePermission('imaging_result', 'enter')
+  @RequireModulePack('imaging')
   async saveResult(@Param('itemId', ParseUUIDPipe) itemId: string, @Body() body: unknown, @Req() req: Request) {
     const dto = saveParaclinicalResultRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
@@ -79,6 +83,7 @@ export class ImagingResultController {
   /** Thêm ảnh đính kèm (siêu âm, X-quang...) — multipart `file`; kiểm magic-byte/dung lượng ở service (không tin Content-Type). */
   @Post('items/:itemId/images')
   @RequirePermission('imaging_result', 'enter')
+  @RequireModulePack('imaging')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: PARACLINICAL_IMAGE_MAX_BYTES } }))
   async addImage(@Param('itemId', ParseUUIDPipe) itemId: string, @UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request) {
@@ -90,6 +95,7 @@ export class ImagingResultController {
   /** Đính tệp DICOM gốc (#299 bổ sung 6) — multipart `file`; chỉ khi công tắc "Dùng tệp DICOM" bật (409 DICOM_DISABLED nếu tắt), kiểm magic byte/dung lượng ở service. Gỡ dùng chung `DELETE images/:imageId`. */
   @Post('items/:itemId/dicom')
   @RequirePermission('imaging_result', 'enter')
+  @RequireModulePack('imaging')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: PARACLINICAL_DICOM_MAX_BYTES } }))
   async addDicom(@Param('itemId', ParseUUIDPipe) itemId: string, @UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request) {
@@ -100,6 +106,7 @@ export class ImagingResultController {
 
   @Delete('images/:imageId')
   @RequirePermission('imaging_result', 'enter')
+  @RequireModulePack('imaging')
   async removeImage(@Param('imageId', ParseUUIDPipe) imageId: string, @Req() req: Request) {
     const { userId, tenantId } = req.user!;
     return { form: await this.service.removeImage(tenantId, userId, scopeOf(req), imageId, extractRequestMeta(req)) };
@@ -108,6 +115,7 @@ export class ImagingResultController {
   /** "Đính chính" kết quả đã duyệt: đề nghị kèm lý do (quyền Nhập của nhóm), bác sĩ có quyền Duyệt ký lại. */
   @Post('items/:itemId/result/amend')
   @RequirePermission('imaging_result', 'enter')
+  @RequireModulePack('imaging')
   @HttpCode(200)
   async amendResult(@Param('itemId', ParseUUIDPipe) itemId: string, @Body() body: unknown, @Req() req: Request) {
     const dto = amendParaclinicalResultRequestSchema.parse(body);
@@ -118,6 +126,7 @@ export class ImagingResultController {
   /** Huỷ đính chính đang soạn/chờ duyệt — khôi phục bản đã duyệt cũ. */
   @Post('items/:itemId/result/amend/cancel')
   @RequirePermission('imaging_result', 'enter')
+  @RequireModulePack('imaging')
   @HttpCode(200)
   async cancelAmendment(@Param('itemId', ParseUUIDPipe) itemId: string, @Req() req: Request) {
     const { userId, tenantId } = req.user!;
@@ -126,6 +135,7 @@ export class ImagingResultController {
 
   @Post('items/:itemId/result/approve')
   @RequirePermission('imaging_result', 'approve')
+  @RequireModulePack('imaging')
   @HttpCode(200)
   async approveResult(@Param('itemId', ParseUUIDPipe) itemId: string, @Body() body: unknown, @Req() req: Request) {
     const dto = saveParaclinicalResultRequestSchema.parse(body);

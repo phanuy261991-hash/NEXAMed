@@ -15,6 +15,7 @@ import {
 } from '@nexamed/core';
 import {
   gestationalDaysOn,
+  isServiceKindEnabled,
   type AntenatalMilestone,
   type AntenatalMilestoneListResponse,
   type AntenatalSchedule,
@@ -25,6 +26,7 @@ import {
 import type { RequestMeta } from '../../common/request-meta';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
 import { findAllPermissionsForUser } from '../../infrastructure/persistence/permission-lookup.helper';
+import { readEnabledModulePacks } from '../../infrastructure/persistence/tenant-module.helper';
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { CareEpisodeRepository, type CareEpisodeRow } from '../care-episode/care-episode.repository';
 import { PatientObgynHistoryService } from '../patient/patient-obgyn-history.service';
@@ -95,9 +97,10 @@ export class AntenatalScheduleService {
         services: new Map((await this.repository.findServices(tx, tenantId, serviceIdsOf(milestones))).map((s) => [s.id, s])),
         marks: new Map((await this.repository.listMarks(tx, tenantId, [careEpisodeId])).map((m) => [m.milestoneKey, m])),
         permissions: await findAllPermissionsForUser(tx, tenantId, userId),
+        packs: await readEnabledModulePacks(tx, tenantId),
       };
     });
-    const { episode, schedule, milestones, services, marks, permissions } = context;
+    const { episode, schedule, milestones, services, marks, permissions, packs } = context;
     const dueDate = isoDay(episode.dueDate);
     // Hồ sơ đã đóng: mốc dừng ở ngày kết thúc, kết quả sau đó không thuộc thai kỳ này.
     const today = isoDay(episode.closedOn) ?? getVietnamDateString();
@@ -126,7 +129,7 @@ export class AntenatalScheduleService {
         note: result ? null : (mark?.note ?? null),
         services: m.services.flatMap((s) => {
           const service = services.get(s.technicalServiceId);
-          return service?.isActive ? [{ ...s, name: service.name, isPerformedInHouse: service.isPerformedInHouse }] : [];
+          return service?.isActive ? [{ ...s, name: service.name, isPerformedInHouse: service.isPerformedInHouse && isServiceKindEnabled(service.serviceKind, packs) }] : [];
         }),
       };
     });

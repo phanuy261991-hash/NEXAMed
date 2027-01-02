@@ -14,6 +14,7 @@ import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
+import { RequireModulePack } from '../tenant-module/module-pack.decorator';
 import type { ResultAccessScope } from './paraclinical-result.service';
 import { SpecimenTubeService } from './specimen-tube.service';
 
@@ -24,6 +25,7 @@ const scopeOf = (req: Request): ResultAccessScope => ({ dataScope: req.dataScope
  * Mọi thao tác trả `{ state }` = trạng thái hộp thoại lấy mẫu của phiếu để web vẽ lại.
  */
 @Controller('paraclinical/lab')
+@RequireModulePack('lab')
 @UseGuards(JwtAuthGuard, PermissionGuard)
 export class SpecimenTubeController {
   constructor(private readonly service: SpecimenTubeService) {}

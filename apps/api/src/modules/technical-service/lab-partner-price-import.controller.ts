@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
+import { RequireModulePack } from '../tenant-module/module-pack.decorator';
 import { LabPartnerPriceImportService } from './lab-partner-price-import.service';
 import { MAX_IMPORT_FILE_SIZE_BYTES } from '../../common/excel-import/excel-import';
 
@@ -43,6 +44,7 @@ export class LabPartnerPriceImportController {
   /** Bước 1 của hộp thoại nhập: liệt kê sheet + nhận diện cột (cả cột từng đối tác), KHÔNG đọc giá, không ghi gì. */
   @Post('inspect')
   @RequirePermission('technical_service', 'update')
+  @RequireModulePack('lab')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
   async inspect(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request) {
@@ -53,6 +55,7 @@ export class LabPartnerPriceImportController {
   /** Đọc + đối chiếu file, KHÔNG ghi gì — trả các ô giá sẽ đổi/thêm/giữ và lỗi từng dòng. */
   @Post('preview')
   @RequirePermission('technical_service', 'update')
+  @RequireModulePack('lab')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
   async preview(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request) {
@@ -63,6 +66,7 @@ export class LabPartnerPriceImportController {
   /** Đọc lại ĐÚNG file đã xem trước rồi ghi trong MỘT transaction; còn lỗi thì 422 và không ghi gì. */
   @Post('commit')
   @RequirePermission('technical_service', 'update')
+  @RequireModulePack('lab')
   @HttpCode(200)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_FILE_SIZE_BYTES } }))
   async commit(@UploadedFile() file: Express.Multer.File | undefined, @Req() req: Request) {

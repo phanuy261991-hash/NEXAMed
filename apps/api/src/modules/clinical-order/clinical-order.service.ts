@@ -24,6 +24,7 @@ import type {
 import { UnitOfWorkService } from '../../infrastructure/persistence/unit-of-work.service';
 import { findScopesForUserPermission } from '../../infrastructure/persistence/permission-lookup.helper';
 import { writeAuditLog } from '../../infrastructure/persistence/audit-log.helper';
+import { assertServicesInEnabledPacks } from '../../infrastructure/persistence/tenant-module.helper';
 import type { RequestMeta } from '../../common/request-meta';
 import { InvoiceRepository, type InvoiceLineToCreate } from '../billing/invoice.repository';
 import { BusinessCodeService } from '../clinic/business-code.service';
@@ -291,6 +292,7 @@ export class ClinicalOrderService {
     if (inputs.length === 0) return [];
     const serviceIds = [...new Set(inputs.map((i) => i.technicalServiceId).filter((v): v is string => v !== undefined))];
     const services = new Map((await this.technicalServiceRepository.findRowsByIds(tx, tenantId, serviceIds)).map((s) => [s.id, s]));
+    await assertServicesInEnabledPacks(tx, tenantId, inputs.flatMap((i) => (i.performance === 'IN_HOUSE' && i.technicalServiceId ? (services.get(i.technicalServiceId) ?? []) : [])));
     const inHouseRefs: ItemRef[] = inputs
       .filter((i) => i.performance === 'IN_HOUSE' && i.technicalServiceId !== undefined)
       .map((i) => ({ itemKind: 'TECHNICAL_SERVICE', ref: i.technicalServiceId as string }));
@@ -379,6 +381,8 @@ export class ClinicalOrderService {
       if (!resolved || resolved.amount === null) throw new ClinicalOrderPackageNotOrderableError(pkg.name);
 
       const children = await this.servicePackageRepository.listItems(tx, tenantId, [pkg.id]);
+      const technicalIds = children.flatMap((c) => c.technicalServiceId ?? []);
+      await assertServicesInEnabledPacks(tx, tenantId, await this.technicalServiceRepository.findRowsByIds(tx, tenantId, technicalIds));
       const refs: ItemRef[] = children.map((c) => (c.itemKind === 'EXAM_TYPE' ? { itemKind: 'EXAM_TYPE', ref: c.examTypeCode as string } : { itemKind: 'TECHNICAL_SERVICE', ref: c.technicalServiceId as string }));
       const childInfo = await this.catalog.load(tx, tenantId, today, refs);
       if (children.length === 0 || refs.some((r) => !childInfo.has(itemKey(r.itemKind, r.ref)))) throw new ClinicalOrderPackageNotOrderableError(pkg.name);

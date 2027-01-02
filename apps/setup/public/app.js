@@ -94,7 +94,10 @@
   }
 
   /** Gói chức năng bổ sung theo công ty (#341, mockup N4 màn 6): thẻ chọn nhiều, mặc định không chọn gói nào. Thêm gói mới = thêm một dòng ở MODULE_PACKS (và validators.ts). */
-  var MODULE_PACKS = [{ id: 'vaccination', name: 'Tiêm chủng & vắc-xin', desc: 'Sổ tiêm chủng, danh mục vắc-xin và lịch tiêm, quản lý loại hàng Vắc-xin trong kho.', items: ['Tab Tiêm chủng ở hồ sơ bệnh nhân', 'Vắc-xin & lịch tiêm (Danh mục Chuyên môn)', 'Loại hàng Vắc-xin trong kho', 'In sổ tiêm chủng'] }];
+  var MODULE_PACKS = [
+    { id: 'lab', name: 'Xét nghiệm', desc: 'Lấy mẫu, nhập và duyệt kết quả, gửi mẫu đối tác.', items: ['Hàng đợi lấy mẫu, in tem ống', 'Nhập và duyệt kết quả xét nghiệm', 'Gửi mẫu cho đối tác, theo dõi công nợ'] },
+    { id: 'imaging', name: 'Hình ảnh & Thăm dò', desc: 'Siêu âm, X-quang, điện tim, tệp DICOM.', items: ['Hàng đợi siêu âm, X-quang, thăm dò', 'Nhập mô tả, kết luận, ảnh đính kèm', 'Phiếu siêu âm sản phụ khoa'] },
+    { id: 'vaccination', name: 'Tiêm chủng & vắc-xin', desc: 'Sổ tiêm chủng, danh mục vắc-xin và lịch tiêm, quản lý loại hàng Vắc-xin trong kho.', items: ['Tab Tiêm chủng ở hồ sơ bệnh nhân', 'Vắc-xin & lịch tiêm (Danh mục Chuyên môn)', 'Loại hàng Vắc-xin trong kho', 'In sổ tiêm chủng'] }];
   function viewModules() {
     var chosen = S.a.modules || [];
     var cards = MODULE_PACKS.map(function (m) {

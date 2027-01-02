@@ -96,7 +96,7 @@ export class MaternityPackChangeService {
     const used = usedByItem(pack);
     if (dto.kind === 'ITEM') {
       const service = (await this.catalog.load(tx, tenantId, [dto.to])).get(maternityServiceKey(dto.to));
-      if (!service?.isActive) return { ok: false, reason: 'Dịch vụ này đã ngừng dùng, chọn dịch vụ khác.' };
+      if (!service?.isActive) return { ok: false, reason: 'Dịch vụ này đã ngừng dùng hoặc thuộc gói chức năng chưa bật, chọn dịch vụ khác.' };
       return planMaternityItemChange(current, used, pack.items.findIndex((i) => i.id === dto.itemId), dto.quantity, service);
     }
     if (dto.templateId === pack.templateId && !pack.isCustomized) return { ok: false, reason: 'Người bệnh đang dùng đúng gói này.' };

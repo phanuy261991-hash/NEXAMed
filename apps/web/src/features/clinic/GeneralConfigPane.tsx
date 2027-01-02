@@ -5,6 +5,7 @@ import { EditIconButton } from '../../shared/ui/EditIconButton';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { PatientDocumentUsageRow } from '../patient-document/PatientDocumentUsageRow';
+import { useModulePackEnabled } from '../module-pack/module-pack.queries';
 import { useClinicSettingsQuery, useUpdateClinicSettingsMutation } from './clinic.queries';
 
 /** Toggle switch dùng chung ngay trong file — cùng khuôn công tắc "Cho phép nhân viên tự đăng ký ca" bên dưới. */
@@ -73,6 +74,8 @@ const DEFAULT_EXPIRY_WARNING_DAYS = 30;
  */
 export function GeneralConfigPane() {
   const settingsQuery = useClinicSettingsQuery();
+  const labEnabled = useModulePackEnabled('lab').enabled;
+  const imagingEnabled = useModulePackEnabled('imaging').enabled;
   const updateMutation = useUpdateClinicSettingsMutation();
 
   const [editingGraceDays, setEditingGraceDays] = useState(false);
@@ -313,22 +316,24 @@ export function GeneralConfigPane() {
       </div>
     </div>
 
-    <div className={sectionBoxClassName}>
-      <span className={sectionBadgeClassName}>Đối tác xét nghiệm</span>
+    {labEnabled && (
+      <div className={sectionBoxClassName}>
+        <span className={sectionBadgeClassName}>Đối tác xét nghiệm</span>
 
-      <div className="flex items-start justify-between gap-5">
-        <div>
-          <p className="text-[14.5px] font-semibold text-slate-900">Dùng đối tác xét nghiệm</p>
-          <p className="mt-1 max-w-2xl text-[13px] leading-snug text-slate-500">Gửi mẫu đã lấy cho đơn vị ngoài và theo dõi công nợ với họ. Tắt: ẩn toàn bộ phần đối tác.</p>
+        <div className="flex items-start justify-between gap-5">
+          <div>
+            <p className="text-[14.5px] font-semibold text-slate-900">Dùng đối tác xét nghiệm</p>
+            <p className="mt-1 max-w-2xl text-[13px] leading-snug text-slate-500">Gửi mẫu đã lấy cho đơn vị ngoài và theo dõi công nợ với họ. Tắt: ẩn toàn bộ phần đối tác.</p>
+          </div>
+          <ToggleSwitch
+            checked={settingsQuery.data.labPartnerEnabled}
+            disabled={updateMutation.isPending}
+            onChange={(checked) => updateMutation.mutate({ labPartnerEnabled: checked })}
+            ariaLabel="Dùng đối tác xét nghiệm"
+          />
         </div>
-        <ToggleSwitch
-          checked={settingsQuery.data.labPartnerEnabled}
-          disabled={updateMutation.isPending}
-          onChange={(checked) => updateMutation.mutate({ labPartnerEnabled: checked })}
-          ariaLabel="Dùng đối tác xét nghiệm"
-        />
       </div>
-    </div>
+    )}
 
     <div className={sectionBoxClassName}>
       <span className={sectionBadgeClassName}>Kho</span>
@@ -487,7 +492,7 @@ export function GeneralConfigPane() {
         />
       </div>
 
-      {settingsQuery.data.patientDocumentsEnabled && (
+      {imagingEnabled && settingsQuery.data.patientDocumentsEnabled && (
         <div className="mt-4 flex items-start justify-between gap-5 border-t border-slate-100 pt-4">
           <div>
             <p className="text-[14.5px] font-semibold text-slate-900">Dùng tệp DICOM</p>

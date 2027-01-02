@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Prisma, ServicePackage, ServicePackageItem } from '@prisma/client';
+import type { Prisma, ServicePackage, ServicePackageItem, TechnicalServiceKind } from '@prisma/client';
 
 export interface CreateServicePackageData {
   code: string;
@@ -85,6 +85,13 @@ export class ServicePackageRepository {
       where: { tenantId, servicePackageId: { in: packageIds }, deletedAt: null },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     });
+  }
+
+  /** Các gói có ít nhất một dịch vụ kỹ thuật thuộc những loại này. */
+  async listIdsContainingKinds(tx: Prisma.TransactionClient, tenantId: string, kinds: TechnicalServiceKind[]): Promise<Set<string>> {
+    if (kinds.length === 0) return new Set();
+    const rows = await tx.servicePackageItem.findMany({ where: { tenantId, deletedAt: null, technicalService: { serviceKind: { in: kinds } } }, select: { servicePackageId: true }, distinct: ['servicePackageId'] });
+    return new Set(rows.map((r) => r.servicePackageId));
   }
 
   /** Thay TOÀN BỘ dịch vụ con — xoá mềm dòng cũ rồi tạo lại (cùng khuôn `TechnicalServiceRepository.replaceIndicatorLinks`).

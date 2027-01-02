@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../../common/jwt-auth.guard';
 import { PermissionGuard } from '../../common/permission.guard';
 import { RequirePermission } from '../../common/require-permission.decorator';
 import { extractRequestMeta } from '../../common/request-meta';
+import { RequireModulePack } from '../tenant-module/module-pack.decorator';
 import { LabIndicatorService } from './lab-indicator.service';
 
 /** Chỉ số xét nghiệm + khoảng tham chiếu (docs/DECISIONS.md #212) — cùng module quyền `technical_service` với danh mục dịch vụ. */
@@ -28,6 +29,7 @@ export class LabIndicatorController {
 
   @Post()
   @RequirePermission('technical_service', 'create')
+  @RequireModulePack('lab')
   @HttpCode(200)
   async create(@Body() body: unknown, @Req() req: Request) {
     const dto = createLabIndicatorRequestSchema.parse(body);
@@ -37,6 +39,7 @@ export class LabIndicatorController {
 
   @Patch(':id')
   @RequirePermission('technical_service', 'update')
+  @RequireModulePack('lab')
   async update(@Param('id', ParseUUIDPipe) id: string, @Body() body: unknown, @Req() req: Request) {
     const dto = updateLabIndicatorRequestSchema.parse(body);
     const { userId, tenantId } = req.user!;
