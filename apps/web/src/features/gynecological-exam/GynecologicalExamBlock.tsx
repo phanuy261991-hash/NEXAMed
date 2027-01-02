@@ -48,7 +48,7 @@ export function GynecologicalExamBlock({ encounterId, encounterNo, patientName, 
   const query = useGynecologicalExamQuery(encounterId, true);
 
   if (!canRead) return null;
-  if (query.isError) return <ErrorBanner message="Không tải được phiếu khám phụ khoa." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được phiếu khám phụ khoa." onRetry={() => void query.refetch()} />;
   const data = query.data;
   const editable = canUpdate && data?.applicable === true && mode !== 'view';
   if (!data || (data.item === null && !editable)) return null;

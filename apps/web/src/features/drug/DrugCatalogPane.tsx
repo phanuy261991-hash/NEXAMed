@@ -499,7 +499,7 @@ export function DrugCatalogPane() {
 
       {actionError && <ErrorBanner message={actionError} />}
       {/* Lỗi tải LÔ KẾ không thay bảng bằng khung lỗi (các dòng đã có giữ nguyên, thanh dưới bảng báo lỗi + "Thử lại"). */}
-      {query.isError && !nextPageFailed && <ErrorBanner message="Không tải được danh mục." onRetry={() => query.refetch()} />}
+      {query.isError && !nextPageFailed && <ErrorBanner error={query.error} message="Không tải được danh mục." onRetry={() => query.refetch()} />}
 
       {query.isLoading && (
         <div className="space-y-2">
@@ -825,7 +825,7 @@ function DrugBatchBalanceTab({ drugId }: { drugId: string }) {
   if (query.isError) {
     return (
       <div className="px-5 py-4">
-        <ErrorBanner message="Không tải được tồn kho theo lô." onRetry={() => void query.refetch()} />
+        <ErrorBanner error={query.error} message="Không tải được tồn kho theo lô." onRetry={() => void query.refetch()} />
       </div>
     );
   }
@@ -891,7 +891,7 @@ function DrugLedgerTab({ drugId, mode }: { drugId: string; mode: 'ledger' | 'his
   if (query.isError) {
     return (
       <div className="px-5 py-4">
-        <ErrorBanner message="Không tải được thẻ kho." onRetry={() => void query.refetch()} />
+        <ErrorBanner error={query.error} message="Không tải được thẻ kho." onRetry={() => void query.refetch()} />
       </div>
     );
   }
@@ -986,7 +986,7 @@ function DrugLedgerFullDialog({ drugId, mode, onClose }: { drugId: string; mode:
               ))}
             </div>
           )}
-          {query.isError && <ErrorBanner message="Không tải được đầy đủ dữ liệu." onRetry={() => void query.refetch()} />}
+          {query.isError && <ErrorBanner error={query.error} message="Không tải được đầy đủ dữ liệu." onRetry={() => void query.refetch()} />}
           {query.isSuccess && <LedgerTable fill items={items} mode={mode} />}
         </div>
       </div>

@@ -397,7 +397,7 @@ export function ParaclinicalQueuePage({ group }: { group: ParaclinicalGroup }) {
           Tài khoản của bạn chỉ được xem việc của Khoa/Phòng mình nhưng chưa được gán Khoa/Phòng nên hàng đợi sẽ luôn trống. Nhờ quản trị viên gán Khoa/Phòng ở "Quản lý tài khoản".
         </div>
       )}
-      {query.isError && <ErrorBanner message={`Không tải được ${meta.queueTitle.toLowerCase()}.`} onRetry={() => query.refetch()} />}
+      {query.isError && <ErrorBanner error={query.error} message={`Không tải được ${meta.queueTitle.toLowerCase()}.`} onRetry={() => query.refetch()} />}
       {actionError && <ErrorBanner message={actionError} />}
       {scanError && (
         <div role="alert" className="flex items-center gap-2 rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-[13px] font-semibold text-rose-700">

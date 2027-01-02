@@ -364,7 +364,7 @@ export function PurchaseOrderFormPage() {
         <ErrorBanner message="Phiếu yêu cầu này không có dòng nào đang chờ hàng về. Hãy chọn Chờ hàng về ở bước cấp hàng trước, hoặc thêm mặt hàng tay." />
       )}
       {fromRequestId !== '' && sourceRequestQuery.isError && (
-        <ErrorBanner message="Không tải được phiếu yêu cầu cấp hàng để điền sẵn. Bạn vẫn có thể nhập tay." onRetry={() => void sourceRequestQuery.refetch()} />
+        <ErrorBanner error={sourceRequestQuery.error} message="Không tải được phiếu yêu cầu cấp hàng để điền sẵn. Bạn vẫn có thể nhập tay." onRetry={() => void sourceRequestQuery.refetch()} />
       )}
 
       <div className="relative mt-2 grid flex-shrink-0 grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-4 pt-6 shadow-sm sm:grid-cols-4">

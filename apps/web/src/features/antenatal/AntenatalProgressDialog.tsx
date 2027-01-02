@@ -24,7 +24,7 @@ export function AntenatalProgressDialog({ patient, careEpisodeId, encounterId, o
           <ModalHeader icon={ChartLineUp} title="Diễn biến thai kỳ" subtitle={`${patient.fullName} · ${patient.patientCode}${age == null ? '' : ` · Thai ${formatGestationalAge(age)}`}`} onClose={onClose} />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-2">
-          {query.isError && <ErrorBanner message="Không tải được diễn biến thai kỳ." onRetry={() => void query.refetch()} />}
+          {query.isError && <ErrorBanner error={query.error} message="Không tải được diễn biến thai kỳ." onRetry={() => void query.refetch()} />}
           {query.isPending && <Skeleton className="h-72 w-full rounded-lg" />}
           {query.data && (query.data.items.length === 0 ? <p className="py-10 text-center text-sm text-slate-600">Chưa có lần khám thai nào.</p> : <Progress data={query.data} />)}
         </div>

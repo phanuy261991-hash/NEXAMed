@@ -213,8 +213,8 @@ export function TechnicalServicePane() {
         </div>
 
         {exportError && <ErrorBanner message={exportError} />}
-        {query.isError && <ErrorBanner message="Không tải được danh mục dịch vụ kỹ thuật." onRetry={() => query.refetch()} />}
-        {categoryQuery.isError && <ErrorBanner message="Không tải được danh sách nhóm dịch vụ." onRetry={() => categoryQuery.refetch()} />}
+        {query.isError && <ErrorBanner error={query.error} message="Không tải được danh mục dịch vụ kỹ thuật." onRetry={() => query.refetch()} />}
+        {categoryQuery.isError && <ErrorBanner error={categoryQuery.error} message="Không tải được danh sách nhóm dịch vụ." onRetry={() => categoryQuery.refetch()} />}
 
         <DataTable
           ariaLabel="Danh sách dịch vụ kỹ thuật"

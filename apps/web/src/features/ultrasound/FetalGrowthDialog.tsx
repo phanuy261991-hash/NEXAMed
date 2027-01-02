@@ -55,7 +55,7 @@ export function FetalGrowthDialog({ patient, careEpisodeId, gestationalDays, cur
           <ModalHeader icon={ChartLineUp} title="Biểu đồ tăng trưởng thai" subtitle={[patient.fullName, patient.patientCode, age !== null && `Thai ${weeksText(age)}`].filter(Boolean).join(' · ')} onClose={onClose} />
         </div>
         <div className="scroll-hover min-h-0 flex-1 overflow-y-auto px-6 pb-2">
-          {query.isError && <ErrorBanner message="Không tải được các lần siêu âm trước." onRetry={() => void query.refetch()} />}
+          {query.isError && <ErrorBanner error={query.error} message="Không tải được các lần siêu âm trước." onRetry={() => void query.refetch()} />}
           {query.isPending && <Skeleton className="h-96 w-full rounded-lg" />}
           {query.data && scans.length === 0 && <p className="py-12 text-center text-sm text-slate-600">Chưa có lần siêu âm nào có số đo tăng trưởng.</p>}
           {query.data && scans.length > 0 && (

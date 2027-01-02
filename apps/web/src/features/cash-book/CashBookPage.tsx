@@ -163,7 +163,7 @@ export function CashBookPage() {
         </div>
       )}
 
-      {cashAccountsQuery.isError && <ErrorBanner message="Không tải được danh sách quỹ." onRetry={() => void cashAccountsQuery.refetch()} />}
+      {cashAccountsQuery.isError && <ErrorBanner error={cashAccountsQuery.error} message="Không tải được danh sách quỹ." onRetry={() => void cashAccountsQuery.refetch()} />}
 
       {ledgerQuery.isError && (
         <ErrorBanner message={ledgerQuery.error instanceof ApiError ? ledgerQuery.error.message : 'Không tải được Sổ quỹ.'} onRetry={() => void ledgerQuery.refetch()} />

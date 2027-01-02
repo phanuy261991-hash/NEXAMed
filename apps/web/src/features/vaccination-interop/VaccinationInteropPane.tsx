@@ -136,7 +136,7 @@ export function VaccinationInteropPane() {
     <div className="flex h-full flex-col">
       <form className="flex min-h-0 flex-1 flex-col" onSubmit={(e) => void handleSubmit(e)}>
         <h2 className="sr-only">Liên thông tiêm chủng</h2>
-        {settingsQuery.isError && <ErrorBanner message="Không tải được cấu hình liên thông tiêm chủng." onRetry={() => void settingsQuery.refetch()} />}
+        {settingsQuery.isError && <ErrorBanner error={settingsQuery.error} message="Không tải được cấu hình liên thông tiêm chủng." onRetry={() => void settingsQuery.refetch()} />}
         {settingsQuery.isPending && (
           <div className="space-y-3">
             <Skeleton className="h-24 w-full" />
@@ -202,7 +202,7 @@ export function VaccinationInteropPane() {
                   </BoxedSection>
 
                   <BoxedSection badge={showBranch ? 'Tài khoản theo chi nhánh' : 'Tài khoản'}>
-                    {accountsQuery.isError && <ErrorBanner message="Không tải được tài khoản liên thông." onRetry={() => void accountsQuery.refetch()} />}
+                    {accountsQuery.isError && <ErrorBanner error={accountsQuery.error} message="Không tải được tài khoản liên thông." onRetry={() => void accountsQuery.refetch()} />}
                     {accountsQuery.isPending && <Skeleton className="h-16 w-full" />}
                     {accountsQuery.data && <DataTable ariaLabel="Tài khoản liên thông tiêm chủng" columns={columns} rows={accountsQuery.data.items} getRowKey={(a) => a.branchId} />}
                     {testResult && <InteropResultAlert result={testResult} />}

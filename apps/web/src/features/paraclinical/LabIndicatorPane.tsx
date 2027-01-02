@@ -104,7 +104,7 @@ export function LabIndicatorPane() {
             className="w-full rounded-md border border-slate-300 py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
           />
         </div>
-        {listQuery.isError && <ErrorBanner message="Không tải được danh sách chỉ số." onRetry={() => listQuery.refetch()} />}
+        {listQuery.isError && <ErrorBanner error={listQuery.error} message="Không tải được danh sách chỉ số." onRetry={() => listQuery.refetch()} />}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
           <div className={`grid flex-shrink-0 grid-cols-[minmax(0,1fr)_72px] text-center ${TABLE_HEAD_ROW_CLASS}`}>
             <div className="px-3 py-2.5 text-left">Tên chỉ số</div>
@@ -118,7 +118,7 @@ export function LabIndicatorPane() {
                 ))}
               </div>
             )}
-            {!listQuery.isLoading && items.length === 0 && <p className="px-4 py-8 text-center text-sm italic text-slate-400">{search !== '' ? 'Không tìm thấy chỉ số nào' : 'Chưa có chỉ số nào'}</p>}
+            {listQuery.isSuccess && items.length === 0 && <p className="px-4 py-8 text-center text-sm italic text-slate-400">{search !== '' ? 'Không tìm thấy chỉ số nào' : 'Chưa có chỉ số nào'}</p>}
             {items.map((item) => {
               const active = selection.kind === 'existing' && selection.id === item.id;
               return (
@@ -173,7 +173,7 @@ function IndicatorDetail({ indicatorId, onSaved, onCancel }: { indicatorId: stri
       </div>
     );
   }
-  if (indicatorId !== null && query.isError) return <div className="p-5"><ErrorBanner message="Không tải được chỉ số." onRetry={() => query.refetch()} /></div>;
+  if (indicatorId !== null && query.isError) return <div className="p-5"><ErrorBanner error={query.error} message="Không tải được chỉ số." onRetry={() => query.refetch()} /></div>;
   return (
     <IndicatorForm
       key={`${formKey}-${query.data?.version ?? 'new'}`}

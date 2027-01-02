@@ -86,7 +86,7 @@ export function ResultTemplatePane() {
           </Button>
         )}
       </div>
-      {query.isError && <ErrorBanner message="Không tải được danh sách mẫu kết quả." onRetry={() => void query.refetch()} />}
+      {query.isError && <ErrorBanner error={query.error} message="Không tải được danh sách mẫu kết quả." onRetry={() => void query.refetch()} />}
       {query.isPending && <Skeleton className="h-72 w-full rounded-lg" />}
       {query.data && <DataTable fill ariaLabel="Mẫu kết quả" columns={columns} rows={rows} getRowKey={(t) => t.id} minWidth={820} empty={<p className="py-6 text-center text-sm text-slate-600">{needle ? 'Không có mẫu nào khớp.' : 'Chưa có mẫu nào.'}</p>} />}
       {editing && <TemplateDialog template={editing === 'new' ? null : editing} readOnly={editing !== 'new' && !canEdit(editing)} canManageMeasures={canManageMeasures} onReload={() => void query.refetch()} onClose={() => setEditing(null)} />}
@@ -198,7 +198,7 @@ function TemplateDialog({ template, readOnly, canManageMeasures, onReload, onClo
             <Field id="rt-service" label="Dịch vụ dùng mẫu" required error={showErrors ? errors.service : undefined}>
               <Combobox id="rt-service" floating disabled={readOnly || servicesQuery.isPending} value={serviceId} onChange={setServiceId} options={serviceOptions} />
             </Field>
-            {servicesQuery.isError && <ErrorBanner message="Không tải được danh sách dịch vụ." onRetry={() => void servicesQuery.refetch()} />}
+            {servicesQuery.isError && <ErrorBanner error={servicesQuery.error} message="Không tải được danh sách dịch vụ." onRetry={() => void servicesQuery.refetch()} />}
             {hasDescription && (
               <div onFocus={() => (lastField.current = 'rt-desc')}>
                 <FetalSexTextarea id="rt-desc" label="Mô tả" rows={4} checked={fetal} disabled={readOnly} maxLength={10000} value={description} onChange={setDescription} />

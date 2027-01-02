@@ -21,7 +21,7 @@ export function UltrasoundEncounterBlock({ patient, careEpisodeId, encounterId }
   const [viewing, setViewing] = useState<string | null>(null);
   const [chart, setChart] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  if (query.isError) return <ErrorBanner message="Không tải được các lần siêu âm thai." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được các lần siêu âm thai." onRetry={() => void query.refetch()} />;
   const items = query.data?.items ?? [];
   if (items.length === 0) return null;
   const shown = showAll ? items : items.slice(0, VISIBLE);

@@ -16,7 +16,7 @@ export function PatientAbortionCard({ patient }: { patient: Pick<PatientDetail, 
   const canOpenEncounter = useHasPermission('encounter', 'read');
   const [unlocking, setUnlocking] = useState(false);
 
-  if (query.isError) return <ErrorBanner message="Không tải được phần thông tin hạn chế." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được phần thông tin hạn chế." onRetry={() => void query.refetch()} />;
   if (!query.data || historyQuery.isPending) return null;
   const { hasHidden, items } = query.data;
   // Thẻ Tiền sử sản phụ khoa đã có dải báo thì không báo lần hai; mở ở đó là mở cả hai.

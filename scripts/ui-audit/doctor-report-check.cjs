@@ -22,7 +22,14 @@ function check(name, ok, detail) {
   console.log(`${ok ? 'ĐẠT ' : 'LỖI '} ${name}${detail ? '  → ' + detail : ''}`);
 }
 
+/** `config.json` của máy dev trỏ `localhost`: mở qua IP LAN thì gọi API cùng nguồn gốc, qua proxy của Vite. */
+const sameOriginApi = (page) => page.route('**/config.json', async (route) => {
+  const res = await route.fetch();
+  await route.fulfill({ response: res, json: { ...(await res.json()), apiBaseUrl: '' } });
+});
+
 async function login(page, user, pass) {
+  await sameOriginApi(page);
   await page.goto(WEB + '/login');
   await page.fill('#username', user);
   await page.fill('#password', pass);
@@ -46,7 +53,7 @@ async function rgbOf(locator) {
 
 async function waitReport(page, groupName) {
   try {
-    await page.getByRole('group', { name: groupName }).or(page.locator('h2:has-text("Không có"), h2:has-text("Chưa có")')).first().waitFor({ timeout: 25000 });
+    await page.getByRole('group', { name: groupName }).or(page.getByText(/^(Không có|Chưa có) /)).first().waitFor({ timeout: 25000 });
     return true;
   } catch {
     return false;
@@ -124,13 +131,17 @@ async function openTab(page, name) {
     check('tiêu đề "Bác sĩ"', (await page.getByRole('heading', { name: 'Bác sĩ', level: 1, exact: true }).count()) === 1);
     const tabNames = (await page.getByRole('tab').allInnerTexts()).map((t) => t.trim());
     check('đủ 3 tab đúng thứ tự mockup', JSON.stringify(tabNames) === JSON.stringify(['Hiệu suất theo bác sĩ', 'Cơ cấu kê đơn và chỉ định', 'Giờ làm việc và lượt khám']), tabNames.join(' | '));
+    // Bộ chọn Kỳ nằm trong hộp Bộ lọc (#314): mở hộp trước khi đọc hay chọn kỳ
+    const openFilter = () => page.getByRole('button', { name: /^Bộ lọc/ }).first().click();
+    await openFilter();
     const kinds = (await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button').allInnerTexts()).map((t) => t.trim());
     check('bộ chọn Kỳ đúng mockup: 7 ngày, Tháng này, Tháng trước, Quý, Tuỳ chọn', JSON.stringify(kinds) === JSON.stringify(['7 ngày', 'Tháng này', 'Tháng trước', 'Quý', 'Tuỳ chọn']), kinds.join(' | '));
     check('có bộ lọc Khoa với "Tất cả khoa"', (await page.locator('#doctor-report-department').inputValue().catch(() => '')) .includes('Tất cả khoa') || (await page.locator('#doctor-report-department').innerText().catch(() => '')).includes('Tất cả khoa'));
 
     // ── Hiệu suất: dữ liệu giả lập đúng mockup ──
     await page.route('**/api/v1/reports/doctors/performance?*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: mockPerformance() }) }));
-    await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button', { name: 'Quý', exact: true }).click();
+    await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button', { name: 'Tháng trước', exact: true }).click();
+    await page.keyboard.press('Escape');
     const table = page.locator('[role="table"][aria-label="Hiệu suất theo bác sĩ"]');
     await table.getByText('BS. Nguyễn Văn An').waitFor({ timeout: 15000 });
     const kpiText = (await page.getByRole('group', { name: 'Số liệu hiệu suất bác sĩ' }).innerText()).replace(/\s+/g, ' ');
@@ -156,22 +167,29 @@ async function openTab(page, name) {
     await table.locator('a:has-text("Xem")').first().click();
     await page.getByRole('tab', { name: 'Sổ khám bệnh' }).waitFor({ timeout: 20000 });
     await page.waitForLoadState('networkidle');
-    check('bấm "Xem" mở Sổ khám bệnh, ô Từ ngày đúng kỳ của báo cáo', page.url().includes('/reports/operations') && (await page.locator('#visit-book-from').inputValue()).length === 10, await page.locator('#visit-book-from').inputValue());
+    const [, from, to] = /from=([\d-]+)&to=([\d-]+)/.exec(href || '') || [];
+    const range = [from, to].map((d) => String(d).split('-').reverse().join('/')).join(' – ');
+    const chips = (await page.locator('main').innerText()).replace(/\s*[–-]\s*/g, ' – ');
+    check('bấm "Xem" mở Sổ khám bệnh đúng kỳ của báo cáo', page.url().includes('/reports/operations') && chips.includes(range), range);
     await page.goBack();
     await page.getByRole('tab', { name: 'Hiệu suất theo bác sĩ' }).waitFor({ timeout: 20000 });
     await page.unroute('**/api/v1/reports/doctors/performance?*');
 
     // ── Dữ liệu thật: Hiệu suất + lọc Khoa ──
-    await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button', { name: 'Quý', exact: true }).click();
+    await openFilter();
+    await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button', { name: 'Tháng trước', exact: true }).click();
+    await page.keyboard.press('Escape');
     const okReal = await waitReport(page, 'Số liệu hiệu suất bác sĩ');
     check('Hiệu suất thật: có số liệu hoặc trạng thái trống rõ ràng', okReal);
     const hasRows = (await page.locator('[role="table"][aria-label="Hiệu suất theo bác sĩ"] [role="row"]').count()) > 2;
     if (hasRows) {
+      await openFilter();
       await page.locator('#doctor-report-department').click();
       const options = await page.locator('[role="listbox"] [role="option"], [role="option"]').allInnerTexts();
       check('danh sách Khoa có "Tất cả khoa" và ít nhất một Khoa cụ thể', options.length >= 2 && options[0].includes('Tất cả khoa'), options.slice(0, 4).join(' | '));
       if (options.length >= 2) {
         await page.locator('[role="option"]').nth(1).click();
+        await page.keyboard.press('Escape');
         await page.waitForLoadState('networkidle');
         const okFilter = await waitReport(page, 'Số liệu hiệu suất bác sĩ');
         check('chọn một Khoa → báo cáo tải lại (số liệu hoặc trống rõ ràng)', okFilter);
@@ -179,8 +197,10 @@ async function openTab(page, name) {
         const fF = path.join(OUT, 'hieu-suat-khoa.xlsx');
         await dlF.saveAs(fF);
         check('Excel khi đang lọc Khoa tải được', fs.statSync(fF).size > 2000, dlF.suggestedFilename());
+        await openFilter();
         await page.locator('#doctor-report-department').click();
         await page.locator('[role="option"]').first().click();
+        await page.keyboard.press('Escape');
         await page.waitForLoadState('networkidle');
       }
     }
@@ -207,7 +227,7 @@ async function openTab(page, name) {
       await openTab(page, tab);
       await waitReport(page, groupName);
       const hasKpi = (await page.getByRole('group', { name: groupName }).count()) === 1;
-      const empty = (await page.locator('h2:has-text("Không có"), h2:has-text("Chưa có")').count()) > 0;
+      const empty = (await page.getByText(/^(Không có|Chưa có) /).count()) > 0;
       check(`tab "${tab}" hiện số liệu hoặc trạng thái trống rõ ràng`, hasKpi || empty, hasKpi ? (await page.getByRole('group', { name: groupName }).innerText()).replace(/\s+/g, ' ').slice(0, 140) : 'trống');
       if (hasKpi) check(`tab "${tab}" có nhãn "${label}"`, (await page.getByRole('group', { name: groupName }).innerText()).includes(label));
       check(`tab "${tab}" không lộ chữ kỹ thuật`, !FORBIDDEN.test(noDigits(await page.locator('main, body').first().innerText())));
@@ -236,6 +256,7 @@ async function openTab(page, name) {
     page.on('request', (r) => {
       if (/reports\/doctors\/performance\?/.test(r.url())) calls += 1;
     });
+    await openFilter();
     await page.getByRole('button', { name: 'Tuỳ chọn' }).click();
     await page.fill('#report-period-from', '30/09/2026');
     await page.fill('#report-period-to', '01/09/2026');
@@ -245,6 +266,7 @@ async function openTab(page, name) {
     const errText = await page.getByRole('alert').first().innerText();
     check('khoảng ngày ngược báo lỗi tiếng Việt và không gọi máy chủ', /trước hoặc bằng/.test(errText) && calls === before, errText);
     await page.getByRole('button', { name: 'Tháng này' }).click();
+    await page.keyboard.press('Escape');
 
     // ── Trạng thái lỗi ──
     await page.route('**/api/v1/reports/doctors/performance?*', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'INTERNAL', message: 'Internal Server Error TypeError' } }) }));
@@ -253,7 +275,7 @@ async function openTab(page, name) {
     check('lỗi 500 → khung báo lỗi có "Thử lại", không lộ chữ kỹ thuật', !FORBIDDEN.test(noDigits(await page.locator('body').innerText())));
     await page.unroute('**/api/v1/reports/doctors/performance?*');
     await page.getByRole('button', { name: 'Thử lại' }).click();
-    await page.getByRole('group', { name: 'Số liệu hiệu suất bác sĩ' }).or(page.locator('h2:has-text("Không có")')).first().waitFor({ timeout: 15000 });
+    await page.getByRole('group', { name: 'Số liệu hiệu suất bác sĩ' }).or(page.getByText(/^(Không có) /)).first().waitFor({ timeout: 15000 });
     check('bấm "Thử lại" tải lại được', true);
 
     // ── Cỡ màn hình ──

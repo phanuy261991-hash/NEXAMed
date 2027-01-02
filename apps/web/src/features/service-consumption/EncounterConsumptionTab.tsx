@@ -17,7 +17,7 @@ export function EncounterConsumptionTab({ encounterId }: { encounterId: string }
   const [selected, setSelected] = useState<string | null>(null);
 
   if (query.isLoading) return <Skeleton className="h-48 w-full" />;
-  if (query.isError || !query.data) return <ErrorBanner message="Không tải được vật tư đã dùng của lượt khám này." onRetry={() => void query.refetch()} />;
+  if (query.isError || !query.data) return <ErrorBanner error={query.error} message="Không tải được vật tư đã dùng của lượt khám này." onRetry={() => void query.refetch()} />;
 
   const services = query.data.services.filter((s) => s.target.kind === 'ENCOUNTER_SERVICE_ITEM');
   if (services.length === 0) {

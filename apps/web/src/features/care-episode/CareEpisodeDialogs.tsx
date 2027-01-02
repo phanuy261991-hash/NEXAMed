@@ -169,7 +169,7 @@ export function AttachEncountersDialog({ patient, episode, onClose }: { patient:
       wide
     >
       {query.isPending && <Skeleton className="h-28 w-full" />}
-      {query.isError && <ErrorBanner message="Không tải được danh sách lượt khám." onRetry={() => void query.refetch()} />}
+      {query.isError && <ErrorBanner error={query.error} message="Không tải được danh sách lượt khám." onRetry={() => void query.refetch()} />}
       {query.isSuccess && items.length === 0 && <p className="text-sm text-slate-600">Mọi lượt khám đã hoàn tất đều đang thuộc một hồ sơ.</p>}
       {items.length > 0 && (
         <ul className="max-h-[46vh] overflow-y-auto">

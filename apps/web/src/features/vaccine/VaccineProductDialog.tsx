@@ -53,7 +53,7 @@ export function VaccineProductDialog({
             Mặt hàng trong kho <span className="text-rose-500">*</span>
           </label>
           {drugsQuery.isError ? (
-            <ErrorBanner message="Không tải được danh sách vắc-xin trong kho." onRetry={() => void drugsQuery.refetch()} />
+            <ErrorBanner error={drugsQuery.error} message="Không tải được danh sách vắc-xin trong kho." onRetry={() => void drugsQuery.refetch()} />
           ) : (
             <SearchableCombobox id="vaccine-product-drug" value={drugId} options={options} onChange={setDrugId} placeholder={drugsQuery.isPending ? 'Đang tải…' : 'Chọn mặt hàng vắc-xin'} searchPlaceholder="Tìm theo mã hoặc tên…" />
           )}

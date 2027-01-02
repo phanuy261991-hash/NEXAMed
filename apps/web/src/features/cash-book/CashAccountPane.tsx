@@ -338,7 +338,7 @@ export function CashAccountPane() {
         )}
       </div>
 
-      {query.isError && <ErrorBanner message="Không tải được danh sách Quỹ." onRetry={() => query.refetch()} />}
+      {query.isError && <ErrorBanner error={query.error} message="Không tải được danh sách Quỹ." onRetry={() => query.refetch()} />}
 
       {query.isLoading && (
         <div className="space-y-2">

@@ -76,7 +76,7 @@ function ListDialog<T extends Row>({ title, noun, params, query, columns, cell, 
       }
     >
       {query.isPending && <Skeleton className="h-64 w-full" />}
-      {query.isError && !data && <ErrorBanner message="Không tải được danh sách." onRetry={() => void query.refetch()} />}
+      {query.isError && !data && <ErrorBanner error={query.error} message="Không tải được danh sách." onRetry={() => void query.refetch()} />}
       {data && (
         <div className="rounded-lg border border-slate-200">
           <ReportGridTable

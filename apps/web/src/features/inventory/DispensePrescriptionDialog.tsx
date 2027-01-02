@@ -441,7 +441,7 @@ export function DispensePrescriptionDialog({ prescriptionId, onClose, onDispense
             )}
             {warehousesQuery.isError && (
               <div className="px-5 pb-5">
-                <ErrorBanner message="Không tải được danh sách kho." onRetry={() => void warehousesQuery.refetch()} />
+                <ErrorBanner error={warehousesQuery.error} message="Không tải được danh sách kho." onRetry={() => void warehousesQuery.refetch()} />
               </div>
             )}
             {statusQuery.isPending && !warehousesQuery.isError && !(warehousesQuery.isSuccess && effectiveWarehouseId === '') && (

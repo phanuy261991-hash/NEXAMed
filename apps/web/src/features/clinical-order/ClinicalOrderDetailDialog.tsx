@@ -120,7 +120,7 @@ export function ClinicalOrderDetailDialog({ row, onClose }: { row: ClinicalOrder
           </dl>
 
           {query.isLoading && <Skeleton className="h-48 w-full rounded-lg" />}
-          {query.isError && <ErrorBanner message="Không tải được chi tiết phiếu." onRetry={() => void query.refetch()} />}
+          {query.isError && <ErrorBanner error={query.error} message="Không tải được chi tiết phiếu." onRetry={() => void query.refetch()} />}
           {query.isSuccess && order === null && <ErrorBanner message="Lượt khám này hiện không còn phiếu chỉ định." />}
 
           {order && (

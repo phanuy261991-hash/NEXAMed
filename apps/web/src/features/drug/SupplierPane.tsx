@@ -163,7 +163,7 @@ export function SupplierPane({ variant = 'supplier' }: { variant?: 'supplier' | 
       {priceImportOpen && <LabPartnerPriceImportDialog onClose={() => setPriceImportOpen(false)} />}
 
       {actionError && <ErrorBanner message={actionError} />}
-      {query.isError && <ErrorBanner message="Không tải được danh sách nhà cung cấp." onRetry={() => query.refetch()} />}
+      {query.isError && <ErrorBanner error={query.error} message="Không tải được danh sách nhà cung cấp." onRetry={() => query.refetch()} />}
 
       {query.isLoading && (
         <div className="space-y-2">

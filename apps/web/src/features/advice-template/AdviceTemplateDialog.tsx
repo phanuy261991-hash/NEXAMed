@@ -210,7 +210,7 @@ export function AdviceTemplateDialog({ onInsert, onClose }: { onInsert: (texts: 
                   <Skeleton className="h-16 w-full rounded-md" />
                 </>
               )}
-              {query.isError && <ErrorBanner message="Không tải được danh sách mẫu lời dặn." onRetry={() => void query.refetch()} />}
+              {query.isError && <ErrorBanner error={query.error} message="Không tải được danh sách mẫu lời dặn." onRetry={() => void query.refetch()} />}
               {query.isSuccess && items.length === 0 && (
                 <EmptyState
                   icon={FileText}

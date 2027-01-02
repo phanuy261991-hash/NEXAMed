@@ -112,7 +112,7 @@ export function SupplierPaymentListPage() {
         </div>
       )}
 
-      {listQuery.isError && <ErrorBanner message="Không tải được danh sách thanh toán." onRetry={() => void listQuery.refetch()} />}
+      {listQuery.isError && <ErrorBanner error={listQuery.error} message="Không tải được danh sách thanh toán." onRetry={() => void listQuery.refetch()} />}
 
       {listQuery.isPending && (
         <div className="min-h-0 flex-1 space-y-2 overflow-hidden rounded-lg bg-white p-4 shadow-sm">

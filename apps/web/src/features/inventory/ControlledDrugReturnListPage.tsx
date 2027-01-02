@@ -155,7 +155,7 @@ export function ControlledDrugReturnListPage() {
       </div>
 
       {printError && <ErrorBanner message={printError.message} onRetry={() => void printRow(printError.item)} />}
-      {listQuery.isError && <ErrorBanner message="Không tải được sổ thuốc nhận lại." onRetry={() => void listQuery.refetch()} />}
+      {listQuery.isError && <ErrorBanner error={listQuery.error} message="Không tải được sổ thuốc nhận lại." onRetry={() => void listQuery.refetch()} />}
       {listQuery.isPending && (
         <div className="min-h-0 flex-1 space-y-2 overflow-hidden rounded-lg bg-white p-4 shadow-sm">
           {Array.from({ length: 8 }).map((_, i) => (

@@ -3,6 +3,8 @@ import type { ManualStockIssueType } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { Combobox, type ComboboxOption } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
+import { FormDataErrorBanner } from '../../shared/ui/FormDataErrorBanner';
+import type { FormDataSource } from '../../shared/ui/failed-sources';
 import { useStockReceiptsQuery } from './inventory.queries';
 
 export const ISSUE_TYPE_OPTIONS: { value: ManualStockIssueType; label: string }[] = [
@@ -28,6 +30,7 @@ export interface StockIssueHeaderValues {
  * cấp" đang chọn CỤC BỘ trong popup nên tự gọi `useStockReceiptsQuery` ở đây (không nhận qua props).
  */
 export function StockIssueHeaderDialog({
+  dataSources,
   initial,
   warehouseOptions,
   departmentOptions,
@@ -37,6 +40,8 @@ export function StockIssueHeaderDialog({
   onCancel,
   onSave,
 }: {
+  /** Danh mục trang cha tải; lỗi thì báo ngay trong popup vì popup che thông báo của trang. */
+  dataSources: readonly FormDataSource[];
   initial: StockIssueHeaderValues;
   warehouseOptions: ComboboxOption[];
   departmentOptions: ComboboxOption[];
@@ -98,6 +103,7 @@ export function StockIssueHeaderDialog({
         <p id="issue-header-dialog-title" className="text-[15px] font-semibold text-slate-900">
           Thông tin phiếu xuất kho
         </p>
+        <FormDataErrorBanner className="mt-4" sources={dataSources} />
 
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div>

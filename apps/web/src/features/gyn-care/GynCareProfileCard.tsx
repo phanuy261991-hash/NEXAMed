@@ -26,7 +26,7 @@ function ClinicalCard({ patient }: { patient: PatientDetail }) {
   const hasObstetric = useBranchSpecialties().includes('obstetric');
   const query = useGynCareQuery(patient.id);
   const [open, setOpen] = useState(false);
-  if (query.isError && !query.data) return <ErrorBanner message="Không tải được phần phụ khoa." onRetry={() => void query.refetch()} />;
+  if (query.isError && !query.data) return <ErrorBanner error={query.error} message="Không tải được phần phụ khoa." onRetry={() => void query.refetch()} />;
   if (!query.data) return null;
   const care = query.data;
   const latest = care.screenings[0];
@@ -63,7 +63,7 @@ function DueCard({ patient }: { patient: PatientDetail }) {
   const canBook = useHasPermission('appointment', 'create');
   const query = useGynDueQuery(patient.id, true);
   const today = getVietnamTodayDateString();
-  if (query.isError) return <ErrorBanner message="Không tải được ngày cần hẹn khám phụ khoa." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được ngày cần hẹn khám phụ khoa." onRetry={() => void query.refetch()} />;
   const dueOn = query.data?.dueOn;
   if (!dueOn) return null;
   return (

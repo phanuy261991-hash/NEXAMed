@@ -108,7 +108,7 @@ export function PriceListPage() {
 
       <div className="flex min-h-0 flex-1 gap-3.5">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          {query.isError && <ErrorBanner message="Không tải được danh sách bảng giá." onRetry={() => query.refetch()} />}
+          {query.isError && <ErrorBanner error={query.error} message="Không tải được danh sách bảng giá." onRetry={() => query.refetch()} />}
           {query.isLoading && (
             <div className="space-y-2 rounded-lg border border-slate-300 bg-white p-3">
               {Array.from({ length: 5 }).map((_, i) => (

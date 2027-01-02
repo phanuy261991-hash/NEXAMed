@@ -195,7 +195,8 @@ export function InteropSubmissionListPage() {
         </div>
       )}
 
-      {listQuery.isError && <ErrorBanner message="Không tải được hàng chờ đơn thuốc liên thông." onRetry={() => void listQuery.refetch()} />}
+      {statusQuery.isError && <ErrorBanner error={statusQuery.error} message="Không tải được trạng thái liên thông đơn thuốc." onRetry={() => void statusQuery.refetch()} />}
+      {listQuery.isError && <ErrorBanner error={listQuery.error} message="Không tải được hàng chờ đơn thuốc liên thông." onRetry={() => void listQuery.refetch()} />}
 
       {listQuery.isPending && enabled && (
         <div className="min-h-0 flex-1 space-y-2 overflow-hidden rounded-lg bg-white p-4 shadow-sm">

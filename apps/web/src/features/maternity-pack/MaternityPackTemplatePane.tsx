@@ -41,7 +41,7 @@ export function MaternityPackTemplatePane() {
   const query = useMaternityPackTemplatesQuery();
   const { flashVisible, triggerFlash } = useSaveFlash();
   const [open, setOpen] = useState<MaternityPackTemplate | 'new' | null>(null);
-  if (query.isError && !query.data) return <ErrorBanner message="Không tải được gói thai sản mẫu." onRetry={() => void query.refetch()} />;
+  if (query.isError && !query.data) return <ErrorBanner error={query.error} message="Không tải được gói thai sản mẫu." onRetry={() => void query.refetch()} />;
   if (!query.data) return <Skeleton className="h-80 w-full rounded-lg" />;
 
   const columns: DataTableColumn<MaternityPackTemplate>[] = [

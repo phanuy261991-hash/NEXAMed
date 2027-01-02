@@ -23,7 +23,7 @@ export function PendingClosuresStrip() {
 
   if (!canCloseOnBehalf) return null;
   if (boardQuery.isError) {
-    return <ErrorBanner message="Không tải được danh sách bác sĩ chưa đóng ca." onRetry={() => void boardQuery.refetch()} />;
+    return <ErrorBanner error={boardQuery.error} message="Không tải được danh sách bác sĩ chưa đóng ca." onRetry={() => void boardQuery.refetch()} />;
   }
   if (items.length === 0) return null;
 

@@ -233,7 +233,7 @@ export function SoftwareUpdatePane() {
   const clinicName = useClinicPrintHeaderQuery().data?.name ?? null;
 
   if (query.isPending) return <Skeleton className="h-64 w-full" />;
-  if (query.isError) return <ErrorBanner message="Không tải được trạng thái cập nhật phần mềm." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được trạng thái cập nhật phần mềm." onRetry={() => void query.refetch()} />;
 
   const status = query.data;
   const server = versionQuery.data ?? null;

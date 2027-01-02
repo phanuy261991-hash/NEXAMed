@@ -104,7 +104,9 @@ export function DepartmentPane() {
         Quản lý danh sách các khoa/phòng ban trong cơ sở y tế. Dùng để phân loại tài khoản người dùng và quản lý chuyên khoa (có thể bỏ qua nếu phòng khám quy mô nhỏ).
       </p>
 
-      {query.isError && <ErrorBanner message="Không tải được danh sách Khoa/Phòng." onRetry={() => query.refetch()} />}
+      {(query.isError || typesQuery.isError) && (
+        <ErrorBanner error={typesQuery.error} message="Không tải được danh sách Khoa/Phòng." onRetry={() => { void query.refetch(); void typesQuery.refetch(); }} />
+      )}
 
       <div className="flex min-h-0 flex-1 gap-4">
         {/* Thẻ "Loại Khoa/Phòng" LUÔN hiện (kể cả 0 loại) — lối vào duy nhất để tạo loại đầu tiên, cùng RoomPane. */}
@@ -180,7 +182,7 @@ export function DepartmentPane() {
                 })}
               </ul>
             </>
-          ) : (
+          ) : typesQuery.isSuccess && (
             <p className="px-3 py-3 text-xs text-slate-400">Chưa có loại nào. Bấm + để thêm.</p>
           )}
         </div>

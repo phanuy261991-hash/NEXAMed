@@ -6,6 +6,7 @@ import type { CreateStockTransferRequest, DrugSummary, StockTransferDetail } fro
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
+import { FormDataErrorBanner } from '../../shared/ui/FormDataErrorBanner';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { Combobox } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
@@ -327,6 +328,7 @@ export function StockTransferFormPage() {
   return (
     <div className="flex h-full flex-col gap-3 p-3">
       <h1 className="sr-only">{`${modeLabel} — phiếu điều chuyển kho`}</h1>
+      <FormDataErrorBanner sources={[{ label: 'kho', query: warehousesQuery, required: true }, { label: 'kho nhận', query: destinationsQuery, required: true }, { label: 'tồn kho', query: balancesQuery }]} />
 
       <div className="flex flex-shrink-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">

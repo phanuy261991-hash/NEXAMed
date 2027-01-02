@@ -26,7 +26,7 @@ export function GynCareBlocks({ encounterId, patient, ordering, onOrderProcedure
   const query = useGynCareQuery(patient.id, encounterId);
   const [open, setOpen] = useState<Open | null>(null);
   if (!canRead) return null;
-  if (query.isError && !query.data) return <ErrorBanner message="Không tải được phần tầm soát, tránh thai và thủ thuật." onRetry={() => void query.refetch()} />;
+  if (query.isError && !query.data) return <ErrorBanner error={query.error} message="Không tải được phần tầm soát, tránh thai và thủ thuật." onRetry={() => void query.refetch()} />;
   if (!query.data) return null;
 
   const care: GynCareResponse = query.data;

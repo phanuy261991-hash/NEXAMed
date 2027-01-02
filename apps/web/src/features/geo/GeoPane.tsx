@@ -85,7 +85,7 @@ export function GeoPane({ mode }: { mode: 'province' | 'ward' }) {
 
       {mode === 'province' && (
         <>
-          {provincesQuery.isError && <ErrorBanner message="Không tải được danh mục Tỉnh/Thành." onRetry={() => provincesQuery.refetch()} />}
+          {provincesQuery.isError && <ErrorBanner error={provincesQuery.error} message="Không tải được danh mục Tỉnh/Thành." onRetry={() => provincesQuery.refetch()} />}
           {provincesQuery.isLoading && (
             <div className="space-y-2">
               {Array.from({ length: 6 }).map((_, i) => (
@@ -105,7 +105,7 @@ export function GeoPane({ mode }: { mode: 'province' | 'ward' }) {
             <EmptyState icon={MapPinLine} title="Chọn Tỉnh/Thành để xem danh sách" description="Danh sách phường/xã lọc theo tỉnh đã chọn — không hiển thị cả 3.321 phường/xã cùng lúc." />
           )}
           {provinceCode !== '' && wardsQuery.isError && (
-            <ErrorBanner message="Không tải được danh mục Phường/Xã." onRetry={() => wardsQuery.refetch()} />
+            <ErrorBanner error={wardsQuery.error} message="Không tải được danh mục Phường/Xã." onRetry={() => wardsQuery.refetch()} />
           )}
           {provinceCode !== '' && wardsQuery.isLoading && (
             <div className="space-y-2">

@@ -2,6 +2,16 @@
 
 Định dạng dựa theo [Keep a Changelog](https://keepachangelog.com/). Ghi theo ngày, mới nhất ở trên.
 
+## 02/01/2027 — Rà soát thông báo lỗi, thiếu quyền, không tìm thấy trang
+
+- **Biểu mẫu không còn im lặng khi danh mục tải lỗi**: phiếu nhập, xuất, kiểm kê, điều chuyển kho, thêm bệnh nhân, tiếp nhận nay ghi rõ danh sách nào chưa tải được, có "Thử lại", giữ nguyên dữ liệu đang nhập (#376).
+- **Máy chủ từ chối vì thiếu quyền** thì ghi đúng lý do, không còn ghi chung "Không tải được" kèm nút "Thử lại" vô ích.
+- **Liên thông đơn thuốc** không còn trắng trang khi không đọc được trạng thái; **Thông tin phòng khám** không còn vừa báo lỗi vừa hiện khung đang tải.
+- **Mở hồ sơ bệnh nhân không có hoặc đường dẫn sai** thì hiện cùng màn thông báo với các chứng từ khác.
+- Bỏ câu "Chưa có..." hiện sai khi thật ra chưa tải được: bác sĩ ở Tiếp nhận, Dị nguyên, Khoa/Phòng, Chỉ số xét nghiệm.
+- Kịch bản kiểm mới `api-failure-sweep.cjs`, `access-state-sweep.cjs`; sửa năm kịch bản báo cáo, `error-states.cjs`, `error-sweep.cjs` chạy được qua IP LAN.
+- Không cần migration.
+
 ## 31/12/2026 (phần 4) — Che mã bệnh nhạy cảm, phiếu thủ thuật vào bệnh án in
 
 - **Che HIV, bệnh lây qua đường tình dục, phá thai** trong chẩn đoán, bệnh nền và tiền sử gia đình (#373). Người không có quyền thấy "Có thông tin hạn chế"; bác sĩ từng khám người bệnh vẫn thấy đủ, người khác mở khẩn được. Đơn thuốc và phiếu chỉ định in vẫn ghi đủ.

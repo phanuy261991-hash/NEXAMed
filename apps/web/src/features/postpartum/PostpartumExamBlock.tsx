@@ -70,7 +70,7 @@ export function PostpartumExamBlock({
   const paper = usePostpartumPaper();
   const [unlocking, setUnlocking] = useState(false);
 
-  if (query.isError && !query.data) return <ErrorBanner message="Không tải được phiếu khám sau sinh." onRetry={() => void query.refetch()} />;
+  if (query.isError && !query.data) return <ErrorBanner error={query.error} message="Không tải được phiếu khám sau sinh." onRetry={() => void query.refetch()} />;
   const data = query.data;
   if (!data?.applicable || !data.birth) return null;
   const { birth, item, screening } = data;

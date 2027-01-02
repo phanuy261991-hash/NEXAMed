@@ -456,7 +456,7 @@ export function LabPartnerQueuePage() {
           </button>
         </div>
       )}
-      {activeQuery.isError && <ErrorBanner message="Không tải được danh sách gửi mẫu đối tác." onRetry={() => void activeQuery.refetch()} />}
+      {activeQuery.isError && <ErrorBanner error={activeQuery.error} message="Không tải được danh sách gửi mẫu đối tác." onRetry={() => void activeQuery.refetch()} />}
 
       {tab === 'pending' && <DataTable ariaLabel="Gửi mẫu đối tác" fill columns={pendingColumns} rows={pendingRows} getRowKey={(row) => row.itemId} tail={tail} bottomBar={bottomBar} />}
       {tab === 'sent' && <DataTable ariaLabel="Gửi mẫu đối tác" fill columns={sentColumns} rows={sentRows} getRowKey={(row) => row.itemId} tail={tail} bottomBar={bottomBar} />}

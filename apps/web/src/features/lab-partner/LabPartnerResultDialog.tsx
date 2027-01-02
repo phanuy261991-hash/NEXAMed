@@ -257,7 +257,7 @@ export function LabPartnerResultDialog({
           ))}
         </div>
       ) : sheetQuery.isError ? (
-        <ErrorBanner message="Không tải được bảng chỉ số. Vẫn xem và duyệt được bằng PDF." onRetry={() => void sheetQuery.refetch()} />
+        <ErrorBanner error={sheetQuery.error} message="Không tải được bảng chỉ số. Vẫn xem và duyệt được bằng PDF." onRetry={() => void sheetQuery.refetch()} />
       ) : !hasIndicators ? (
         <div className="rounded-md border border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-center text-sm text-slate-500">
           Dịch vụ này chưa có chỉ số nào.

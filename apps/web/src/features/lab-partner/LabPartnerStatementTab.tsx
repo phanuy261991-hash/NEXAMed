@@ -108,7 +108,7 @@ export function LabPartnerStatementTab({ supplierId, supplierCode, supplierName 
     return (
       <>
         {toolbar}
-        <ErrorBanner message="Không tải được bảng kê mẫu đã gửi." onRetry={() => query.refetch()} />
+        <ErrorBanner error={query.error} message="Không tải được bảng kê mẫu đã gửi." onRetry={() => query.refetch()} />
       </>
     );
   }

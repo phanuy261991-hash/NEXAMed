@@ -1,0 +1,30 @@
+{
+  "version": "0.12.0-beta.1",
+  "releasedAt": "2027-01-02",
+  "features": [
+    "Gói Sản phụ khoa, bật theo từng chi nhánh: hồ sơ thai kỳ tự tính tuổi thai và ngày dự sinh, phiếu khám thai, phiếu khám phụ khoa có hình vẽ, mốc khám và sàng lọc, sổ khám thai in A3, khám sau sinh cho mẹ và bé.",
+    "Siêu âm sản phụ khoa có ô số, tự tính cân nặng ước tính và bách phân vị, biểu đồ tăng trưởng thai in kèm phiếu kết quả.",
+    "Theo dõi thai kỳ và Theo dõi phụ khoa: danh sách lỡ hẹn, đến hạn, ghi cuộc gọi. Tầm soát cổ tử cung, tránh thai, phiếu thủ thuật, hồ sơ phá thai an toàn (mặc định tắt).",
+    "Gói thai sản trả trước: bán gói, tự trừ lượt khi tiếp nhận hoặc chỉ định, đổi gói, huỷ và hoàn phần chưa dùng.",
+    "Báo cáo Sản phụ khoa, có Excel và In.",
+    "Đơn thuốc theo Thông tư 26/2025: kiểm đơn trước khi ký, đường dùng và thời điểm dùng của từng thuốc, mẫu in mới.",
+    "Đơn thuốc gây nghiện \"N\" và hướng thần \"H\": cam kết của người bệnh, chia đợt điều trị, in 3 liên, phát theo đợt, sổ thuốc nhận lại. Kê đơn \"N\" mặc định tắt, bật ở Cấu hình hệ thống.",
+    "Kiểm liều trẻ em theo hoạt chất và cảnh báo thuốc cho thai phụ, người cho con bú. Danh mục giao trống, phòng khám tự thêm quy tắc rồi duyệt.",
+    "Che mã bệnh nhạy cảm (HIV, bệnh lây qua đường tình dục, phá thai) với người không có quyền; phòng khám thêm được mã riêng."
+  ],
+  "improvements": [
+    "Một chi nhánh bật được nhiều loại phòng khám; ô \"Chuyên khoa\" ở Tiếp nhận điền sẵn theo tuổi và giới.",
+    "Phiếu thủ thuật đã ký có trong bệnh án in.",
+    "Phiếu nhập hàng trả lại: tìm phiếu xuất gốc theo tên thuốc, số lô, khoa hoặc người bệnh.",
+    "Khi danh sách chưa tải được hoặc tài khoản thiếu quyền, màn hình ghi rõ lý do; dữ liệu đang nhập được giữ nguyên.",
+    "Đính chính đơn đã gửi lên cổng Đơn thuốc quốc gia thì đơn nhận mã mới và tự gửi lại. Cần in lại đơn cho người bệnh."
+  ],
+  "fixes": [
+    "Không còn bị đẩy về màn đăng nhập khi chuyển trang nhanh, mở nhiều tab hoặc mất mạng.",
+    "Đơn thuốc và phiếu chỉ định in ra ghi đúng tên bác sĩ đã ký.",
+    "Đính chính đơn sau khi đã phát thuốc không còn phát lại thuốc.",
+    "Lô thuốc đã hết hạn không còn phát được cho người bệnh.",
+    "Huỷ phiếu xuất đã có hàng trả lại không còn làm tồn kho cộng hai lần.",
+    "In danh sách xong in tiếp chứng từ khác không còn bị chồng hai bản."
+  ]
+}

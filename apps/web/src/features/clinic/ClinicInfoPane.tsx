@@ -266,9 +266,9 @@ export function ClinicInfoPane() {
         {canManage && !editing && !query.isLoading && <EditIconButton onClick={() => setEditing(true)} />}
       </div>
 
-      {query.isError && <ErrorBanner message="Không tải được thông tin phòng khám." onRetry={() => query.refetch()} />}
+      {query.isError && <ErrorBanner error={query.error} message="Không tải được thông tin phòng khám." onRetry={() => query.refetch()} />}
 
-      {query.isLoading || !query.data ? (
+      {query.isError && !query.data ? null : query.isLoading || !query.data ? (
         <div className="grid grid-cols-1 gap-x-8 gap-y-2 lg:grid-cols-2">
           {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-11 w-full" />

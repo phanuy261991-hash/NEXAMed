@@ -40,7 +40,7 @@ export function MilestoneBlock({ patient, careEpisodeId, encounterId, editable }
   const query = useAntenatalMilestonesQuery(patient.id, careEpisodeId);
   const canOrder = useHasPermission('clinical_order', 'create') && editable;
   const [showAll, setShowAll] = useState(false);
-  if (query.isError) return <ErrorBanner message="Không tải được mốc khám và sàng lọc." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được mốc khám và sàng lọc." onRetry={() => void query.refetch()} />;
   if (!query.data) return null;
   const { items, gestationalDays } = query.data;
   const context: Context = { patient, careEpisodeId, gestationalDays, encounterId, canOrder };

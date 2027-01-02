@@ -240,7 +240,7 @@ export function PrescriptionInteropPane() {
       <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit}>
         <h2 className="sr-only">Liên thông đơn thuốc</h2>
 
-        {settingsQuery.isError && <ErrorBanner message="Không tải được cấu hình liên thông đơn thuốc." onRetry={() => void settingsQuery.refetch()} />}
+        {settingsQuery.isError && <ErrorBanner error={settingsQuery.error} message="Không tải được cấu hình liên thông đơn thuốc." onRetry={() => void settingsQuery.refetch()} />}
         {settingsQuery.isLoading && (
           <div className="space-y-3">
             <Skeleton className="h-24 w-full" />
@@ -357,7 +357,7 @@ export function PrescriptionInteropPane() {
 
                 <BoxedSection badge={showBranch ? 'Cơ sở khám chữa bệnh theo chi nhánh' : 'Cơ sở khám chữa bệnh'}>
                   {!serverEnabled && <SaveFirstNotice />}
-                  {facilitiesQuery.isError && <ErrorBanner message="Không tải được danh sách cơ sở." onRetry={() => void facilitiesQuery.refetch()} />}
+                  {facilitiesQuery.isError && <ErrorBanner error={facilitiesQuery.error} message="Không tải được danh sách cơ sở." onRetry={() => void facilitiesQuery.refetch()} />}
                   {facilitiesQuery.isLoading && <Skeleton className="h-16 w-full" />}
                   {facilitiesQuery.data && (
                     <DataTable ariaLabel="Mã liên thông cơ sở" columns={facilityColumns} rows={facilities} getRowKey={(f) => f.branchId} />
@@ -371,7 +371,7 @@ export function PrescriptionInteropPane() {
 
                 <BoxedSection badge={showBranch && currentBranch ? `Bác sĩ tại ${currentBranch.name}` : 'Bác sĩ'}>
                   {!serverEnabled && <SaveFirstNotice />}
-                  {doctorsQuery.isError && <ErrorBanner message="Không tải được danh sách bác sĩ." onRetry={() => void doctorsQuery.refetch()} />}
+                  {doctorsQuery.isError && <ErrorBanner error={doctorsQuery.error} message="Không tải được danh sách bác sĩ." onRetry={() => void doctorsQuery.refetch()} />}
                   {doctorsQuery.isLoading && <Skeleton className="h-24 w-full" />}
                   {doctorsQuery.data && doctors.length === 0 && <EmptyState icon={Stethoscope} title="Chưa có bác sĩ nào" description="Chưa có tài khoản bác sĩ đang hoạt động ở chi nhánh này." />}
                   {doctorsQuery.data && doctors.length > 0 && (

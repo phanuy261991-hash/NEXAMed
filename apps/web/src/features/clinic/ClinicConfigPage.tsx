@@ -178,7 +178,7 @@ export function ClinicConfigPage() {
   // Chưa có pill nào để hiện (chỉ xảy ra với vai trò không có `clinic_config.update`): đang tải thì khung xương, tải xong mà máy không có dịch vụ sao lưu thì báo rõ.
   if (PILLS.length === 0) {
     if (backupConfigQuery.isPending) return <Skeleton className="m-6 h-40" />;
-    if (backupConfigQuery.isError) return <ErrorBanner message="Không tải được cấu hình sao lưu." onRetry={() => void backupConfigQuery.refetch()} />;
+    if (backupConfigQuery.isError) return <ErrorBanner error={backupConfigQuery.error} message="Không tải được cấu hình sao lưu." onRetry={() => void backupConfigQuery.refetch()} />;
     return (
       <div className="p-6">
         <h1 className="sr-only">Cấu hình hệ thống</h1>

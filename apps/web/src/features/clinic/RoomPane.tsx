@@ -144,7 +144,7 @@ export function RoomPane() {
         để tổ chức không gian, không ảnh hưởng luồng khám.
       </p>
 
-      {roomsQuery.isError && <ErrorBanner message="Không tải được danh sách phòng." onRetry={() => roomsQuery.refetch()} />}
+      {roomsQuery.isError && <ErrorBanner error={roomsQuery.error} message="Không tải được danh sách phòng." onRetry={() => roomsQuery.refetch()} />}
 
       <div className="flex min-h-0 flex-1 gap-4">
         {/* Thẻ "Tầng" LUÔN hiện (kể cả 0 tầng) — đây là lối vào duy nhất để tạo tầng đầu tiên,

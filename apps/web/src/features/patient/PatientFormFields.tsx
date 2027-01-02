@@ -10,6 +10,7 @@ import { useAdultNationalIdRequiredQuery } from '../clinic/clinic.queries';
 import { useProvincesQuery, useWardsQuery } from '../geo/geo.queries';
 import { Combobox, withLegacyValueOption, type ComboboxOption } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
+import { FormDataErrorBanner } from '../../shared/ui/FormDataErrorBanner';
 import { InputKeyHint } from '../../shared/ui/Kbd';
 
 /** Khớp `ADULT_AGE_THRESHOLD` trong `packages/shared/src/patient.ts` (docs/DECISIONS.md #035). */
@@ -249,6 +250,7 @@ export function PatientFormFields({
     <div className="space-y-8">
       <div className={sectionBoxClassName}>
         <span className={sectionBadgeClassName}>Thông tin hành chính</span>
+        <FormDataErrorBanner className="mb-4" sources={[{ label: 'dân tộc', query: ethnicityQuery, required: true }, { label: 'quốc tịch', query: nationalityQuery }, { label: 'nghề nghiệp', query: occupationQuery }, { label: 'tỉnh, thành phố', query: provinceQuery, required: true }, { label: 'phường, xã', query: wardQuery }]} />
 
         <div className={fieldGridClassName}>
           <Field id="patientCode" label="Mã bệnh nhân">

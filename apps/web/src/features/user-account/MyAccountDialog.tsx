@@ -194,7 +194,7 @@ export function MyAccountDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-6 scroll-hover">
-          {query.isError && <ErrorBanner message="Không tải được thông tin tài khoản." onRetry={() => query.refetch()} />}
+          {query.isError && <ErrorBanner error={query.error} message="Không tải được thông tin tài khoản." onRetry={() => query.refetch()} />}
 
           {query.isLoading || !query.data ? (
             <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-3">

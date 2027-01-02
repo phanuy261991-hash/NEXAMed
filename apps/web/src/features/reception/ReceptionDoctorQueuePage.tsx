@@ -231,7 +231,7 @@ export function ReceptionDoctorQueuePage() {
       )}
 
       {closingStateQuery.isError && (
-        <ErrorBanner message="Không kiểm tra được ca ngày trước của bạn. Bạn vẫn có thể thử bắt đầu khám." onRetry={() => void closingStateQuery.refetch()} />
+        <ErrorBanner error={closingStateQuery.error} message="Không kiểm tra được ca ngày trước của bạn. Bạn vẫn có thể thử bắt đầu khám." onRetry={() => void closingStateQuery.refetch()} />
       )}
 
       {rowError && <ErrorBanner message={rowError} />}

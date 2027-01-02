@@ -82,7 +82,7 @@ export function ObgynHistoryCard({ patient, variant, showEmpty, locked = false }
   const [dialog, setDialog] = useState<'edit' | 'restricted' | null>(null);
 
   if (!canRead) return null;
-  if (query.isError) return <ErrorBanner message="Không tải được tiền sử sản phụ khoa." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được tiền sử sản phụ khoa." onRetry={() => void query.refetch()} />;
   const data = query.data;
   if (!data || (data.item === null && !(showEmpty && data.branchAllowsWrite))) return null;
 

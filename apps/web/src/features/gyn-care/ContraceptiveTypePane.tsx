@@ -26,7 +26,7 @@ export function ContraceptiveTypePane() {
   const query = useContraceptiveTypesQuery();
   const { flashVisible, triggerFlash } = useSaveFlash();
   const [open, setOpen] = useState<ContraceptiveTypeView | 'new' | null>(null);
-  if (query.isError) return <ErrorBanner message="Không tải được danh mục loại tránh thai." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được danh mục loại tránh thai." onRetry={() => void query.refetch()} />;
   if (!query.data) return <Skeleton className="h-80 w-full rounded-lg" />;
 
   const columns: DataTableColumn<ContraceptiveTypeView>[] = [

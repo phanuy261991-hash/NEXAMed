@@ -9,6 +9,7 @@ import { pickInitialPriceTypeCode } from './default-price-type';
 import { formatClockTime } from '../../shared/format/time';
 import { makeDraftId } from '../../shared/make-draft-id';
 import { Button } from '../../shared/ui/Button';
+import { FormDataErrorBanner } from '../../shared/ui/FormDataErrorBanner';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { DataTable, type DataTableColumn } from '../../shared/ui/DataTable';
 import { Combobox, withLegacyValueOption } from '../../shared/ui/Combobox';
@@ -851,6 +852,7 @@ export function ReceptionIntakeForm({
 
       <div className={sectionBoxClassName}>
         <span className={sectionBadgeClassName}>Thông tin tiếp nhận</span>
+        <FormDataErrorBanner className="mb-4" sources={[{ label: 'bác sĩ', query: doctorsQuery }, { label: 'khoa', query: departmentsQuery }, { label: 'phòng', query: roomOptionsQuery }, { label: 'loại tiếp nhận', query: receptionTypeQuery, required: true }, { label: 'hình thức khám', query: examFormQuery, required: true }, { label: 'loại khám', query: examTypeQuery }, { label: 'loại giá', query: priceTypeQuery }, { label: 'lý do ưu tiên', query: priorityReasonQuery }, { label: 'nguồn khách', query: patientSourceQuery }, { label: 'đơn vị tính', query: unitQuery }]} />
         {showInfantHint && !isPriority && (
           <div className="mb-3">
             <NoticeRow
@@ -1038,7 +1040,7 @@ export function ReceptionIntakeForm({
                     options={[{ value: '', label: 'Tất cả Khoa' }, ...departmentPoolCards.map((dept) => ({ value: dept.id, label: dept.name }))]}
                   />
                 )}
-                {filteredDoctorCards.length === 0 && (
+                {filteredDoctorCards.length === 0 && doctorsQuery.isSuccess && (
                   <p className="text-sm text-slate-400">
                     {doctorCards.length === 0 ? 'Chưa có bác sĩ nào đang hoạt động để chọn.' : 'Không có bác sĩ nào thuộc Khoa đã lọc.'}
                   </p>

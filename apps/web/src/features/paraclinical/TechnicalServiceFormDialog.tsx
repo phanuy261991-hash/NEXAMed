@@ -710,7 +710,7 @@ function ServiceForm({
           {!inHouse ? (
             <p className="text-sm text-slate-600">Dịch vụ chỉ định ra ngoài không tính tiền tại phòng khám — không cần khai đơn giá.</p>
           ) : priceTypeQuery.isError ? (
-            <ErrorBanner message="Không tải được danh mục Loại giá dịch vụ nên chưa khai được đơn giá." onRetry={() => void priceTypeQuery.refetch()} />
+            <ErrorBanner error={priceTypeQuery.error} message="Không tải được danh mục Loại giá dịch vụ nên chưa khai được đơn giá." onRetry={() => void priceTypeQuery.refetch()} />
           ) : priceTypeQuery.isLoading ? (
             // Chưa hiện ô giá khi danh mục Loại giá chưa tải xong: mức đang quản lý phụ thuộc mức mặc định, nếu người dùng gõ giá trước lúc đó thì giá sẽ bám sang mức khác khi danh mục về.
             <Skeleton className="h-20 w-full" />

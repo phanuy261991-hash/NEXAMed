@@ -46,7 +46,7 @@ export function PrescriptionRequiredInfoDialog(props: {
         {patient ? (
           <RequiredInfoForm {...props} patient={patient} onReload={() => patientQuery.refetch()} />
         ) : patientQuery.isError ? (
-          <ErrorBanner message="Không tải được hồ sơ bệnh nhân." onRetry={() => void patientQuery.refetch()} />
+          <ErrorBanner error={patientQuery.error} message="Không tải được hồ sơ bệnh nhân." onRetry={() => void patientQuery.refetch()} />
         ) : (
           <Skeleton className="h-40 w-full" />
         )}
@@ -163,7 +163,7 @@ function RequiredInfoForm({
               </div>
               {(provincesQuery.isError || wardsQuery.isError) && (
                 <div className="mt-2">
-                  <ErrorBanner message="Không tải được danh mục tỉnh, phường." onRetry={() => void (provincesQuery.isError ? provincesQuery.refetch() : wardsQuery.refetch())} />
+                  <ErrorBanner error={wardsQuery.error} message="Không tải được danh mục tỉnh, phường." onRetry={() => void (provincesQuery.isError ? provincesQuery.refetch() : wardsQuery.refetch())} />
                 </div>
               )}
               <div className="mt-3">

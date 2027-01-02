@@ -36,7 +36,7 @@ export function ParaclinicalResultViewDialog({ group, itemId, patientId, onClose
           {query.isLoading && <Skeleton className="mx-auto h-80 w-3/4" />}
           {query.isError && (
             <div className="px-5">
-              <ErrorBanner message="Không tải được kết quả." onRetry={() => void query.refetch()} />
+              <ErrorBanner error={query.error} message="Không tải được kết quả." onRetry={() => void query.refetch()} />
             </div>
           )}
           {query.data && (

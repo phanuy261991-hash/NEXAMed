@@ -109,7 +109,7 @@ export function WalletListPage() {
         </div>
       </div>
 
-      {query.isError && <ErrorBanner message="Không tải được danh sách ví." onRetry={() => void query.refetch()} />}
+      {query.isError && <ErrorBanner error={query.error} message="Không tải được danh sách ví." onRetry={() => void query.refetch()} />}
 
       {query.isPending ? (
         <div className="min-h-0 flex-1 space-y-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">

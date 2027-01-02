@@ -158,7 +158,7 @@ export function RolePermissionPane() {
         </Button>
       </div>
 
-      {rolesQuery.isError && <ErrorBanner message="Không tải được danh sách vai trò." onRetry={() => rolesQuery.refetch()} />}
+      {rolesQuery.isError && <ErrorBanner error={rolesQuery.error} message="Không tải được danh sách vai trò." onRetry={() => rolesQuery.refetch()} />}
       {actionError && <ErrorBanner message={actionError} />}
 
       {rolesQuery.isLoading && (
@@ -236,7 +236,7 @@ export function RolePermissionPane() {
             )}
             {matrixQuery.isError && (
               <div className="p-4">
-                <ErrorBanner message="Không tải được ma trận quyền." onRetry={() => matrixQuery.refetch()} />
+                <ErrorBanner error={matrixQuery.error} message="Không tải được ma trận quyền." onRetry={() => matrixQuery.refetch()} />
               </div>
             )}
             {matrixQuery.isSuccess && (

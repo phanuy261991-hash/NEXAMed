@@ -76,7 +76,7 @@ function MedicationPicker({ patientId, picked, onPick }: { patientId: string; pi
       <p className="mt-1 text-xs text-slate-500">Tìm trong danh mục thuốc hoặc hoạt chất (khớp cả tên khác).</p>
       {query.isError && (
         <div className="mt-2">
-          <ErrorBanner message="Không tìm được thuốc. Kiểm tra mạng rồi thử lại." onRetry={() => void query.refetch()} />
+          <ErrorBanner error={query.error} message="Không tìm được thuốc. Kiểm tra mạng rồi thử lại." onRetry={() => void query.refetch()} />
         </div>
       )}
       {term.trim().length >= 2 && query.isSuccess && items.length === 0 && <p className="mt-2 text-sm text-slate-500">Không có thuốc hoặc hoạt chất nào khớp.</p>}
@@ -250,7 +250,7 @@ export function CurrentMedicationDialog({ patientId, patientName, onChanged, onC
         <ModalHeader icon={Pill} title={`Thuốc đang dùng · ${patientName}`} description="Dùng để kiểm tương tác khi kê đơn." onClose={onClose} />
         <div className="scroll-hover min-h-0 flex-1 overflow-y-auto">
           {query.isPending && <Skeleton className="h-24 w-full rounded-md" />}
-          {query.isError && <ErrorBanner message="Không tải được danh sách thuốc đang dùng." onRetry={() => void query.refetch()} />}
+          {query.isError && <ErrorBanner error={query.error} message="Không tải được danh sách thuốc đang dùng." onRetry={() => void query.refetch()} />}
           {query.isSuccess && (
             <>
               <SectionTitle>Từ đơn của phòng khám (tự động)</SectionTitle>

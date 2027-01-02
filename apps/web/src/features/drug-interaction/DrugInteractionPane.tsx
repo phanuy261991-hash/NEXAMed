@@ -199,7 +199,7 @@ export function DrugInteractionPane() {
           <ErrorBanner message={actionError} />
         </div>
       )}
-      {query.isError && <ErrorBanner message="Không tải được danh mục tương tác thuốc." onRetry={() => void query.refetch()} />}
+      {query.isError && <ErrorBanner error={query.error} message="Không tải được danh mục tương tác thuốc." onRetry={() => void query.refetch()} />}
 
       {query.isLoading && (
         <div className="space-y-2">

@@ -23,7 +23,14 @@ function check(name, ok, detail) {
   console.log(`${ok ? 'ĐẠT ' : 'LỖI '} ${name}${detail ? '  → ' + detail : ''}`);
 }
 
+/** `config.json` của máy dev trỏ `localhost`: mở qua IP LAN thì gọi API cùng nguồn gốc, qua proxy của Vite. */
+const sameOriginApi = (page) => page.route('**/config.json', async (route) => {
+  const res = await route.fetch();
+  await route.fulfill({ response: res, json: { ...(await res.json()), apiBaseUrl: '' } });
+});
+
 async function login(page, user, pass) {
+  await sameOriginApi(page);
   await page.goto(WEB + '/login');
   await page.fill('#username', user);
   await page.fill('#password', pass);
@@ -34,7 +41,7 @@ async function login(page, user, pass) {
 
 async function waitReport(page, groupName) {
   try {
-    await page.getByRole('group', { name: groupName }).or(page.locator('h2:has-text("Không có")')).first().waitFor({ timeout: 25000 });
+    await page.getByRole('group', { name: groupName }).or(page.getByText(/^(Không có) /)).first().waitFor({ timeout: 25000 });
     return true;
   } catch {
     return false;
@@ -116,7 +123,7 @@ function mockParaclinical(multi) {
     check('không có chú thích duyệt mockup trong giao diện', (await page.locator('text=/TRƯỜNG MỚI|mockup|hint-placeholder/i').count()) === 0);
 
     // ── Tab 1: dữ liệu thật ──
-    await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button', { name: 'Quý', exact: true }).click();
+    await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button', { name: 'Tháng trước', exact: true }).click();
     await page.keyboard.press('Escape');
     const ok1 = await waitReport(page, 'Số liệu cơ cấu chẩn đoán ICD-10');
     check('Cơ cấu chẩn đoán: có số liệu hoặc trạng thái trống rõ ràng', ok1);
@@ -145,7 +152,7 @@ function mockParaclinical(multi) {
       await openTab(page, tab);
       await waitReport(page, groupName);
       const hasKpi = (await page.getByRole('group', { name: groupName }).count()) === 1;
-      const empty = (await page.locator('h2:has-text("Không có")').count()) > 0;
+      const empty = (await page.getByText(/^(Không có) /).count()) > 0;
       check(`tab "${tab}" hiện số liệu hoặc trạng thái trống rõ ràng`, hasKpi || empty, hasKpi ? (await page.getByRole('group', { name: groupName }).innerText()).replace(/\s+/g, ' ').slice(0, 140) : 'trống');
       check(`tab "${tab}" không lộ chữ kỹ thuật`, !FORBIDDEN.test(noDigits(await page.locator('main, body').first().innerText())));
       const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.getByRole('button', { name: /Xuất Excel/ }).click()]);
@@ -209,7 +216,7 @@ function mockParaclinical(multi) {
     check('lỗi 500 → khung báo lỗi có "Thử lại", không lộ chữ kỹ thuật', !FORBIDDEN.test(noDigits(await page.locator('body').innerText())));
     await page.unroute('**/api/v1/reports/clinical/diagnoses?*');
     await page.getByRole('button', { name: 'Thử lại' }).click();
-    await page.getByRole('group', { name: 'Số liệu cơ cấu chẩn đoán ICD-10' }).or(page.locator('h2:has-text("Không có")')).first().waitFor({ timeout: 15000 });
+    await page.getByRole('group', { name: 'Số liệu cơ cấu chẩn đoán ICD-10' }).or(page.getByText(/^(Không có) /)).first().waitFor({ timeout: 15000 });
     check('bấm "Thử lại" tải lại được', true);
 
     // ── Cỡ màn hình ──

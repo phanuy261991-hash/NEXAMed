@@ -289,7 +289,7 @@ function VisitGroup({
           {count > 0 && query.isPending && <Skeleton className="m-2 h-16" />}
           {query.isError && (
             <div className="p-2">
-              <ErrorBanner message="Không tải được lượt khám." onRetry={() => void query.refetch()} />
+              <ErrorBanner error={query.error} message="Không tải được lượt khám." onRetry={() => void query.refetch()} />
             </div>
           )}
           <ul>

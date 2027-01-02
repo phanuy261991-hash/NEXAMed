@@ -149,7 +149,7 @@ export function VaccinationConfigPane() {
   }
 
   if (query.isPending) return <Skeleton className="h-40 w-full" />;
-  if (query.isError) return <ErrorBanner message="Không tải được cấu hình tiêm chủng." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được cấu hình tiêm chủng." onRetry={() => void query.refetch()} />;
 
   function handleAutoAppointment(next: boolean) {
     autoMutation.mutate(

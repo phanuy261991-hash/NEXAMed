@@ -115,7 +115,7 @@ export function ClinicHoursPane() {
 
   return (
     <div>
-      {query.isError && <ErrorBanner message="Không tải được cấu hình phòng khám." onRetry={() => query.refetch()} />}
+      {query.isError && <ErrorBanner error={query.error} message="Không tải được cấu hình phòng khám." onRetry={() => query.refetch()} />}
 
       {query.isLoading || !query.data ? (
         <div className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">

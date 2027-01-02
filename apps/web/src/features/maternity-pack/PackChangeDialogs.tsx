@@ -124,7 +124,7 @@ export function ChangeServiceDialog({ itemIds, ...props }: Props & { itemIds: re
         />
       )}
     >
-      {catalog.isError && <ErrorBanner message="Không tải được danh sách dịch vụ." onRetry={() => void catalog.refetch()} />}
+      {catalog.isError && <ErrorBanner error={catalog.error} message="Không tải được danh sách dịch vụ." onRetry={() => void catalog.refetch()} />}
       <div className="grid gap-3 sm:grid-cols-2">
         {items.length > 1 ? (
           <Field id="pack-change-from" label="Đang có">
@@ -179,7 +179,7 @@ export function SwitchPackDialog(props: Props) {
         </>
       )}
     >
-      {catalog.isError && <ErrorBanner message="Không tải được danh sách gói mẫu." onRetry={() => void catalog.refetch()} />}
+      {catalog.isError && <ErrorBanner error={catalog.error} message="Không tải được danh sách gói mẫu." onRetry={() => void catalog.refetch()} />}
       <div className="grid gap-3 sm:grid-cols-2">
         <InputField id="pack-switch-from" label="Gói đang dùng" disabled value={props.pack.name} onChange={() => undefined} />
         <Field id="pack-switch-to" label="Đổi sang" required>

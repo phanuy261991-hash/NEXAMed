@@ -64,7 +64,7 @@ export function InteropInfoBlock({ encounterId, prescription }: { encounterId: s
 
   if (!enabled || !hasPrescription) return null;
   if (infoQuery.isPending) return <div className="h-12 animate-pulse rounded-lg border border-slate-200 bg-slate-50" aria-hidden="true" />;
-  if (infoQuery.isError || !info) return <ErrorBanner message="Không tải được thông tin liên thông đơn thuốc quốc gia." onRetry={() => void infoQuery.refetch()} />;
+  if (infoQuery.isError || !info) return <ErrorBanner error={infoQuery.error} message="Không tải được thông tin liên thông đơn thuốc quốc gia." onRetry={() => void infoQuery.refetch()} />;
   if (!info.enabled) return null;
 
   const draftOf = (k: EncounterInteropKind): KindDraft => drafts[k.kind] ?? draftFromKind(k);

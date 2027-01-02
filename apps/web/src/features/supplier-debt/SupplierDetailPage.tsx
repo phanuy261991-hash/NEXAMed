@@ -291,7 +291,7 @@ function ReceiptsTab({ supplierId }: { supplierId: string }) {
   }, [debtQuery.data, receiptsQuery.data]);
 
   if (debtQuery.isError || receiptsQuery.isError) {
-    return <ErrorBanner message="Không tải được danh sách phiếu nhập." onRetry={() => { void debtQuery.refetch(); void receiptsQuery.refetch(); }} />;
+    return <ErrorBanner error={receiptsQuery.error} message="Không tải được danh sách phiếu nhập." onRetry={() => { void debtQuery.refetch(); void receiptsQuery.refetch(); }} />;
   }
   if (debtQuery.isLoading || receiptsQuery.isLoading) {
     return <Skeleton className="h-40 w-full" />;
@@ -354,7 +354,7 @@ function ReturnsTab({ supplierId }: { supplierId: string }) {
   const [viewIssueId, setViewIssueId] = useState<string | null>(null);
 
   if (query.isError) {
-    return <ErrorBanner message="Không tải được danh sách phiếu trả hàng." onRetry={() => void query.refetch()} />;
+    return <ErrorBanner error={query.error} message="Không tải được danh sách phiếu trả hàng." onRetry={() => void query.refetch()} />;
   }
   if (query.isLoading) {
     return <Skeleton className="h-40 w-full" />;
@@ -443,7 +443,7 @@ function LedgerTab({ supplierId, supplierCode, supplierName }: { supplierId: str
     return (
       <>
         {toolbar}
-        <ErrorBanner message="Không tải được Sổ công nợ." onRetry={() => query.refetch()} />
+        <ErrorBanner error={query.error} message="Không tải được Sổ công nợ." onRetry={() => query.refetch()} />
       </>
     );
   }
@@ -532,7 +532,7 @@ function PaymentsTab({ supplierId }: { supplierId: string }) {
   const [viewVoucherId, setViewVoucherId] = useState<string | null>(null);
 
   if (query.isError) {
-    return <ErrorBanner message="Không tải được danh sách thanh toán." onRetry={() => query.refetch()} />;
+    return <ErrorBanner error={query.error} message="Không tải được danh sách thanh toán." onRetry={() => query.refetch()} />;
   }
   if (query.isLoading) {
     return <Skeleton className="h-40 w-full" />;
@@ -586,7 +586,7 @@ function AdjustmentsTab({ supplierId }: { supplierId: string }) {
   const [viewingId, setViewingId] = useState<string | null>(null);
 
   if (query.isError) {
-    return <ErrorBanner message="Không tải được nhật ký điều chỉnh." onRetry={() => void query.refetch()} />;
+    return <ErrorBanner error={query.error} message="Không tải được nhật ký điều chỉnh." onRetry={() => void query.refetch()} />;
   }
   if (query.isLoading) {
     return <Skeleton className="h-40 w-full" />;
@@ -671,7 +671,7 @@ function ReconciliationsTab({ supplierId }: { supplierId: string }) {
   const [viewingAdjustmentId, setViewingAdjustmentId] = useState<string | null>(null);
 
   if (query.isError) {
-    return <ErrorBanner message="Không tải được lịch sử đối chiếu." onRetry={() => void query.refetch()} />;
+    return <ErrorBanner error={query.error} message="Không tải được lịch sử đối chiếu." onRetry={() => void query.refetch()} />;
   }
   if (query.isLoading) {
     return <Skeleton className="h-40 w-full" />;

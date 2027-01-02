@@ -143,7 +143,7 @@ export function AdviceTemplatePane() {
       </div>
 
       {actionError && <ErrorBanner message={actionError} />}
-      {query.isError && <ErrorBanner message="Không tải được danh sách mẫu lời dặn." onRetry={() => query.refetch()} />}
+      {query.isError && <ErrorBanner error={query.error} message="Không tải được danh sách mẫu lời dặn." onRetry={() => query.refetch()} />}
 
       {query.isLoading && (
         <div className="space-y-2">

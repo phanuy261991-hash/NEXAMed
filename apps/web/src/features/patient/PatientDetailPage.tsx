@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { IdentificationCard, Warning } from '@phosphor-icons/react';
+import { Warning } from '@phosphor-icons/react';
 import type { PatientSummary } from '@nexamed/shared';
-import { ApiError } from '../../shared/api/client';
 import { useHasPermission } from '../auth/usePermission';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
-import { Button } from '../../shared/ui/Button';
 import { ErrorBanner } from '../../shared/ui/ErrorBanner';
-import { EmptyState } from '../../shared/ui/EmptyState';
+import { RecordLoadError } from '../../shared/ui/RecordLoadError';
 import { Skeleton } from '../../shared/ui/Skeleton';
 import { PatientSearchDialog } from '../reception/PatientSearchDialog';
 import { usePatientQuery, usePatientClinicalSummaryQuery, useUpdatePatientMutation } from './patient.queries';
@@ -113,7 +111,7 @@ export function PatientDetailPage() {
     { label: 'Hồ sơ Bệnh nhân' },
     { label: 'Danh sách bệnh nhân', to: '/patients' },
     // Tra hồ sơ hỏng/không tồn tại thì KHÔNG để đường dẫn kẹt ở "Đang tải..." vĩnh viễn (lỗi thật 21/10/2026) — đổi sang đúng điều đang hiện ở thân trang.
-    { label: query.isError ? 'Không tìm thấy hồ sơ' : (query.data?.fullName ?? 'Đang tải...') },
+    { label: query.isError ? 'Hồ sơ bệnh nhân' : (query.data?.fullName ?? 'Đang tải...') },
   ]);
 
   if (query.isPending) {
@@ -128,26 +126,10 @@ export function PatientDetailPage() {
   }
 
   if (query.isError) {
-    const err = query.error;
-    if (err instanceof ApiError && err.code === 'NOT_FOUND') {
-      return (
-        <EmptyState
-          icon={IdentificationCard}
-          title="Không tìm thấy hồ sơ"
-          description="Hồ sơ bệnh nhân này không tồn tại hoặc đã bị chuyển sang phòng khám khác."
-          action={
-            <Link to="/patients">
-              <Button type="button">Về danh sách bệnh nhân</Button>
-            </Link>
-          }
-        />
-      );
-    }
     return (
-      <ErrorBanner
-        message={err instanceof ApiError ? err.message : 'Không tải được hồ sơ bệnh nhân.'}
-        onRetry={() => void query.refetch()}
-      />
+      <div className="p-6">
+        <RecordLoadError error={query.error} fallbackMessage="Không tải được hồ sơ bệnh nhân." onRetry={() => void query.refetch()} fallbackTo="/patients" fallbackLabel="Về danh sách bệnh nhân" />
+      </div>
     );
   }
 
@@ -191,7 +173,7 @@ export function PatientDetailPage() {
         vitalSigns={summaryQuery.data?.recentVitalSigns ?? []}
         allergenCount={patient.allergens.length}
       />
-      {summaryQuery.isError && <ErrorBanner message="Không tải được số liệu lâm sàng." onRetry={() => void summaryQuery.refetch()} />}
+      {summaryQuery.isError && <ErrorBanner error={summaryQuery.error} message="Không tải được số liệu lâm sàng." onRetry={() => void summaryQuery.refetch()} />}
 
       <div className="flex flex-wrap gap-1.5">
         {visibleTabs.map((tab) => (

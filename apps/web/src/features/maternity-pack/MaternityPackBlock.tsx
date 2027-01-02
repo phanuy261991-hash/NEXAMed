@@ -35,7 +35,7 @@ export function MaternityPackBlock({ encounterId, patient, pregnant, open: encou
   const [viewing, setViewing] = useState(false);
   const [target, setTarget] = useState<{ line: MaternityPackCoveredLine; action: 'charge' | 'release' } | null>(null);
   if (!canRead) return null;
-  if (query.isError && !query.data) return <ErrorBanner message="Không tải được gói thai sản." onRetry={() => void query.refetch()} />;
+  if (query.isError && !query.data) return <ErrorBanner error={query.error} message="Không tải được gói thai sản." onRetry={() => void query.refetch()} />;
   if (!query.data) return null;
   const { pack, covered } = query.data;
   if (!pack && covered.length === 0 && !pregnant) return null;
@@ -110,7 +110,7 @@ export function MaternityPackProfileCard({ patient }: { patient: PatientDetail }
   const consult = useConsult(patient.id);
   const pregnant = usePregnancyTag(patient) !== null;
   const [viewing, setViewing] = useState(false);
-  if (query.isError && !query.data) return <ErrorBanner message="Không tải được gói thai sản." onRetry={() => void query.refetch()} />;
+  if (query.isError && !query.data) return <ErrorBanner error={query.error} message="Không tải được gói thai sản." onRetry={() => void query.refetch()} />;
   const pack = query.data?.pack;
   if (!query.data || (!pack && !(pregnant && consult))) return null;
   return (

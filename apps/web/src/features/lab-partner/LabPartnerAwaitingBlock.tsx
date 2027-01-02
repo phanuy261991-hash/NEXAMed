@@ -61,7 +61,7 @@ export function LabPartnerAwaitingBlock({ variant, encounterId, mine = false }: 
         className="flex-[1_1_340px]"
       >
         {query.isError ? (
-          <ErrorBanner message="Không tải được kết quả đối tác chờ duyệt." onRetry={() => void query.refetch()} />
+          <ErrorBanner error={query.error} message="Không tải được kết quả đối tác chờ duyệt." onRetry={() => void query.refetch()} />
         ) : query.isPending ? (
           <Skeleton className="h-20 w-full rounded-xl" />
         ) : items.length === 0 ? (
@@ -101,7 +101,7 @@ export function LabPartnerAwaitingBlock({ variant, encounterId, mine = false }: 
   }
 
   // Màn khám: không có việc chờ thì không chiếm chỗ.
-  if (query.isError) return <ErrorBanner message="Không tải được kết quả đối tác của lượt khám này." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được kết quả đối tác của lượt khám này." onRetry={() => void query.refetch()} />;
   if (items.length === 0) return null;
   return (
     <section aria-label="Kết quả đối tác chờ duyệt" className="mb-3 rounded-lg border border-emerald-300 bg-emerald-50">

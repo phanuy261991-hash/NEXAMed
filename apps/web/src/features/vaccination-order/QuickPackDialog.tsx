@@ -109,7 +109,7 @@ export function QuickPackDialog({
         />
 
         {catalog.isPending && <Skeleton className="h-48 w-full" />}
-        {catalog.isError && <ErrorBanner message="Không tải được danh mục gói tiêm mẫu." onRetry={() => void catalog.refetch()} />}
+        {catalog.isError && <ErrorBanner error={catalog.error} message="Không tải được danh mục gói tiêm mẫu." onRetry={() => void catalog.refetch()} />}
         {catalog.isSuccess && (
           <div className="space-y-3.5">
             <div className="grid grid-cols-1 items-end gap-x-4 gap-y-2 lg:grid-cols-[1.2fr_1fr]">

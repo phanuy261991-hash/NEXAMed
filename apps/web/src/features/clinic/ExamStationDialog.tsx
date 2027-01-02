@@ -58,7 +58,7 @@ export function ExamStationDialog({ room, onClose }: { room: RoomSummary; onClos
           </h2>
           <p className="mt-1 text-[13px] text-slate-500">Phòng: {room.name}</p>
 
-          {query.isError && <ErrorBanner message="Không tải được danh sách." onRetry={() => query.refetch()} />}
+          {query.isError && <ErrorBanner error={query.error} message="Không tải được danh sách." onRetry={() => query.refetch()} />}
           {saveError && <ErrorBanner message={saveError} />}
 
           {query.isLoading && (

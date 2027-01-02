@@ -653,3 +653,12 @@ Chủ dự án duyệt mockup 31/12/2026 (https://claude.ai/artifact/5xtiGZx7Ftx
 - **Sửa** (chủ dự án duyệt thêm trường API): đơn thuốc trả thêm `signedByName`, lấy từ `signed_by`; lệnh in phiếu chỉ định trả thêm `doctorName` của lượt khám, cùng nguồn với trang Phiếu chỉ định. Đơn nháp vẫn hiện người đang kê.
 - Không đổi cơ sở dữ liệu. Đơn cũ hiện đúng ngay vì `signed_by` đã lưu từ trước.
 - Test: `prescription-http.spec.ts`, `restricted-diagnosis-http.spec.ts`, `scripts/ui-audit/restricted-diagnosis-check.cjs`.
+
+## 376 — Rà soát thông báo lỗi, thiếu quyền, không tìm thấy trang (02/01/2027, chủ dự án yêu cầu)
+
+- **Đã quét** mọi trang và tab ở các trạng thái: máy chủ lỗi 500, mất mạng, không tải được mã trang, tài khoản không có quyền, máy chủ từ chối (403), bản ghi không có hoặc id sai dạng, đường dẫn lạ, tắt hết gói chức năng.
+- **Đã đúng từ trước**: đường dẫn lạ, tài khoản không có quyền gõ thẳng đường dẫn, không tải được mã trang, lỗi khi lưu, hết phiên.
+- **Lỗi tìm thấy và nguyên nhân**: biểu mẫu chỉ dùng `query.data ?? []` nên danh mục lỗi trông như danh mục trống; câu "Chưa có..." kiểm "không đang tải" thay vì "tải xong"; `ErrorBanner` nhận câu viết sẵn nên 403 cũng ghi "Không tải được"; trang Liên thông đơn thuốc không xét lỗi của lệnh đọc công tắc; id sai dạng máy chủ trả 400 nên không vào màn thông báo chung.
+- **Cách sửa**: thành phần `FormDataErrorBanner` cho danh mục của biểu mẫu (ô bắt buộc mà thiếu quyền cũng báo); `ErrorBanner` nhận thêm `error`, thiếu quyền thì ghi đúng lý do và bỏ "Thử lại"; `RecordLoadError` coi 400 như không tìm thấy; hồ sơ bệnh nhân dùng chung `RecordLoadError`.
+- **Giữ nguyên**: Quản trị viên không có sẵn quyền xem trang Theo dõi phụ khoa (#368); vào thẳng đường dẫn thì thấy màn "Không có quyền truy cập".
+- Test: `failed-sources.spec.ts`, `scripts/ui-audit/api-failure-sweep.cjs`, `access-state-sweep.cjs`.

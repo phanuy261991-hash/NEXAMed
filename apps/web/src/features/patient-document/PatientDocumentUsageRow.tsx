@@ -40,7 +40,7 @@ export function PatientDocumentUsageRow() {
             <Skeleton className="h-4 w-32" />
           </>
         )}
-        {usage.isError && <ErrorBanner message="Không tải được dung lượng đã dùng." onRetry={() => void usage.refetch()} />}
+        {usage.isError && <ErrorBanner error={usage.error} message="Không tải được dung lượng đã dùng." onRetry={() => void usage.refetch()} />}
         {data && (
           <>
             {percent !== null && (

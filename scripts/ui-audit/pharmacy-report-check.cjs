@@ -22,7 +22,14 @@ function check(name, ok, detail) {
   console.log(`${ok ? 'ĐẠT ' : 'LỖI '} ${name}${detail ? '  → ' + detail : ''}`);
 }
 
+/** `config.json` của máy dev trỏ `localhost`: mở qua IP LAN thì gọi API cùng nguồn gốc, qua proxy của Vite. */
+const sameOriginApi = (page) => page.route('**/config.json', async (route) => {
+  const res = await route.fetch();
+  await route.fulfill({ response: res, json: { ...(await res.json()), apiBaseUrl: '' } });
+});
+
 async function login(page, user, pass) {
+  await sameOriginApi(page);
   await page.goto(WEB + '/login');
   await page.fill('#username', user);
   await page.fill('#password', pass);
@@ -33,7 +40,7 @@ async function login(page, user, pass) {
 
 async function waitReport(page, groupName) {
   try {
-    await page.getByRole('group', { name: groupName }).or(page.locator('h2:has-text("Không có"), h2:has-text("Chưa có"), h2:has-text("Chưa bán"), h2:has-text("Chưa phát")')).first().waitFor({ timeout: 25000 });
+    await page.getByRole('group', { name: groupName }).or(page.getByText(/^(Không có|Chưa có|Chưa bán|Chưa phát) /)).first().waitFor({ timeout: 25000 });
     return true;
   } catch {
     return false;
@@ -116,10 +123,14 @@ async function openTab(page, name) {
       JSON.stringify(tabNames) === JSON.stringify(['Đã phát', 'Lãi gộp', 'Kiểm soát đặc biệt', 'Nhập-Xuất-Tồn', 'Tồn kho và hạn dùng', 'Hao hụt điều chuyển', 'Công nợ nhà cung cấp']),
       tabNames.join(' | '),
     );
+    // Bộ chọn Kỳ nằm trong hộp Bộ lọc (#314): mở hộp trước khi đọc hay chọn kỳ
+    const openFilter = () => page.getByRole('button', { name: /^Bộ lọc/ }).first().click();
+    await openFilter();
     const kinds = (await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button').allInnerTexts()).map((t) => t.trim());
     check('bộ chọn Kỳ đúng mockup: Tháng này, Tháng trước, Quý, Tuỳ chọn', JSON.stringify(kinds) === JSON.stringify(['Tháng này', 'Tháng trước', 'Quý', 'Tuỳ chọn']), kinds.join(' | '));
     const loai = (await page.getByRole('group', { name: 'Loại mặt hàng' }).getByRole('button').allInnerTexts()).map((t) => t.trim());
-    check('bộ lọc Loại đúng mockup: Tất cả, Thuốc, Vật tư y tế', JSON.stringify(loai) === JSON.stringify(['Tất cả', 'Thuốc', 'Vật tư y tế']), loai.join(' | '));
+    check('bộ lọc Loại đúng mockup: Tất cả, Thuốc, Vật tư y tế, Vắc-xin', JSON.stringify(loai) === JSON.stringify(['Tất cả', 'Thuốc', 'Vật tư y tế', 'Vắc-xin']), loai.join(' | '));
+    await page.keyboard.press('Escape');
 
     // ── Lãi gộp: dữ liệu giả lập đúng mockup ──
     await openTab(page, 'Lãi gộp');
@@ -129,7 +140,9 @@ async function openTab(page, name) {
       if (/reports\/pharmacy\/margin\?/.test(r.url())) marginRequests.push(r.url());
     });
     await page.route('**/api/v1/reports/pharmacy/margin?*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: mockMargin() }) }));
+    await openFilter();
     await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button', { name: 'Tháng trước', exact: true }).click();
+    await page.keyboard.press('Escape');
     const table = page.locator('[role="table"][aria-label="Lãi gộp theo mặt hàng"]');
     await table.getByText('Siro ho thảo dược 90ml').waitFor({ timeout: 15000 });
     const kpiText = (await page.getByRole('group', { name: 'Số liệu lãi gộp thuốc và vật tư' }).innerText()).replace(/\s+/g, ' ');
@@ -153,11 +166,13 @@ async function openTab(page, name) {
 
     // Lọc Loại gửi đúng tham số cho máy chủ
     marginRequests.length = 0;
+    await openFilter();
     await page.getByRole('group', { name: 'Loại mặt hàng' }).getByRole('button', { name: 'Vật tư y tế', exact: true }).click();
     await page.waitForFunction(() => true);
     await page.waitForTimeout(800);
     check('chọn "Vật tư y tế" → gửi itemType=SUPPLY', marginRequests.some((u) => u.includes('itemType=SUPPLY')), marginRequests.slice(-1)[0] || 'không có yêu cầu');
     await page.getByRole('group', { name: 'Loại mặt hàng' }).getByRole('button', { name: 'Tất cả', exact: true }).click();
+    await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
     await page.unroute('**/api/v1/reports/pharmacy/margin?*');
 
@@ -169,10 +184,12 @@ async function openTab(page, name) {
     ];
     for (const [tab, groupName, label, fileRe] of cases) {
       await openTab(page, tab);
-      await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button', { name: 'Quý', exact: true }).click();
+      await openFilter();
+      await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button', { name: 'Tháng trước', exact: true }).click();
+      await page.keyboard.press('Escape');
       await waitReport(page, groupName);
       const hasKpi = (await page.getByRole('group', { name: groupName }).count()) === 1;
-      const empty = (await page.locator('h2:has-text("Không có"), h2:has-text("Chưa có"), h2:has-text("Chưa bán"), h2:has-text("Chưa phát")').count()) > 0;
+      const empty = (await page.getByText(/^(Không có|Chưa có|Chưa bán|Chưa phát) /).count()) > 0;
       check(`tab "${tab}" hiện số liệu hoặc trạng thái trống rõ ràng`, hasKpi || empty, hasKpi ? (await page.getByRole('group', { name: groupName }).innerText()).replace(/\s+/g, ' ').slice(0, 140) : 'trống');
       if (hasKpi) check(`tab "${tab}" có nhãn "${label}"`, (await page.getByRole('group', { name: groupName }).innerText()).includes(label));
       check(`tab "${tab}" không lộ chữ kỹ thuật`, !FORBIDDEN.test(noDigits(await page.locator('main, body').first().innerText())));
@@ -191,6 +208,7 @@ async function openTab(page, name) {
 
     // Kiểm soát đặc biệt: bộ lọc Phân loại
     await openTab(page, 'Kiểm soát đặc biệt');
+    await openFilter();
     const ctl = (await page.getByRole('group', { name: 'Phân loại thuốc kiểm soát đặc biệt' }).getByRole('button').allInnerTexts()).map((t) => t.trim());
     check('bộ lọc Phân loại: Tất cả, Gây nghiện, Hướng thần, Tiền chất, Độc', JSON.stringify(ctl) === JSON.stringify(['Tất cả', 'Gây nghiện', 'Hướng thần', 'Tiền chất', 'Độc']), ctl.join(' | '));
     const controlledRequests = [];
@@ -201,6 +219,7 @@ async function openTab(page, name) {
     await page.waitForTimeout(1200);
     check('chọn "Hướng thần" → gửi controlType=PSYCHOTROPIC', controlledRequests.some((u) => u.includes('controlType=PSYCHOTROPIC')), controlledRequests.slice(-1)[0] || 'không có yêu cầu');
     await page.getByRole('group', { name: 'Phân loại thuốc kiểm soát đặc biệt' }).getByRole('button', { name: 'Tất cả', exact: true }).click();
+    await page.keyboard.press('Escape');
 
     // ── Tab kho: bấm là chuyển sang trang cũ ──
     const links = [
@@ -227,6 +246,7 @@ async function openTab(page, name) {
     page.on('request', (r) => {
       if (/reports\/pharmacy\/margin\?/.test(r.url())) calls += 1;
     });
+    await openFilter();
     await page.getByRole('button', { name: 'Tuỳ chọn' }).click();
     await page.fill('#report-period-from', '30/09/2026');
     await page.fill('#report-period-to', '01/09/2026');
@@ -236,6 +256,7 @@ async function openTab(page, name) {
     const errText = await page.getByRole('alert').first().innerText();
     check('khoảng ngày ngược báo lỗi tiếng Việt và không gọi máy chủ', /trước hoặc bằng/.test(errText) && calls === before, errText);
     await page.getByRole('button', { name: 'Tháng này' }).click();
+    await page.keyboard.press('Escape');
 
     // ── Trạng thái lỗi ──
     await page.route('**/api/v1/reports/pharmacy/margin?*', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'INTERNAL', message: 'Internal Server Error TypeError' } }) }));
@@ -244,7 +265,7 @@ async function openTab(page, name) {
     check('lỗi 500 → khung báo lỗi có "Thử lại", không lộ chữ kỹ thuật', !FORBIDDEN.test(noDigits(await page.locator('body').innerText())));
     await page.unroute('**/api/v1/reports/pharmacy/margin?*');
     await page.getByRole('button', { name: 'Thử lại' }).click();
-    await page.getByRole('group', { name: 'Số liệu lãi gộp thuốc và vật tư' }).or(page.locator('h2:has-text("Chưa bán")')).first().waitFor({ timeout: 15000 });
+    await page.getByRole('group', { name: 'Số liệu lãi gộp thuốc và vật tư' }).or(page.getByText(/^(Chưa bán) /)).first().waitFor({ timeout: 15000 });
     check('bấm "Thử lại" tải lại được', true);
 
     // ── Cỡ màn hình ──

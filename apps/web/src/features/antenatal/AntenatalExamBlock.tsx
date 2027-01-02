@@ -39,7 +39,7 @@ export function AntenatalExamBlock({ encounterId, patient, mode, followUp, onEdi
   const suggestion = useAntenatalMilestonesQuery(patient.id, query.data?.pregnancy?.careEpisodeId ?? null).data?.nextVisit ?? null;
   const [open, setOpen] = useState(false);
 
-  if (query.isError) return <ErrorBanner message="Không tải được phiếu khám thai." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được phiếu khám thai." onRetry={() => void query.refetch()} />;
   const data = query.data;
   if (!data?.pregnancy) return null;
   const editable = canUpdate && data.applicable && mode !== 'view';

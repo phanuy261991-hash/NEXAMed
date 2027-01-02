@@ -104,7 +104,7 @@ export function PriceListGroupDialog({
               ))}
             </div>
           )}
-          {groupsQuery.isError && <ErrorBanner message="Không tải được danh sách nhóm." onRetry={() => groupsQuery.refetch()} />}
+          {groupsQuery.isError && <ErrorBanner error={groupsQuery.error} message="Không tải được danh sách nhóm." onRetry={() => groupsQuery.refetch()} />}
           {groupsQuery.data && groups.length === 0 && <p className="py-8 text-center text-sm text-slate-500">Chưa có mặt hàng nào trong danh mục để thêm.</p>}
 
           <div className="flex flex-col gap-5">

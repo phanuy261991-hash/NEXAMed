@@ -702,7 +702,7 @@ function SectionCard({
     </div>
   );
   const { images, pdfs } = splitAttachments(section.images);
-  const templatesError = editable && templatesQuery.isError && <ErrorBanner message="Không tải được mẫu kết quả." onRetry={() => void templatesQuery.refetch()} />;
+  const templatesError = editable && templatesQuery.isError && <ErrorBanner error={templatesQuery.error} message="Không tải được mẫu kết quả." onRetry={() => void templatesQuery.refetch()} />;
   const files = (wide: boolean) => (
     <div className={`flex w-full flex-shrink-0 flex-col gap-4 ${wide ? '' : 'lg:w-[300px]'}`}>
       <div>

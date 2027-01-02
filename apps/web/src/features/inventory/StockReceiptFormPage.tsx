@@ -7,6 +7,7 @@ import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { BoxedSection } from '../../shared/ui/BoxedSection';
 import { Button } from '../../shared/ui/Button';
+import { FormDataErrorBanner } from '../../shared/ui/FormDataErrorBanner';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { Combobox } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
@@ -661,10 +662,12 @@ export function StockReceiptFormPage() {
   const showLineDiscountCol = receiptType === 'PURCHASE' && discountMode === 'PER_LINE';
   // Khung hẹp hơn tổng cột thì bảng cuộn ngang bên trong, cả tiêu đề lẫn thân.
   const lineMinWidth = 1060 + (showOrderCol ? 96 : 0) + (showLineDiscountCol ? 96 : 0);
+  const dataSources = [{ label: 'kho', query: warehousesQuery, required: true }, { label: 'nhà cung cấp', query: suppliersQuery, required: true }, { label: 'hình thức thanh toán', query: paymentMethodQuery }, { label: 'tài khoản quỹ', query: cashAccountsQuery }];
 
   return (
     <div className="flex h-full flex-col gap-3 p-3">
       <h1 className="sr-only">{readOnly ? 'Chi tiết phiếu nhập kho' : isEdit ? 'Sửa phiếu nhập kho' : 'Tạo phiếu nhập kho'}</h1>
+      <FormDataErrorBanner sources={dataSources} />
 
       <div className="flex flex-shrink-0 items-center justify-between">
         <div className="flex items-center gap-2.5">
@@ -1096,6 +1099,7 @@ export function StockReceiptFormPage() {
 
       {headerDialogOpen && (
         <StockReceiptHeaderDialog
+          dataSources={dataSources}
           initial={{ receiptType, warehouseId, supplierId, supplierInvoiceNo, occurredAt, note }}
           warehouseOptions={warehouseOptions}
           supplierOptions={supplierOptions}

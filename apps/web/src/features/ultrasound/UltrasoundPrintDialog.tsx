@@ -72,7 +72,7 @@ export function UltrasoundPrintDialog({ form, options, onPrint, onClose }: { for
           </fieldset>
         )}
         {careEpisodeId !== null && <CheckField id="us-print-chart" label="In kèm biểu đồ tăng trưởng thai" checked={chart} onChange={setChart} />}
-        {chart && query.isError && <ErrorBanner message="Không tải được các lần siêu âm trước." onRetry={() => void query.refetch()} />}
+        {chart && query.isError && <ErrorBanner error={query.error} message="Không tải được các lần siêu âm trước." onRetry={() => void query.refetch()} />}
         <div className="flex justify-end gap-2.5">
           <Button type="button" variant="secondary" onClick={onClose}>
             Huỷ

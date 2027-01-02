@@ -29,7 +29,7 @@ export function WalletActivitySection({ patientId }: { patientId: string }) {
         </div>
       ) : activityQuery.isError ? (
         <div className="p-4">
-          <ErrorBanner message="Không tải được lịch sử thao tác ví." onRetry={() => void activityQuery.refetch()} />
+          <ErrorBanner error={activityQuery.error} message="Không tải được lịch sử thao tác ví." onRetry={() => void activityQuery.refetch()} />
         </div>
       ) : items.length === 0 ? (
         <p className="px-5 py-8 text-center text-sm text-slate-500">Chưa có thao tác nào.</p>

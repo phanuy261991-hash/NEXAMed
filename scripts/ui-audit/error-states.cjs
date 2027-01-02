@@ -19,6 +19,12 @@ function check(name, ok, detail) {
 }
 const FORBIDDEN = /TypeError|undefined|Unexpected|Failed to fetch|Bad Request|Bad Gateway|Internal Server|NOT_FOUND|SERVICE_UNAVAILABLE|ECONN|\b50[0-4]\b|\b404\b|stack/;
 
+// Gọi API cùng nguồn gốc với trang (qua proxy của Vite) để chạy được cả ở http://<IP LAN>, không phụ thuộc config.json của máy dev.
+const sameOriginApi = (ctx) => ctx.route('**/config.json', async (route) => {
+  const res = await route.fetch();
+  await route.fulfill({ response: res, json: { ...(await res.json()), apiBaseUrl: '' } });
+});
+
 async function login(page) {
   await page.goto(WEB + '/login');
   await page.fill('#username', process.env.UI_AUDIT_USER || 'dev.admin');
@@ -42,6 +48,7 @@ async function fillPatientForm(page) {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const newPage = async (w = 1440, h = 900) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+    await sameOriginApi(ctx);
     const page = await ctx.newPage();
     page.on('pageerror', () => {});
     return { ctx, page };

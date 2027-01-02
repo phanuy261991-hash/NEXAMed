@@ -296,7 +296,7 @@ export function UserAccountPane() {
       </div>
 
       {actionError && <ErrorBanner message={actionError} />}
-      {accountsQuery.isError && !hasData && <ErrorBanner message="Không tải được danh sách tài khoản." onRetry={() => accountsQuery.refetch()} />}
+      {accountsQuery.isError && !hasData && <ErrorBanner error={accountsQuery.error} message="Không tải được danh sách tài khoản." onRetry={() => accountsQuery.refetch()} />}
 
       {accountsQuery.isLoading && (
         <div className="space-y-2">

@@ -105,7 +105,7 @@ export function PrescriptionKindPane() {
   return (
     <>
     <form className="space-y-7 pt-3" onSubmit={(e) => void handleSubmit(e)}>
-      {narcoticQuery.isError && <ErrorBanner message="Không tải được cấu hình đơn “N”." onRetry={() => void narcoticQuery.refetch()} />}
+      {narcoticQuery.isError && <ErrorBanner error={narcoticQuery.error} message="Không tải được cấu hình đơn “N”." onRetry={() => void narcoticQuery.refetch()} />}
       {narcoticQuery.isPending && <Skeleton className="h-48 w-full" />}
       {narcotic && (
         <NarcoticSettingsSection
@@ -123,7 +123,7 @@ export function PrescriptionKindPane() {
       <PrescriptionCopiesSection />
 
 
-      {query.isError && <ErrorBanner message="Không tải được bảng loại đơn thuốc." onRetry={() => query.refetch()} />}
+      {query.isError && <ErrorBanner error={query.error} message="Không tải được bảng loại đơn thuốc." onRetry={() => query.refetch()} />}
       {query.isLoading && (
         <div className="space-y-2">
           {Array.from({ length: 7 }).map((_, i) => (

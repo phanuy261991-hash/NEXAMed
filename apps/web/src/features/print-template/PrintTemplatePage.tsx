@@ -144,7 +144,7 @@ export function PrintTemplatePage() {
 
       {query.isError && (
         <div className="px-5 pt-3">
-          <ErrorBanner message="Không tải được danh sách mẫu in." onRetry={() => query.refetch()} />
+          <ErrorBanner error={query.error} message="Không tải được danh sách mẫu in." onRetry={() => query.refetch()} />
         </div>
       )}
 

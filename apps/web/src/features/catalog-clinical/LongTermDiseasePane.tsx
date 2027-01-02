@@ -28,7 +28,7 @@ export function LongTermDiseasePane() {
   const groupOptions = useMemo(() => [{ value: '', label: 'Tất cả' }, ...[...new Set(items.map((d) => d.group))].map((g) => ({ value: g, label: g }))], [items]);
   const rows = useMemo(() => filterLongTermDiseases(items, search, group), [items, search, group]);
 
-  if (query.isError) return <ErrorBanner message="Không tải được danh mục bệnh được kê trên 30 ngày." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được danh mục bệnh được kê trên 30 ngày." onRetry={() => void query.refetch()} />;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">

@@ -119,7 +119,7 @@ export function WarehousePane() {
       </div>
 
       {actionError && <ErrorBanner message={actionError} />}
-      {query.isError && <ErrorBanner message="Không tải được danh sách kho." onRetry={() => query.refetch()} />}
+      {query.isError && <ErrorBanner error={query.error} message="Không tải được danh sách kho." onRetry={() => query.refetch()} />}
 
       {query.isLoading && (
         <div className="space-y-2">

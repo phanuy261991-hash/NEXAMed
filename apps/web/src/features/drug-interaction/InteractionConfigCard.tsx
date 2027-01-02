@@ -13,7 +13,7 @@ export function InteractionConfigCard() {
   const mutation = useUpdateClinicSettingsMutation();
 
   if (query.isPending) return <Skeleton className="mb-4 h-28 w-full" />;
-  if (query.isError) return <div className="mb-4"><ErrorBanner message="Không tải được cấu hình kiểm tra tương tác." onRetry={() => void query.refetch()} /></div>;
+  if (query.isError) return <div className="mb-4"><ErrorBanner error={query.error} message="Không tải được cấu hình kiểm tra tương tác." onRetry={() => void query.refetch()} /></div>;
 
   const controlEnabled = query.data.prescriptionInteractionControlEnabled;
   return (

@@ -82,7 +82,7 @@ export function ConsumptionItemPicker({
       />
       {searching && settled && search.isError && (
         <div className="absolute left-0 right-0 top-full z-30 mt-1">
-          <ErrorBanner message="Không tải được danh sách vật tư / thuốc. Kiểm tra kết nối rồi gõ lại." />
+          <ErrorBanner error={search.error} message="Không tải được danh sách vật tư / thuốc. Kiểm tra kết nối rồi gõ lại." />
         </div>
       )}
       {searching && settled && !search.isError && !search.isFetching && (

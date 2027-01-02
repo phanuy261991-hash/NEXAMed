@@ -44,7 +44,7 @@ function ClosingNotice() {
   const days = closingState.data?.pendingDays ?? [];
 
   if (closingState.isError) {
-    return <ErrorBanner message="Không kiểm tra được ca ngày trước của bạn." onRetry={() => void closingState.refetch()} />;
+    return <ErrorBanner error={closingState.error} message="Không kiểm tra được ca ngày trước của bạn." onRetry={() => void closingState.refetch()} />;
   }
   if (days.length === 0 || !user) return null;
   const first = days[0]!;

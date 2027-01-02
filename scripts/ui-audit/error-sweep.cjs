@@ -15,9 +15,23 @@ const routes = [...new Set(paths.map((p) => (p.startsWith('/') ? p : '/' + p)))]
 const lazyModules = [...src.matchAll(/import\('\.\.\/features\/([^']+)'\)/g)].map((m) => m[1]);
 console.log('Số route tĩnh cần quét:', routes.length, '| số mô-đun trang lazy:', new Set(lazyModules).size);
 
+// Gọi API cùng nguồn gốc với trang (qua proxy của Vite) để chạy được cả ở http://<IP LAN>, không phụ thuộc config.json của máy dev.
+const sameOriginApi = (ctx) => ctx.route('**/config.json', async (route) => {
+  const res = await route.fetch();
+  await route.fulfill({ response: res, json: { ...(await res.json()), apiBaseUrl: '' } });
+});
+
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const FORBIDDEN = /TypeError|Failed to fetch|dynamically imported|Unexpected Application Error|undefined|NOT_FOUND|\.tsx|stack/i;
+  let ok = 0;
+  let next = 0;
+  const notOutdated = [];
+  const leaks = [];
+  const noShell = [];
+  const lane = async () => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await sameOriginApi(ctx);
   const page = await ctx.newPage();
   page.on('pageerror', () => {});
   await page.goto(WEB + '/login');
@@ -34,12 +48,8 @@ console.log('Số route tĩnh cần quét:', routes.length, '| số mô-đun tra
     return m && lazySet.has(m[1]) ? route.abort() : route.continue();
   });
 
-  const FORBIDDEN = /TypeError|Failed to fetch|dynamically imported|Unexpected Application Error|undefined|NOT_FOUND|\.tsx|stack/i;
-  let ok = 0;
-  const notOutdated = [];
-  const leaks = [];
-  const noShell = [];
-  for (const r of routes) {
+  while (next < routes.length) {
+    const r = routes[next++];
     await page.goto(WEB + r, { waitUntil: 'domcontentloaded' });
     let title = null;
     try {
@@ -57,6 +67,9 @@ console.log('Số route tĩnh cần quét:', routes.length, '| số mô-đun tra
       notOutdated.push(`${r} -> ${title ?? 'không có màn lỗi, URL=' + new URL(page.url()).pathname}`);
     }
   }
+  await ctx.close();
+  };
+  await Promise.all([lane(), lane(), lane()]);
   console.log(`\nQuét ${routes.length} route: ${ok} hiện đúng màn "Phần mềm vừa được cập nhật"`);
   console.log(`Lọt chữ lỗi thô: ${leaks.length}${leaks.length ? ' → ' + leaks.join(', ') : ''}`);
   console.log(`Mất thanh bên: ${noShell.length}${noShell.length ? ' → ' + noShell.join(', ') : ''}`);

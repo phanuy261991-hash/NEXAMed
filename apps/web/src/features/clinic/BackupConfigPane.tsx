@@ -135,7 +135,7 @@ export function BackupConfigPane() {
     return <Skeleton className="h-64 w-full" />;
   }
   if (query.isError) {
-    return <ErrorBanner message="Không tải được cấu hình sao lưu." onRetry={() => void query.refetch()} />;
+    return <ErrorBanner error={query.error} message="Không tải được cấu hình sao lưu." onRetry={() => void query.refetch()} />;
   }
 
   const data = query.data;

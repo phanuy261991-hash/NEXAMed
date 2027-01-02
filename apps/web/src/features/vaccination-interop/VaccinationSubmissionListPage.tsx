@@ -108,7 +108,7 @@ export function VaccinationSubmissionListPage() {
   if (statusQuery.isError) {
     return (
       <div className="p-3">
-        <ErrorBanner message="Không tải được trạng thái liên thông tiêm chủng." onRetry={() => void statusQuery.refetch()} />
+        <ErrorBanner error={statusQuery.error} message="Không tải được trạng thái liên thông tiêm chủng." onRetry={() => void statusQuery.refetch()} />
       </div>
     );
   }
@@ -222,7 +222,7 @@ export function VaccinationSubmissionListPage() {
           </button>
         </div>
       )}
-      {listQuery.isError && !issue && <ErrorBanner message="Không tải được danh sách mũi tiêm liên thông." onRetry={() => void listQuery.refetch()} />}
+      {listQuery.isError && !issue && <ErrorBanner error={listQuery.error} message="Không tải được danh sách mũi tiêm liên thông." onRetry={() => void listQuery.refetch()} />}
       {listQuery.isPending && !issue && (
         <div className="min-h-0 flex-1 space-y-2 overflow-hidden rounded-lg bg-white p-4 shadow-sm">
           {Array.from({ length: 8 }).map((_, i) => (

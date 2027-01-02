@@ -18,7 +18,7 @@ import { epdsThresholdErrors } from './screening-draft';
 export function PostpartumConfigPane() {
   const query = useClinicSettingsQuery();
   if (query.isPending) return <Skeleton className="h-40 w-full" />;
-  if (!query.data) return <ErrorBanner message="Không tải được cấu hình khám sau sinh." onRetry={() => void query.refetch()} />;
+  if (!query.data) return <ErrorBanner error={query.error} message="Không tải được cấu hình khám sau sinh." onRetry={() => void query.refetch()} />;
   return <ConfigForm settings={query.data} />;
 }
 

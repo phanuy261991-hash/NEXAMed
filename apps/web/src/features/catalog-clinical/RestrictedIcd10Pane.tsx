@@ -25,7 +25,7 @@ export function RestrictedIcd10Pane() {
   const { flashVisible, triggerFlash } = useSaveFlash();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<RestrictedIcd10Item | null>(null);
-  if (query.isError) return <ErrorBanner message="Không tải được danh mục mã bệnh hạn chế xem." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được danh mục mã bệnh hạn chế xem." onRetry={() => void query.refetch()} />;
   if (!query.data) return <Skeleton className="h-80 w-full rounded-lg" />;
 
   const columns: DataTableColumn<RestrictedIcd10Item>[] = [

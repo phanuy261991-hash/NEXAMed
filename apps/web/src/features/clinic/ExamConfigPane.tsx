@@ -65,6 +65,7 @@ export function ExamConfigPane() {
   if (query.isError) {
     return (
       <ErrorBanner
+        error={query.error}
         message="Không tải được cấu hình khám."
         onRetry={() => void query.refetch()}
       />

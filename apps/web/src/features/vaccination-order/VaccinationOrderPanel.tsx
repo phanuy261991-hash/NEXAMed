@@ -200,7 +200,7 @@ export function VaccinationOrderPanel({
       </div>
     );
   }
-  if (query.isError || !data) return <ErrorBanner message="Không tải được chỉ định tiêm của lượt khám." onRetry={() => void query.refetch()} />;
+  if (query.isError || !data) return <ErrorBanner error={query.error} message="Không tải được chỉ định tiêm của lượt khám." onRetry={() => void query.refetch()} />;
 
   const saving = saveMutation.isPending || signMutation.isPending || availabilityCheck.checking;
   const due = dueDoses(data);

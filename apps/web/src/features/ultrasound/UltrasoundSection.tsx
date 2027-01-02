@@ -206,7 +206,7 @@ function CrlDating({ form, m, on, pregnancy, editable, itemId }: { form: Paracli
           Cập nhật ngày dự sinh
         </Button>
       )}
-      {suggest && canManage && episodes.isError && <ErrorBanner message="Không tải được hồ sơ thai kỳ." onRetry={() => void episodes.refetch()} />}
+      {suggest && canManage && episodes.isError && <ErrorBanner error={episodes.error} message="Không tải được hồ sơ thai kỳ." onRetry={() => void episodes.refetch()} />}
       {/* Hộp này là một form riêng: đưa ra ngoài và chặn sự kiện nổi lên form nhập kết quả, nếu không bấm Lưu ở đây sẽ ký luôn kết quả. */}
       {open && episode && createPortal(
         <div onSubmit={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>

@@ -29,7 +29,7 @@ export function AbortionRecordBlock({ encounterId, patient, prescriptionItems, o
   const [open, setOpen] = useState(false);
 
   if (!canRead) return null;
-  if (query.isError) return <div className="mt-4"><ErrorBanner message="Không tải được phần hồ sơ hạn chế xem của lượt khám." onRetry={() => void query.refetch()} /></div>;
+  if (query.isError) return <div className="mt-4"><ErrorBanner error={query.error} message="Không tải được phần hồ sơ hạn chế xem của lượt khám." onRetry={() => void query.refetch()} /></div>;
   const data = query.data;
   if (!data?.visible || (data.record === null && !data.canStart)) return null;
   const { record } = data;

@@ -78,7 +78,7 @@ export function PatientWalletTab({ patientId }: { patientId: string }) {
   }
 
   if (walletQuery.isError) {
-    return <ErrorBanner message="Không tải được thông tin ví tạm ứng." onRetry={() => void walletQuery.refetch()} />;
+    return <ErrorBanner error={walletQuery.error} message="Không tải được thông tin ví tạm ứng." onRetry={() => void walletQuery.refetch()} />;
   }
 
   const wallet = walletQuery.data;
@@ -156,7 +156,7 @@ export function PatientWalletTab({ patientId }: { patientId: string }) {
 
         {txQuery.isError ? (
           <div className="p-4">
-            <ErrorBanner message="Không tải được lịch sử giao dịch ví." onRetry={() => void txQuery.refetch()} />
+            <ErrorBanner error={txQuery.error} message="Không tải được lịch sử giao dịch ví." onRetry={() => void txQuery.refetch()} />
           </div>
         ) : transactions.length === 0 ? (
           <p className="px-5 py-8 text-center text-sm text-slate-500">Chưa có giao dịch nào.</p>

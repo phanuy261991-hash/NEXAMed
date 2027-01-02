@@ -142,7 +142,7 @@ export const DrugPicker = forwardRef<DrugPickerHandle, {
 
       {isSearching && searchQuery.isError && (
         <div className="mt-2">
-          <ErrorBanner message="Không tìm được kết quả." onRetry={() => void searchQuery.refetch()} />
+          <ErrorBanner error={searchQuery.error} message="Không tìm được kết quả." onRetry={() => void searchQuery.refetch()} />
         </div>
       )}
 

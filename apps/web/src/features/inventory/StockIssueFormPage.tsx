@@ -6,6 +6,7 @@ import type { CreateManualStockIssueRequest, DrugSummary, ManualStockIssueType, 
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
+import { FormDataErrorBanner } from '../../shared/ui/FormDataErrorBanner';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { DataTable } from '../../shared/ui/DataTable';
 import { formatVnd } from '../../shared/format/currency';
@@ -394,10 +395,12 @@ export function StockIssueFormPage() {
   const saving = createMutation.isPending || updateMutation.isPending || approveMutation.isPending;
   const warehouseOptions = (warehousesQuery.data?.items ?? []).filter((w) => !isDepartmentScoped || w.departmentId === actorDepartmentId);
   const returnTotalAmount = isReturnToSupplier && lines.every((l) => l.returnUnitPrice.trim() !== '') ? lines.reduce((sum, l) => sum + Number(l.returnUnitPrice) * Number(l.quantity || 0), 0) : null;
+  const dataSources = [{ label: 'kho', query: warehousesQuery, required: true }, { label: 'khoa', query: departmentsQuery }, { label: 'tồn kho', query: balancesQuery }, { label: 'nhà cung cấp', query: suppliersQuery }];
 
   return (
     <div className="flex h-full flex-col gap-3 p-3">
       <h1 className="sr-only">{readOnly ? 'Chi tiết phiếu xuất kho' : isEdit ? 'Sửa phiếu xuất kho' : 'Tạo phiếu xuất kho'}</h1>
+      <FormDataErrorBanner sources={dataSources} />
 
       <div className="flex flex-shrink-0 items-center justify-between">
         <div className="flex items-center gap-2.5">
@@ -617,6 +620,7 @@ export function StockIssueFormPage() {
 
       {headerDialogOpen && (
         <StockIssueHeaderDialog
+          dataSources={dataSources}
           initial={{ issueType, warehouseId, departmentId, supplierId, sourceReceiptId, occurredAt, note }}
           warehouseOptions={warehouseOptions.map((w) => ({ value: w.id, label: w.name }))}
           departmentOptions={(departmentsQuery.data?.items ?? []).map((d) => ({ value: d.id, label: d.name }))}

@@ -15,7 +15,7 @@ export function PregnancyDrugConfigCard() {
   if (query.isError) {
     return (
       <div className="mb-4">
-        <ErrorBanner message="Không tải được cấu hình cảnh báo cho thai phụ." onRetry={() => void query.refetch()} />
+        <ErrorBanner error={query.error} message="Không tải được cấu hình cảnh báo cho thai phụ." onRetry={() => void query.refetch()} />
       </div>
     );
   }

@@ -3,6 +3,8 @@ import type { StockReceiptType } from '@nexamed/shared';
 import { Button } from '../../shared/ui/Button';
 import { Combobox, type ComboboxOption } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
+import { FormDataErrorBanner } from '../../shared/ui/FormDataErrorBanner';
+import type { FormDataSource } from '../../shared/ui/failed-sources';
 
 export const RECEIPT_TYPE_OPTIONS: ComboboxOption[] = [
   { value: 'PURCHASE', label: 'Nhập nhà cung cấp' },
@@ -33,6 +35,7 @@ export interface StockReceiptHeaderValues {
  * đích, đủ chống bấm nhầm so với dropdown lộ thiên trước đây.
  */
 export function StockReceiptHeaderDialog({
+  dataSources,
   initial,
   warehouseOptions,
   supplierOptions,
@@ -42,6 +45,8 @@ export function StockReceiptHeaderDialog({
   onSave,
   lockedByOrder = false,
 }: {
+  /** Danh mục trang cha tải; lỗi thì báo ngay trong popup vì popup che thông báo của trang. */
+  dataSources: readonly FormDataSource[];
   initial: StockReceiptHeaderValues;
   warehouseOptions: ComboboxOption[];
   supplierOptions: ComboboxOption[];
@@ -87,6 +92,7 @@ export function StockReceiptHeaderDialog({
         <p id="receipt-header-dialog-title" className="text-[15px] font-semibold text-slate-900">
           Thông tin phiếu nhập kho
         </p>
+        <FormDataErrorBanner className="mt-4" sources={dataSources} />
 
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div>

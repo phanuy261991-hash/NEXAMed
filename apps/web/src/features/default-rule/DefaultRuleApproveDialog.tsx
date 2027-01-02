@@ -29,7 +29,7 @@ export function DefaultRuleApproveDialog<T extends CatalogRule>({
   /** Các cột nội dung giữa ô chọn và cột Nguồn. */
   columns: DataTableColumn<T>[];
   nameOf: (rule: T) => string;
-  reviewers: { data?: RuleReviewersResponse; isError: boolean; refetch: () => unknown };
+  reviewers: { data?: RuleReviewersResponse; isError: boolean; error: unknown; refetch: () => unknown };
   mutation: { mutateAsync: (body: ApproveDefaultRulesRequest) => Promise<unknown>; isPending: boolean };
   onClose: () => void;
 }) {
@@ -88,7 +88,7 @@ export function DefaultRuleApproveDialog<T extends CatalogRule>({
         </div>
         {reviewers.isError && (
           <div className="mt-3">
-            <ErrorBanner message="Không tải được danh sách bác sĩ." onRetry={() => void reviewers.refetch()} />
+            <ErrorBanner error={reviewers.error} message="Không tải được danh sách bác sĩ." onRetry={() => void reviewers.refetch()} />
           </div>
         )}
         <div className="mt-5 flex justify-end gap-2">

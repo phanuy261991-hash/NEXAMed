@@ -101,7 +101,7 @@ export function AllergenPane() {
   return (
     <div className="flex h-full flex-col gap-3">
       {(query.isError || groupsQuery.isError) && (
-        <ErrorBanner message="Không tải được danh mục Dị nguyên." onRetry={() => { void query.refetch(); void groupsQuery.refetch(); }} />
+        <ErrorBanner error={groupsQuery.error} message="Không tải được danh mục Dị nguyên." onRetry={() => { void query.refetch(); void groupsQuery.refetch(); }} />
       )}
 
       <div className="flex min-h-0 flex-1 gap-4">
@@ -178,7 +178,7 @@ export function AllergenPane() {
                 })}
               </ul>
             </>
-          ) : (
+          ) : groupsQuery.isSuccess && (
             <p className="px-3 py-3 text-xs text-slate-400">Chưa có nhóm nào. Bấm + để thêm.</p>
           )}
         </div>

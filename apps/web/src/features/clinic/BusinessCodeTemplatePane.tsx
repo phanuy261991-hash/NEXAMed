@@ -74,7 +74,7 @@ export function BusinessCodeTemplatePane() {
         Đổi khuôn mẫu chỉ áp dụng cho mã tạo từ lúc lưu, mã đã cấp trước đó giữ nguyên.
       </p>
 
-      {query.isError && <ErrorBanner message="Không tải được cấu hình mẫu mã phát sinh." onRetry={() => query.refetch()} />}
+      {query.isError && <ErrorBanner error={query.error} message="Không tải được cấu hình mẫu mã phát sinh." onRetry={() => query.refetch()} />}
 
       {query.isLoading && (
         <div className="space-y-2">

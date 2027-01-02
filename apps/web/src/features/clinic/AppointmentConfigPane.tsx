@@ -67,6 +67,7 @@ export function AppointmentConfigPane() {
   if (query.isError) {
     return (
       <ErrorBanner
+        error={query.error}
         message="Không tải được cấu hình lịch hẹn."
         onRetry={() => void query.refetch()}
       />

@@ -63,7 +63,7 @@ export function ConsultationEpisodeBar({
   if (query.isError) {
     return (
       <Strip>
-        <ErrorBanner message="Không tải được hồ sơ thai kỳ." onRetry={() => void query.refetch()} />
+        <ErrorBanner error={query.error} message="Không tải được hồ sơ thai kỳ." onRetry={() => void query.refetch()} />
       </Strip>
     );
   }

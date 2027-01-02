@@ -16,7 +16,7 @@ export function OrderItemConsumption({ encounterId, itemIds }: { encounterId: st
   if (!canRead) return null;
   if (query.isLoading) return <Skeleton className="h-32 w-full" />;
   if (query.isError || !query.data) {
-    return <ErrorBanner message="Không tải được vật tư và thuốc đã dùng." onRetry={() => void query.refetch()} />;
+    return <ErrorBanner error={query.error} message="Không tải được vật tư và thuốc đã dùng." onRetry={() => void query.refetch()} />;
   }
   const services = query.data.services.filter((s) => s.target.kind === 'CLINICAL_ORDER_ITEM' && itemIds.includes(s.target.id));
   if (services.length === 0) return null;

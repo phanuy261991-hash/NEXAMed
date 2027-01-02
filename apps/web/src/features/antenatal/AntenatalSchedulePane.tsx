@@ -43,7 +43,7 @@ export function AntenatalSchedulePane() {
   const [tab, setTab] = useState<TabId>('milestones');
   const [editing, setEditing] = useState<Editing | null>(null);
 
-  if (query.isError) return <ErrorBanner message="Không tải được danh mục mốc khám thai." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được danh mục mốc khám thai." onRetry={() => void query.refetch()} />;
   if (!query.data) return <Skeleton className="h-80 w-full rounded-lg" />;
   const { schedule, version } = query.data;
   const save: Save = async (next) => {
@@ -292,7 +292,7 @@ function MilestoneDialog({ data, index, onSave, onReload, onClose }: { data: Ant
         )}
         <label htmlFor="ms-service" className="mb-1.5 block text-sm font-semibold text-slate-800">Thêm dịch vụ</label>
         <SearchableCombobox id="ms-service" value="" options={options} placeholder={catalog.isPending ? 'Đang tải dịch vụ...' : 'Chọn dịch vụ'} onChange={(id) => id && setServices((list) => [...list, { id, ...range }])} />
-        {catalog.isError && <div className="mt-2"><ErrorBanner message="Không tải được danh sách dịch vụ." onRetry={() => void catalog.refetch()} /></div>}
+        {catalog.isError && <div className="mt-2"><ErrorBanner error={catalog.error} message="Không tải được danh sách dịch vụ." onRetry={() => void catalog.refetch()} /></div>}
         <p className="mt-1.5 text-[13px] text-slate-600">Có kết quả của một dịch vụ là mốc tính đã làm.</p>
       </div>
       <CheckField id="ms-active" label="Đang dùng" checked={isActive} onChange={setIsActive} />

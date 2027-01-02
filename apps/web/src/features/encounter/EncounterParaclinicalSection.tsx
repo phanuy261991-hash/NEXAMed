@@ -84,7 +84,7 @@ export function EncounterParaclinicalSection({ encounterId }: { encounterId: str
         Kết quả cận lâm sàng
       </span>
       {query.isPending && <Skeleton className="h-24 w-full" />}
-      {query.isError && <ErrorBanner message="Không tải được kết quả cận lâm sàng." onRetry={() => void query.refetch()} />}
+      {query.isError && <ErrorBanner error={query.error} message="Không tải được kết quả cận lâm sàng." onRetry={() => void query.refetch()} />}
       {query.isSuccess && (
         <DataTable ariaLabel="Kết quả cận lâm sàng" columns={columns} rows={rows} getRowKey={(item) => item.id} minWidth={560} />
       )}

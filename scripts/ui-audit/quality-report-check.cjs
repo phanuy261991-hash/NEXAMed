@@ -23,7 +23,14 @@ function check(name, ok, detail) {
   console.log(`${ok ? 'ĐẠT ' : 'LỖI '} ${name}${detail ? '  → ' + detail : ''}`);
 }
 
+/** `config.json` của máy dev trỏ `localhost`: mở qua IP LAN thì gọi API cùng nguồn gốc, qua proxy của Vite. */
+const sameOriginApi = (page) => page.route('**/config.json', async (route) => {
+  const res = await route.fetch();
+  await route.fulfill({ response: res, json: { ...(await res.json()), apiBaseUrl: '' } });
+});
+
 async function login(page, user, pass) {
+  await sameOriginApi(page);
   await page.goto(WEB + '/login');
   await page.fill('#username', user);
   await page.fill('#password', pass);
@@ -34,7 +41,7 @@ async function login(page, user, pass) {
 
 async function waitReport(page, groupName) {
   try {
-    await page.getByRole('group', { name: groupName }).or(page.locator('h2:has-text("Không có")')).first().waitFor({ timeout: 25000 });
+    await page.getByRole('group', { name: groupName }).or(page.getByText(/^(Không có) /)).first().waitFor({ timeout: 25000 });
     return true;
   } catch {
     return false;
@@ -114,9 +121,14 @@ function mockInterop(multi) {
     check('không có chú thích duyệt mockup trong giao diện', (await page.locator('text=/TRƯỜNG MỚI|mockup|hint-placeholder/i').count()) === 0);
 
     // ── Tab 1: không có bộ chọn kỳ, có dòng "Tình trạng đến hôm nay" ──
+    // Bộ chọn Kỳ nằm trong hộp Bộ lọc (#314): mở hộp trước khi đọc hay chọn kỳ
+    const openFilter = () => page.getByRole('button', { name: /^Bộ lọc/ }).first().click();
+    await openFilter();
+    await page.getByText('Tình trạng đến hôm nay').first().waitFor({ timeout: 5000 }).catch(() => undefined);
     check('tab "Lượt khám chưa hoàn tất" KHÔNG có bộ chọn kỳ, có "Tình trạng đến hôm nay"', (await page.getByRole('group', { name: 'Kỳ của báo cáo' }).count()) === 0 && (await page.locator('text=Tình trạng đến hôm nay').count()) >= 1);
+    await page.keyboard.press('Escape');
     const ok1 = await waitReport(page, 'Số liệu lượt khám chưa hoàn tất');
-    check('Lượt khám chưa hoàn tất (dữ liệu thật): có số liệu hoặc trạng thái "Không có gì tồn đọng"', ok1 || (await page.locator('h2:has-text("Không có gì tồn đọng")').count()) > 0);
+    check('Lượt khám chưa hoàn tất (dữ liệu thật): có số liệu hoặc trạng thái "Không có gì tồn đọng"', ok1 || (await page.getByText(/^(Không có gì tồn đọng) /).count()) > 0);
     const kpi1 = page.getByRole('group', { name: 'Số liệu lượt khám chưa hoàn tất' });
     if (await kpi1.count()) {
       const t = (await kpi1.innerText()).replace(/\s+/g, ' ');
@@ -162,7 +174,9 @@ function mockInterop(multi) {
 
     // ── Tab 2: Liên thông (dữ liệu thật + giả lập) ──
     await openTab(page, TABS[1]);
-    await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button', { name: 'Quý', exact: true }).click();
+    await openFilter();
+    await page.getByRole('group', { name: 'Kỳ của báo cáo' }).getByRole('button', { name: 'Tháng trước', exact: true }).click();
+    await page.keyboard.press('Escape');
     const ok2 = await waitReport(page, 'Số liệu liên thông đơn thuốc');
     check('Liên thông (dữ liệu thật): có số liệu hoặc trạng thái trống rõ ràng', ok2);
     check('Liên thông không lộ chữ kỹ thuật', !FORBIDDEN.test(noDigits(await page.locator('main, body').first().innerText())));
@@ -210,6 +224,7 @@ function mockInterop(multi) {
     page.on('request', (r) => {
       if (/reports\/quality\/interop\?/.test(r.url())) calls += 1;
     });
+    await openFilter();
     await page.getByRole('button', { name: 'Tuỳ chọn' }).click();
     await page.fill('#report-period-from', '30/09/2026');
     await page.fill('#report-period-to', '01/09/2026');
@@ -219,6 +234,7 @@ function mockInterop(multi) {
     const errText = await page.getByRole('alert').first().innerText();
     check('khoảng ngày ngược báo lỗi tiếng Việt và không gọi máy chủ', /trước hoặc bằng/.test(errText) && calls === before, errText);
     await page.getByRole('button', { name: 'Tháng này' }).click();
+    await page.keyboard.press('Escape');
 
     // ── Trạng thái lỗi (cả hai tab) ──
     for (const [tab, route, groupName] of [
@@ -233,7 +249,7 @@ function mockInterop(multi) {
       check(`${tab}: lỗi 500 → khung báo lỗi có "Thử lại", không lộ chữ kỹ thuật`, !FORBIDDEN.test(noDigits(await page.locator('body').innerText())));
       await page.unroute(`**/api/v1/reports/quality/${route}*`);
       await page.getByRole('button', { name: 'Thử lại' }).click();
-      await page.getByRole('group', { name: groupName }).or(page.locator('h2:has-text("Không có")')).first().waitFor({ timeout: 15000 });
+      await page.getByRole('group', { name: groupName }).or(page.getByText(/^(Không có) /)).first().waitFor({ timeout: 15000 });
       check(`${tab}: bấm "Thử lại" tải lại được`, true);
     }
 

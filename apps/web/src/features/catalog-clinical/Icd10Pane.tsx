@@ -91,7 +91,7 @@ export function Icd10Pane() {
             </div>
             {chaptersQuery.isError && (
               <div className="p-2">
-                <ErrorBanner message="Không tải được danh mục Chương." onRetry={() => chaptersQuery.refetch()} />
+                <ErrorBanner error={chaptersQuery.error} message="Không tải được danh mục Chương." onRetry={() => chaptersQuery.refetch()} />
               </div>
             )}
             {chaptersQuery.isLoading && (
@@ -133,7 +133,7 @@ export function Icd10Pane() {
             )}
             {selectedChapterCode !== null && groupsQuery.isError && (
               <div className="p-2">
-                <ErrorBanner message="Không tải được danh mục Nhóm." onRetry={() => groupsQuery.refetch()} />
+                <ErrorBanner error={groupsQuery.error} message="Không tải được danh mục Nhóm." onRetry={() => groupsQuery.refetch()} />
               </div>
             )}
             {selectedChapterCode !== null && groupsQuery.isLoading && (
@@ -184,7 +184,7 @@ export function Icd10Pane() {
               />
             )}
             {selectedGroupCode !== null && codesQuery.isError && (
-              <ErrorBanner message="Không tải được bảng mã chi tiết." onRetry={() => codesQuery.refetch()} />
+              <ErrorBanner error={codesQuery.error} message="Không tải được bảng mã chi tiết." onRetry={() => codesQuery.refetch()} />
             )}
             {selectedGroupCode !== null && codesQuery.isLoading && (
               <div className="space-y-2">

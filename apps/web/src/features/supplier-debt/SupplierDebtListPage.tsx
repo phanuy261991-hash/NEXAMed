@@ -121,6 +121,7 @@ export function SupplierDebtListPage() {
 
       {isError && (
         <ErrorBanner
+          error={suppliersQuery.error ?? summariesQuery.error}
           message="Không tải được công nợ nhà cung cấp."
           onRetry={() => {
             void suppliersQuery.refetch();

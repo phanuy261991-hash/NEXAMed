@@ -21,7 +21,7 @@ import { useClinicalOrderQuery } from './clinical-order.queries';
 export function ClinicalOrderResultsTab({ encounterId, onOpenProgress }: { encounterId: string; /** Có thì khối kết quả hiện nút "Xem diễn biến" (hộp Diễn biến ở màn khám, #317). */ onOpenProgress?: () => void }) {
   const query = useClinicalOrderQuery(encounterId);
   if (query.isPending) return <Skeleton className="h-40 w-full rounded-lg" />;
-  if (query.isError) return <ErrorBanner message="Không tải được kết quả cận lâm sàng." onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorBanner error={query.error} message="Không tải được kết quả cận lâm sàng." onRetry={() => void query.refetch()} />;
   const items = query.data.order?.items ?? [];
   if (selectResultItems(items).length === 0) {
     return (

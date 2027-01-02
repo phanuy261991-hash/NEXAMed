@@ -502,7 +502,7 @@ Quy tắc (chủ dự án): **không chỉ trang 404 — tổng quát mọi lỗ
 
 Chưa làm đủ các mục dưới đây thì chức năng CHƯA xong, không được báo hoàn thành:
 
-1. **Tải dữ liệu** (danh sách, chi tiết, báo cáo): có trạng thái lỗi — `ErrorBanner` kèm "Thử lại"; mở MỘT bản ghi theo id thì dùng `RecordLoadError` (404/403 → `AccessDeniedState`, không tiết lộ bản ghi có tồn tại hay không).
+1. **Tải dữ liệu** (danh sách, chi tiết, báo cáo): có trạng thái lỗi — `ErrorBanner` kèm "Thử lại"; truyền `error={query.error}` để thiếu quyền được ghi đúng lý do (#376). Biểu mẫu cần danh mục để chọn thì gắn `FormDataErrorBanner` (hộp thoại che trang thì gắn cả trong hộp). Câu "Chưa có..." chỉ hiện khi `isSuccess`. Lệnh đọc công tắc của trang cũng phải xét lỗi. Mở MỘT bản ghi theo id thì dùng `RecordLoadError` (404/403 → `AccessDeniedState`, không tiết lộ bản ghi có tồn tại hay không).
 2. **Thao tác ghi** (lưu, duyệt, huỷ, thu tiền, xuất, in, tải tệp…): bắt lỗi, hiện thông báo tiếng Việt CỤ THỂ nói chuyện gì xảy ra và làm gì tiếp (`SaveErrorBanner` cho form; hộp thông báo giữ dữ liệu khi có), GIỮ NGUYÊN dữ liệu đang nhập, không để nút kẹt trạng thái "đang xử lý". Xung đột phiên bản (`version`) có nút tải lại dữ liệu mới.
 3. **Route mới**: nằm trong nhóm `AppShell` ở `app/router.tsx` thì tự có màn lỗi trong vùng nội dung; route NGOÀI nhóm đó (như `/login`) phải tự gắn `errorElement: <RouteErrorScreen />`. Không tạo `ErrorBoundary`/màn lỗi riêng.
 4. **Không hiện** `error.code`, thông điệp thô của thư viện/mạng, JSON, stack trace; chỉ hiện `ApiError.message` khi đó là thông điệp tiếng Việt do máy chủ chủ đích trả cho người dùng, lỗi mạng/5xx dùng câu thân thiện cố định. Không `catch {}` rỗng, không để lỗi thành trang trắng.

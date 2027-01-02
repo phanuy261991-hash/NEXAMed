@@ -7,6 +7,7 @@ import type { CreateStockCountRequest, DrugSummary, StockCountLine } from '@nexa
 import { ApiError } from '../../shared/api/client';
 import { useBreadcrumb } from '../../shared/layout/breadcrumb.context';
 import { Button } from '../../shared/ui/Button';
+import { FormDataErrorBanner } from '../../shared/ui/FormDataErrorBanner';
 import { PrintButton } from '../../shared/print/PrintButton';
 import { Combobox } from '../../shared/ui/Combobox';
 import { DateInput } from '../../shared/ui/DateInput';
@@ -439,6 +440,7 @@ export function StockCountFormPage() {
   return (
     <div className="flex h-full flex-col gap-3 p-3">
       <h1 className="sr-only">{readOnly ? 'Chi tiết phiếu kiểm kê' : isEdit ? 'Sửa phiếu kiểm kê' : 'Tạo phiếu kiểm kê'}</h1>
+      <FormDataErrorBanner sources={[{ label: 'kho', query: warehousesQuery, required: true }, { label: 'tồn kho', query: balancesQuery }, { label: 'nhóm thuốc', query: groupCatalogQuery }]} />
 
       <div className="flex flex-shrink-0 items-center justify-between">
         <div className="flex items-center gap-2.5">
